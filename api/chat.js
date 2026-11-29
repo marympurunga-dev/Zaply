@@ -1,3 +1,6 @@
+// POST /api/chat  — Patch 8 (channel administration): channel_admins, channel_admin_add, channel_admin_set, channel_admin_remove, channel_invites, channel_invite_create,
+//                           channel_invite_revoke, channel_invite_reset, channel_bans, channel_member_ban, channel_member_unban, channel_react_clear,
+//                           channel_sched_add, channel_sched_list, channel_sched_cancel (roles + permissions are enforced on the server for every channel action)
 // POST /api/chat  — actions: list, start, history, send, media_sign, media_get, block, unblock, blockstate, report, setkey, getkey,
 //                           group_create, group_info, group_leave, group_update, group_add, group_remove, group_admin, group_permissions,
 //                           group_requests, group_approve, group_join (groups are chats with the id "g:<number>"),
@@ -159,14 +162,36 @@ function ensureTable() {
       await db().query('ALTER TABLE channels ADD COLUMN ann_body VARCHAR(1000) NULL').catch(() => {});
       await db().query('ALTER TABLE channels ADD COLUMN ann_at BIGINT NULL').catch(() => {});
       await db().query('ALTER TABLE channel_posts ADD COLUMN edited TINYINT NOT NULL DEFAULT 0').catch(() => {});
+      await db().query('ALTER TABLE channel_posts ADD COLUMN author VARCHAR(20) NULL').catch(() => {});
       await db().query(`CREATE TABLE IF NOT EXISTS channel_votes (
         post_id BIGINT NOT NULL, phone VARCHAR(20) NOT NULL, opt TINYINT NOT NULL, PRIMARY KEY (post_id, phone), INDEX idx_vp (post_id))`).catch(() => {});
       await db().query(`CREATE TABLE IF NOT EXISTS channel_admins (
         channel_id INT NOT NULL, phone VARCHAR(20) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (channel_id, phone), INDEX idx_ap (phone))`).catch(() => {});
       await db().query('ALTER TABLE channels ADD COLUMN no_fwd TINYINT NOT NULL DEFAULT 0').catch(() => {});
+      /* notification settings: a mute may end on its own (until_at NULL = until you turn it back on); previews can be hidden per person; admins keep one draft per channel */
+      await db().query('ALTER TABLE channel_mutes ADD COLUMN until_at BIGINT NULL').catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS channel_prefs (
+        channel_id INT NOT NULL, phone VARCHAR(20) NOT NULL, no_preview TINYINT NOT NULL DEFAULT 0, PRIMARY KEY (channel_id, phone))`).catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS channel_drafts (
+        channel_id INT NOT NULL, phone VARCHAR(20) NOT NULL, body VARCHAR(2000) NOT NULL, updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (channel_id, phone))`).catch(() => {});
       // one row per person who has seen a post (the owner's own views are not counted)
       await db().query(`CREATE TABLE IF NOT EXISTS channel_views (
         post_id BIGINT NOT NULL, phone VARCHAR(20) NOT NULL, PRIMARY KEY (post_id, phone), INDEX idx_vpost (post_id))`).catch(() => {});
+      /* Patch 8: roles and permissions. perms is a bitmask (see CP). Admins that existed before this patch get 63 = exactly what they could do before. */
+      await db().query('ALTER TABLE channel_admins ADD COLUMN perms INT NOT NULL DEFAULT 63').catch(() => {});
+      await db().query('ALTER TABLE channel_admins ADD COLUMN added_by VARCHAR(20) NULL').catch(() => {});
+      await db().query('ALTER TABLE channels ADD COLUMN reacts_off TINYINT NOT NULL DEFAULT 0').catch(() => {});
+      await db().query('ALTER TABLE channels ADD COLUMN react_set VARCHAR(200) NULL').catch(() => {});
+      await db().query('ALTER TABLE channels ADD COLUMN invite_epoch INT NOT NULL DEFAULT 0').catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS channel_invites (
+        id INT AUTO_INCREMENT PRIMARY KEY, channel_id INT NOT NULL, token VARCHAR(24) NOT NULL, label VARCHAR(40) NOT NULL DEFAULT '', created_by VARCHAR(20) NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, expires_at BIGINT NULL, max_uses INT NULL, uses INT NOT NULL DEFAULT 0, revoked TINYINT NOT NULL DEFAULT 0,
+        UNIQUE KEY uq_token (token), INDEX idx_ic (channel_id))`).catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS channel_bans (
+        channel_id INT NOT NULL, phone VARCHAR(20) NOT NULL, banned_by VARCHAR(20) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (channel_id, phone))`).catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS channel_sched (
+        id BIGINT AUTO_INCREMENT PRIMARY KEY, channel_id INT NOT NULL, author VARCHAR(20) NOT NULL, body VARCHAR(2000) NOT NULL, silent TINYINT NOT NULL DEFAULT 0,
+        send_at DATETIME NOT NULL, done TINYINT NOT NULL DEFAULT 0, err VARCHAR(120) NOT NULL DEFAULT '', INDEX idx_due (done, send_at), INDEX idx_ch (channel_id, done))`).catch(() => {});
       await db().query("ALTER TABLE profiles ADD COLUMN privacy VARCHAR(1500) NOT NULL DEFAULT ''").catch(() => {});
       /* online / last seen: last_active = last time their app told us it was open, is_online = 0 once they close it */
       await db().query("ALTER TABLE profiles ADD COLUMN last_active TIMESTAMP NULL").catch(() => {});
@@ -392,7 +417,7 @@ const isChanId = (x) => typeof x === 'string' && /^c:\d{1,9}$/.test(x);
 const cidOf = (x) => Number(String(x).slice(2));
 const CHAN_EMOJI = ['\u{1F44D}', '\u2764\uFE0F', '\u{1F525}', '\u{1F602}', '\u{1F62E}', '\u{1F622}', '\u{1F64F}'];
 async function chanRow(id) {
-  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at FROM channels WHERE id = ?', [id]);
+  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at, reacts_off, react_set, invite_epoch FROM channels WHERE id = ?', [id]);
   return r[0] || null;
 }
 /* any single emoji can be used as a reaction (flags, skin tones and joined emoji included) */
@@ -410,7 +435,7 @@ async function fwdVerify(body, me, depth) {
   const [pp] = await db().query('SELECT id, body FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, ch.id]);
   if (!pp[0]) return { error: 'That post is gone.', status: 404 };
   if (!(await chanCanRead(ch.id, me))) return { error: 'This is a private channel.', status: 403 };
-  if (ch.no_fwd && !(await chanCanPost(ch, me))) return { error: 'The channel owner restricted forwarding.', status: 403 };
+  if (ch.no_fwd && !(await chanStaff(ch, me))) return { error: 'The channel owner restricted forwarding.', status: 403 };
   let t = String(pp[0].body || ''), k = 'text';
   if (t.indexOf('__fwd__') === 0) { if ((depth || 0) > 0) return { error: 'Bad request.' }; try { const inner = JSON.parse(t.slice(7)); return await fwdVerify('__fwd__' + JSON.stringify({ c: inner.c, p: inner.p }), me, 1); } catch (e) { return { error: 'Bad request.' }; } }
   if (t.indexOf('__poll__') === 0) { k = 'poll'; try { const q = JSON.parse(t.slice(8)); t = '\u{1F4CA} ' + String(q.q || 'Poll') + '\n' + (Array.isArray(q.o) ? q.o.slice(0, 4).map((o) => '\u2022 ' + String(o)).join('\n') : ''); } catch (e) { t = '\u{1F4CA} Poll'; } }
@@ -438,7 +463,73 @@ async function chanIsAdmin(id, phone) {
 async function chanPing(cid, me) {
   try { if (!rt.on()) return; const [sb] = await db().query('SELECT phone FROM channel_subs WHERE channel_id = ? AND phone <> ? LIMIT 2000', [cid, me]); await rt.signal(sb.map((x) => x.phone), 'msg', { from: 'c:' + cid }); } catch (e) { console.error(e); }
 }
-async function chanCanPost(ch, me) { return !!ch && (ch.owner === me || (await chanIsAdmin(ch.id, me))); }
+/* ---- Patch 8: roles and permissions ----
+   Two roles: the owner (every permission, cannot be changed or removed) and admins (each with their own permission bitmask chosen by the owner).
+   Everything below is checked on the server for every request; the app only hides buttons. */
+const CP = { post: 1, edit: 2, delete: 4, pin: 8, announce: 16, subs: 32, reacts: 64, invites: 128, fwd: 256, schedule: 512, settings: 1024, admins: 2048, moderate: 4096 };
+const CP_ALL = Object.keys(CP).reduce((a, k) => a | CP[k], 0);
+const CP_DEFAULT = CP.post | CP.edit | CP.delete | CP.pin | CP.announce | CP.subs | CP.schedule; /* what a newly added admin gets unless the owner picks */
+const CHAN_SCHED_PREMIUM = false; /* set to true to make scheduled channel posts a Premium feature like scheduled chat messages */
+const cpList = (mask) => Object.keys(CP).filter((k) => (mask & CP[k]) === CP[k]);
+const cpFlags = (mask) => { const o = {}; Object.keys(CP).forEach((k) => { o[k] = (mask & CP[k]) === CP[k]; }); return o; };
+function cpParse(arr) { if (!Array.isArray(arr)) return null; let m = 0; for (const k of arr) { if (typeof k !== 'string' || !Object.prototype.hasOwnProperty.call(CP, k)) return null; m |= CP[k]; } return m; }
+const safeEq = (a, b) => { a = Buffer.from(String(a)); b = Buffer.from(String(b)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const chanRef = (cid, ph) => crypto.createHash('sha256').update(cid + ':' + ph).digest('hex').slice(0, 20);
+async function chanAuth(ch, me) {
+  if (!ch) return { role: '', perms: 0 };
+  if (ch.owner === me) return { role: 'owner', perms: CP_ALL };
+  const [r] = await db().query('SELECT perms FROM channel_admins WHERE channel_id = ? AND phone = ?', [ch.id, me]).catch(() => [[]]);
+  if (r[0]) return { role: 'admin', perms: Number(r[0].perms) & CP_ALL };
+  return { role: '', perms: 0 };
+}
+const chanStaff = async (ch, me) => (await chanAuth(ch, me)).role !== '';
+const chanCanPost = async (ch, me) => ((await chanAuth(ch, me)).perms & CP.post) !== 0;
+/* what this person may hand to another admin: the owner anything; an admin only what they hold themselves, and never "admins" */
+const chanGrantable = (a) => (a.role === 'owner' ? CP_ALL : (a.perms & ~CP.admins & CP_ALL));
+/* edit / delete need that permission; changing somebody else's post also needs "moderate". Posts from before authors were recorded (author NULL) count as anyone's. */
+function chanCanModifyPost(a, me, author, perm) {
+  if (a.role === 'owner') return true;
+  if ((a.perms & perm) !== perm) return false;
+  return !author || author === me || (a.perms & CP.moderate) !== 0;
+}
+const chanBanned = async (cid, phone) => { const [r] = await db().query('SELECT 1 FROM channel_bans WHERE channel_id = ? AND phone = ?', [cid, phone]).catch(() => [[]]); return r.length > 0; };
+function chanReactSet(ch) { try { const a = ch && ch.react_set ? JSON.parse(ch.react_set) : null; return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } }
+/* a post body that may be scheduled: plain text or a poll. Media, albums and forwards are verified at send time, so they cannot be queued. */
+function chanSchedBody(raw) {
+  const t = String(raw || '').trim();
+  if (!t || t.length > 2000 || t.indexOf('e2e1:') === 0) return '';
+  if (/^__[a-z]+__/.test(t)) {
+    if (t.indexOf('__poll__') !== 0) return '';
+    try { const q = JSON.parse(t.slice(8)); if (!q || !String(q.q || '').trim() || !Array.isArray(q.o) || q.o.length < 2 || q.o.length > 4) return ''; } catch (e) { return ''; }
+  }
+  return t;
+}
+/* one place that writes a post, so a live post and a scheduled post go through the same steps */
+async function chanPublish(ch, me, body, silent) {
+  const [pr] = await db().query('INSERT INTO channel_posts (channel_id, body, author) VALUES (?, ?, ?)', [ch.id, body, me]);
+  if (rt.on()) { const [sb] = await db().query('SELECT phone FROM channel_subs WHERE channel_id = ? AND phone <> ? LIMIT 2000', [ch.id, me]); await rt.signal(sb.map((x) => x.phone), 'msg', { from: 'c:' + ch.id }); }
+  if (!silent) await notifyChannel(ch, body, me); /* a silent post still appears live in the app, it just sends no push */
+  return Number(pr.insertId);
+}
+async function runChanScheduled() {
+  const [rows] = await db().query('SELECT id, channel_id, author, body, silent FROM channel_sched WHERE done = 0 AND send_at <= NOW() ORDER BY send_at LIMIT 30');
+  for (const m of rows) {
+    const [c] = await db().query('UPDATE channel_sched SET done = 1 WHERE id = ? AND done = 0', [m.id]);
+    if (!c.affectedRows) continue; /* another run took it */
+    let err = '';
+    try {
+      const ch = await chanRow(m.channel_id);
+      if (!ch) err = 'This channel no longer exists.';
+      else {
+        const a = await chanAuth(ch, m.author); /* permissions are checked again at publish time, so a removed admin's queue never goes out */
+        if (!((a.perms & CP.post) && (a.perms & CP.schedule))) err = 'No longer allowed to post here.';
+        else await chanPublish(ch, m.author, m.body, !!m.silent);
+      }
+    } catch (e) { err = 'Could not publish.'; }
+    if (err) await db().query('UPDATE channel_sched SET done = 2, err = ? WHERE id = ?', [err.slice(0, 120), m.id]).catch(() => {});
+  }
+  db().query('DELETE FROM channel_sched WHERE done > 0 AND send_at < DATE_SUB(NOW(), INTERVAL 7 DAY)').catch(() => {});
+}
 async function chanSubbed(id, phone) {
   const [r] = await db().query('SELECT 1 FROM channel_subs WHERE channel_id = ? AND phone = ?', [id, phone]);
   return r.length > 0;
@@ -449,7 +540,19 @@ async function chanCanRead(id, phone) {
   if (ch.owner === phone || !ch.is_private) return true;
   return (await chanSubbed(id, phone)) || (await chanIsAdmin(id, phone));
 }
-const chanKey = (id) => crypto.createHash('sha256').update('chan-invite:' + id + SECRET).digest('hex').slice(0, 16);
+/* the main invite link of a private channel; resetting it (epoch + 1) kills every copy of the old link. Epoch 0 keeps links made before this patch working. */
+const chanKey = (id, epoch) => crypto.createHash('sha256').update('chan-invite:' + id + SECRET + (Number(epoch) > 0 ? ':' + Number(epoch) : '')).digest('hex').slice(0, 16);
+/* a join key is the main link or one of the managed links (expiry, use limit, revoked). Checking it does not use it up. */
+async function chanJoinKey(ch, k) {
+  k = String(k || ''); if (!k) return null;
+  if (safeEq(k, chanKey(ch.id, ch.invite_epoch))) return { primary: true };
+  if (!/^[A-Za-z0-9_-]{8,24}$/.test(k)) return null;
+  const [r] = await db().query('SELECT id, expires_at, max_uses, uses, revoked FROM channel_invites WHERE channel_id = ? AND token = ?', [ch.id, k]).catch(() => [[]]);
+  const i = r[0]; if (!i || i.revoked) return null;
+  if (i.expires_at && Number(i.expires_at) <= Date.now()) return null;
+  if (i.max_uses && Number(i.uses) >= Number(i.max_uses)) return null;
+  return { invite: Number(i.id) };
+}
 async function chanRecount(id) {
   await db().query('UPDATE channels SET subscribers = (SELECT COUNT(*) FROM channel_subs WHERE channel_id = ?) WHERE id = ?', [id, id]);
   const [r] = await db().query('SELECT subscribers FROM channels WHERE id = ?', [id]);
@@ -669,20 +772,28 @@ async function notifyGroup(from, g, groupName, text) {
     }
   } catch (e) { console.error(e); }
 }
-/* push to every subscriber who has NOT muted this channel, so a muted channel stays silent when the app is closed */
+/* push to every subscriber who has NOT muted this channel (a timed mute counts until it ends), so a muted channel stays silent when the app is closed.
+   People who switched post previews off get a generic line instead of the post text. */
 async function notifyChannel(ch, text, poster) {
   try {
-    const body = preview(text), tag = 'c:' + ch.id;
+    const full = preview(text), tag = 'c:' + ch.id, now = Date.now(), who = poster || ch.owner;
+    const mutedSql = 'SELECT phone FROM channel_mutes WHERE channel_id = ? AND (until_at IS NULL OR until_at > ?)';
+    const [np] = await db().query('SELECT phone FROM channel_prefs WHERE channel_id = ? AND no_preview = 1', [ch.id]).catch(() => [[]]);
+    const hide = new Set(np.map((x) => x.phone));
     if (pushOn) {
       const [subs] = await db().query(
-        'SELECT s.id, s.sub FROM push_subs s JOIN channel_subs m ON m.phone = s.phone WHERE m.channel_id = ? AND s.phone <> ? AND s.phone NOT IN (SELECT phone FROM channel_mutes WHERE channel_id = ?) LIMIT 5000', [ch.id, poster || ch.owner, ch.id]);
-      await pushTo(subs, JSON.stringify({ title: ch.name, body, tag, from: tag }));
+        'SELECT s.id, s.sub, s.phone FROM push_subs s JOIN channel_subs m ON m.phone = s.phone WHERE m.channel_id = ? AND s.phone <> ? AND s.phone NOT IN (' + mutedSql + ') LIMIT 5000', [ch.id, who, ch.id, now]);
+      const a1 = subs.filter((x) => !hide.has(x.phone)), a2 = subs.filter((x) => hide.has(x.phone));
+      if (a1.length) await pushTo(a1, JSON.stringify({ title: ch.name, body: full, tag, from: tag }));
+      if (a2.length) await pushTo(a2, JSON.stringify({ title: ch.name, body: 'New post', tag, from: tag }));
     }
     if (fcmOn()) {
       await fcmTable();
       const [rows] = await db().query(
-        'SELECT t.id, t.token, t.chan FROM fcm_tokens t JOIN channel_subs m ON m.phone = t.phone WHERE m.channel_id = ? AND t.phone <> ? AND t.phone NOT IN (SELECT phone FROM channel_mutes WHERE channel_id = ?) LIMIT 5000', [ch.id, poster || ch.owner, ch.id]);
-      await fcmPush(rows, { type: 'msg', title: ch.name, body, sender: tag });
+        'SELECT t.id, t.token, t.chan, t.phone FROM fcm_tokens t JOIN channel_subs m ON m.phone = t.phone WHERE m.channel_id = ? AND t.phone <> ? AND t.phone NOT IN (' + mutedSql + ') LIMIT 5000', [ch.id, who, ch.id, now]);
+      const f1 = rows.filter((x) => !hide.has(x.phone)), f2 = rows.filter((x) => hide.has(x.phone));
+      if (f1.length) await fcmPush(f1, { type: 'msg', title: ch.name, body: full, sender: tag });
+      if (f2.length) await fcmPush(f2, { type: 'msg', title: ch.name, body: 'New post', sender: tag });
     }
   } catch (e) { console.error(e); }
 }
@@ -857,7 +968,7 @@ async function runScheduled() {
   return n;
 }
 let schedLast = 0;
-function schedKick() { if (Date.now() - schedLast < 20000) return; schedLast = Date.now(); runScheduled().catch(() => {}); }
+function schedKick() { if (Date.now() - schedLast < 20000) return; schedLast = Date.now(); runScheduled().catch(() => {}); runChanScheduled().catch(() => {}); }
 /* ---- AI (Anthropic for text, Whisper for voice notes) ---- */
 let aiReady = null;
 function aiTable() {
@@ -1029,9 +1140,9 @@ module.exports = async (req, res) => {
              (SELECT body FROM channel_posts WHERE channel_id = c.id ORDER BY id DESC LIMIT 1) AS body,
              (SELECT created_at FROM channel_posts WHERE channel_id = c.id ORDER BY id DESC LIMIT 1) AS pat
            FROM channels c JOIN channel_subs s ON s.channel_id = c.id WHERE s.phone = ?`, [me]);
-        const [ad] = await db().query('SELECT channel_id FROM channel_admins WHERE phone = ?', [me]).catch(() => [[]]);
-        const adSet = new Set(ad.map((x) => Number(x.channel_id)));
-        cs.forEach((c) => chats.push({ phone: 'c:' + c.id, name: c.name, group: true, channel: true, photo_url: c.photo_url || '', owner: c.owner, priv: !!c.is_private, last: c.body || '', mine: c.owner === me || adSet.has(Number(c.id)), at: c.pat || c.created_at }));
+        const [ad] = await db().query('SELECT channel_id, perms FROM channel_admins WHERE phone = ?', [me]).catch(() => [[]]);
+        const adSet = new Set(ad.map((x) => Number(x.channel_id))), adPerm = new Map(ad.map((x) => [Number(x.channel_id), Number(x.perms)]));
+        cs.forEach((c) => chats.push({ phone: 'c:' + c.id, name: c.name, group: true, channel: true, photo_url: c.photo_url || '', owner: c.owner, priv: !!c.is_private, last: c.body || '', mine: c.owner === me || adSet.has(Number(c.id)), canPost: c.owner === me || ((adPerm.get(Number(c.id)) || 0) & CP.post) !== 0, at: c.pat || c.created_at }));
       } catch (e) { console.error(e); }
       chats.sort((a, b) => new Date(b.at) - new Date(a.at));
       return res.json({ chats });
@@ -1081,13 +1192,15 @@ module.exports = async (req, res) => {
         const ids = Array.from(new Set(pr.map((m) => Number(m.id)).concat(track)));
         const rx = await chanReacts(ids, me);
         /* every post of this channel that is on this person's screen counts as seen (checked against this channel only) */
-        let seen = [], upd = {};
-        if (ids.length) { const [own] = await db().query('SELECT id, body, edited FROM channel_posts WHERE channel_id = ? AND id IN (?)', [cid, ids]).catch(() => [[]]); seen = own.map((x) => Number(x.id)); own.forEach((x) => { upd[Number(x.id)] = { body: x.body, edited: !!x.edited }; }); }
+        let seen = [], upd = {}, others = [];
+        if (ids.length) { const [own] = await db().query('SELECT id, body, edited, author FROM channel_posts WHERE channel_id = ? AND id IN (?)', [cid, ids]).catch(() => [[]]); seen = own.map((x) => Number(x.id)); own.forEach((x) => { upd[Number(x.id)] = { body: x.body, edited: !!x.edited }; if (x.author && x.author !== me) others.push(Number(x.id)); }); }
         const gone = track.filter((id) => seen.indexOf(id) < 0);
-        const canP = await chanCanPost(ch, me);
+        const au = await chanAuth(ch, me), canP = au.role !== '';
         const vw = await chanViews(ids, me, ch.owner, []);
         const pv = await chanPolls(ids, me);
-        return res.json({ rx, vw, pv, upd, gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
+        const lock = (perm) => (au.role === '' || au.role === 'owner') ? [] : (!(au.perms & perm) ? ids.slice() : ((au.perms & CP.moderate) ? [] : others)); /* posts this person may not edit / delete */
+        const noedit = lock(CP.edit), nodel = lock(CP.delete);
+        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
       }
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       /* the chat is open on my screen, so what they sent me is read (blue ticks for them) */
@@ -1277,11 +1390,17 @@ module.exports = async (req, res) => {
     }
 
     if (b.action === 'send') {
+      /* broadcast channels are read-only for everyone except the owner and admins: checked before anything else is read from the request */
+      if (isChanId(b.to)) {
+        const ch0 = await chanRow(cidOf(b.to));
+        if (!ch0) return res.status(404).json({ error: 'This channel no longer exists.' });
+        if (!(await chanCanPost(ch0, me))) return res.status(403).json({ error: 'This channel is read-only. Only the owner and admins with permission to post can post.', readonly: true });
+      }
       const raw = String(b.body || '').trim();
       // an encrypted message cut short can never be decrypted, so refuse it instead of truncating
       if (raw.length > 2000 && raw.indexOf('e2e1:') === 0) return res.status(400).json({ error: 'Message too long.' });
       let body = raw.slice(0, 2000);
-      if (body.indexOf('__fwd__') === 0 && (isGroup(b.to) || isChanId(b.to))) {
+      if (body.indexOf('__fwd__') === 0) { /* every destination: private chats too, so a hand-made forward cannot dodge the channel's forwarding rule or fake its source */
         const fv = await fwdVerify(body, me, 0);
         if (fv.error) return res.status(fv.status || 400).json({ error: fv.error });
         body = fv.body;
@@ -1312,11 +1431,9 @@ module.exports = async (req, res) => {
         if (!body) return res.status(400).json({ error: 'Bad request.' });
         const ch = await chanRow(cidOf(b.to));
         if (!ch) return res.status(404).json({ error: 'This channel no longer exists.' });
-        if (!(await chanCanPost(ch, me))) return res.status(403).json({ error: 'Only the channel owner and admins can send messages.' });
-        const [pr] = await db().query('INSERT INTO channel_posts (channel_id, body) VALUES (?, ?)', [ch.id, body]);
-        if (rt.on()) { const [sb] = await db().query('SELECT phone FROM channel_subs WHERE channel_id = ? AND phone <> ? LIMIT 2000', [ch.id, me]); await rt.signal(sb.map((x) => x.phone), 'msg', { from: 'c:' + ch.id }); }
-        await notifyChannel(ch, body, me);
-        return res.json({ message: { id: Number(pr.insertId), mine: true, body, at: new Date().toISOString(), from: '' } });
+        if (!(await chanCanPost(ch, me))) return res.status(403).json({ error: 'Only the channel owner and admins with permission to post can send messages.' });
+        const newId = await chanPublish(ch, me, body, !!b.silent);
+        return res.json({ message: { id: newId, mine: true, body, at: new Date().toISOString(), from: '' } });
       }
       if (!phoneOk(b.to) || !body) return res.status(400).json({ error: 'Bad request.' });
       if (!(await findUser(b.to))) return res.status(404).json({ error: "That number isn't on Zanply yet." });
@@ -1788,9 +1905,16 @@ module.exports = async (req, res) => {
               await db().query('DELETE FROM channel_views WHERE post_id IN (SELECT id FROM channel_posts WHERE channel_id = ?)', [cid]).catch(() => {});
               await db().query('DELETE FROM channel_posts WHERE channel_id = ?', [cid]).catch(() => {});
               await db().query('DELETE FROM channel_mutes WHERE channel_id = ?', [cid]).catch(() => {});
+              await db().query('DELETE FROM channel_prefs WHERE channel_id = ?', [cid]).catch(() => {});
+              await db().query('DELETE FROM channel_drafts WHERE channel_id = ?', [cid]).catch(() => {});
               await db().query('DELETE FROM channel_admins WHERE channel_id = ?', [cid]).catch(() => {});
+              await db().query('DELETE FROM channel_invites WHERE channel_id = ?', [cid]).catch(() => {});
+              await db().query('DELETE FROM channel_bans WHERE channel_id = ?', [cid]).catch(() => {});
+              await db().query('DELETE FROM channel_sched WHERE channel_id = ?', [cid]).catch(() => {});
               await db().query('DELETE FROM channels WHERE id = ?', [cid]).catch(() => {});
             } else if (own[0]) {
+              await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
+              await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
               const [del] = await db().query('DELETE FROM channel_subs WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => [{}]);
               if (del && del.affectedRows) await db().query('UPDATE channels SET subscribers = GREATEST(subscribers - 1, 0) WHERE id = ?', [cid]).catch(() => {});
             }
@@ -1811,6 +1935,7 @@ module.exports = async (req, res) => {
       if (!cid) return res.status(400).json({ error: 'Bad request.' });
       const [own] = await db().query('SELECT owner FROM channels WHERE id = ?', [cid]);
       if (own[0] && own[0].owner === me) return res.status(400).json({ error: 'You own this channel.' });
+      await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
       const [del] = await db().query('DELETE FROM channel_subs WHERE channel_id = ? AND phone = ?', [cid, me]);
       if (del.affectedRows) await db().query('UPDATE channels SET subscribers = GREATEST(subscribers - 1, 0) WHERE id = ?', [cid]);
       return res.json({ ok: true });
@@ -1820,20 +1945,24 @@ module.exports = async (req, res) => {
       const [pp] = await db().query('SELECT channel_id, body FROM channel_posts WHERE id = ?', [pid]);
       if (!pp[0] || String(pp[0].body).indexOf('__poll__') !== 0) return res.status(404).json({ error: 'That poll is gone.' });
       const ch0 = await chanRow(pp[0].channel_id);
-      if (!ch0 || !(ch0.owner === me || (await chanSubbed(ch0.id, me)))) return res.status(403).json({ error: 'Subscribe to the channel to vote.' });
+      if (!ch0 || !((await chanStaff(ch0, me)) || (await chanSubbed(ch0.id, me)))) return res.status(403).json({ error: 'Subscribe to the channel to vote.' });
       let n = 0; try { n = (JSON.parse(String(pp[0].body).slice(8)).o || []).length; } catch (e) {}
       if (!Number.isInteger(opt) || opt < 0 || opt >= Math.min(n, 4)) return res.status(400).json({ error: 'Bad request.' });
       await db().query('INSERT INTO channel_votes (post_id, phone, opt) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE opt = VALUES(opt)', [pid, me, opt]);
       const pv = await chanPolls([pid], me);
       return res.json({ pv: pv[pid] });
     }
-    /* ---- channel posts: edit, delete, pin (owner only) ---- */
+    /* ---- channel posts: edit, delete, pin. Each needs its own permission; changing somebody else's post also needs "moderate". ---- */
     if (['channel_post_edit', 'channel_post_delete', 'channel_post_pin'].indexOf(b.action) > -1) {
       const pid = Number(b.post) || 0;
-      const [pp] = await db().query('SELECT channel_id FROM channel_posts WHERE id = ?', [pid]);
+      const [pp] = await db().query('SELECT channel_id, author FROM channel_posts WHERE id = ?', [pid]);
       if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
       const ch = await chanRow(pp[0].channel_id);
-      if (!ch || !(await chanCanPost(ch, me))) return res.status(403).json({ error: 'Only the channel owner and admins can change posts.' });
+      if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
+      const au = await chanAuth(ch, me);
+      const need = b.action === 'channel_post_edit' ? 'edit' : b.action === 'channel_post_delete' ? 'delete' : 'pin';
+      if (!au.role || !(au.perms & CP[need])) return res.status(403).json({ error: 'You do not have permission to ' + need + ' posts in this channel.' });
+      if (need !== 'pin' && !chanCanModifyPost(au, me, pp[0].author, CP[need])) return res.status(403).json({ error: 'You can only ' + need + ' posts you published. The owner can give you permission to manage other admins\u2019 posts.' });
       if (b.action === 'channel_post_edit') {
         const nb = String(b.body || '').trim().slice(0, 2000);
         if (!nb) return res.status(400).json({ error: 'A post cannot be empty.' });
@@ -1866,7 +1995,7 @@ module.exports = async (req, res) => {
       const [okr] = await db().query('SELECT id FROM channel_posts WHERE channel_id = ? AND id IN (?)', [cid, ids]);
       const valid = okr.map((x) => Number(x.id));
       /* the owner and admins write the posts, so they never add to the view count (passing `me` as owner switches counting off) */
-      const writer = await chanCanPost(ch, me);
+      const writer = await chanStaff(ch, me);
       return res.json({ vw: await chanViews(valid, me, writer ? me : ch.owner, valid) });
     }
     /* ---- forwarding permission: can I forward this post, and may I post where I want to send it? Called before every forward. ---- */
@@ -1878,11 +2007,11 @@ module.exports = async (req, res) => {
       const [pp] = await db().query('SELECT id FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, ch.id]);
       if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
       if (!(await chanCanRead(ch.id, me))) return res.status(403).json({ error: 'This is a private channel.' });
-      if (ch.no_fwd && !(await chanCanPost(ch, me))) return res.status(403).json({ error: 'The channel owner restricted forwarding.', restricted: true });
+      if (ch.no_fwd && !(await chanStaff(ch, me))) return res.status(403).json({ error: 'The channel owner restricted forwarding.', restricted: true });
       if (isChanId(to)) {
         const dc = await chanRow(cidOf(to));
         if (!dc) return res.status(404).json({ error: 'That channel no longer exists.' });
-        if (!(await chanCanPost(dc, me))) return res.status(403).json({ error: 'Only the owner and admins can post in that channel.' });
+        if (!(await chanCanPost(dc, me))) return res.status(403).json({ error: 'You do not have permission to post in that channel.' });
       } else if (isGroup(to)) {
         if (!(await isMember(gid(to), me))) return res.status(403).json({ error: 'You are not in that group.' });
         if (!(await groupCanSend(gid(to), me))) return res.status(403).json({ error: 'Only admins can send messages to that group.' });
@@ -1899,7 +2028,7 @@ module.exports = async (req, res) => {
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
       const ch = cid ? await chanRow(cid) : null;
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
-      if (!(await chanCanPost(ch, me))) return res.status(403).json({ error: 'Only the channel owner and admins can manage announcements.' });
+      if (!((await chanAuth(ch, me)).perms & CP.announce)) return res.status(403).json({ error: 'You do not have permission to manage announcements.' });
       if (b.action === 'channel_announce_remove') {
         await db().query('UPDATE channels SET ann_title = NULL, ann_body = NULL, ann_at = NULL WHERE id = ?', [ch.id]);
         await chanPing(ch.id, me);
@@ -1913,7 +2042,7 @@ module.exports = async (req, res) => {
       return res.json({ ok: true, ann: { title, body, at } });
     }
     /* ---- channel info / subscribe / unsubscribe / react / mute / settings ---- */
-    if (['channel_info', 'channel_subscribe', 'channel_unsubscribe', 'channel_react', 'channel_react_who', 'channel_mute', 'channel_update'].indexOf(b.action) > -1) {
+    if (['channel_info', 'channel_subscribe', 'channel_unsubscribe', 'channel_react', 'channel_react_who', 'channel_mute', 'channel_pref', 'channel_draft_get', 'channel_draft_set', 'channel_update'].indexOf(b.action) > -1) {
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
       if (b.action === 'channel_react_who') {
         const pid = Number(b.post) || 0;
@@ -1928,8 +2057,10 @@ module.exports = async (req, res) => {
         const [pp] = await db().query('SELECT channel_id FROM channel_posts WHERE id = ?', [pid]);
         if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
         const ch0 = await chanRow(pp[0].channel_id);
-        if (!ch0 || !(ch0.owner === me || (await chanSubbed(ch0.id, me)))) return res.status(403).json({ error: 'Subscribe to the channel to react.' });
+        if (!ch0 || !((await chanStaff(ch0, me)) || (await chanSubbed(ch0.id, me)))) return res.status(403).json({ error: 'Subscribe to the channel to react.' });
         const em = String(b.emoji || '');
+        if (em && ch0.reacts_off) return res.status(403).json({ error: 'Reactions are turned off in this channel.', reactsOff: true });
+        { const rs = chanReactSet(ch0); if (em && rs && rs.indexOf(em) < 0) return res.status(403).json({ error: 'This channel only allows certain reactions.' }); }
         if (!em) await db().query('DELETE FROM channel_reacts WHERE post_id = ? AND phone = ?', [pid, me]);
         else {
           if (!isOneEmoji(em)) return res.status(400).json({ error: 'Pick a single emoji.' });
@@ -1948,15 +2079,30 @@ module.exports = async (req, res) => {
       const isAdm = ch.owner !== me && (await chanIsAdmin(cid, me));
       const subbed = ch.owner === me || isAdm || (await chanSubbed(cid, me));
       if (b.action === 'channel_info') {
-        if (ch.is_private && !subbed && String(b.k || '') !== chanKey(cid)) return res.status(403).json({ error: 'This is a private channel. Ask the owner for the invite link.' });
-        let muted = false;
-        if (subbed) { const [mm] = await db().query('SELECT 1 FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]); muted = mm.length > 0; }
-        const mine = ch.owner === me || isAdm;
-        return res.json({ channel: { isOwner: ch.owner === me, isAdmin: isAdm, noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && subbed) ? chanKey(cid) : '' } });
+        if (ch.is_private && !subbed && !(await chanJoinKey(ch, b.k))) return res.status(403).json({ error: 'This is a private channel. Ask the owner for a valid invite link.' });
+        let muted = false, muteUntil = 0, noPreview = false;
+        if (subbed) {
+          const [mm] = await db().query('SELECT until_at FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]);
+          if (mm[0]) {
+            const u = mm[0].until_at == null ? 0 : Number(mm[0].until_at);
+            if (u && u <= Date.now()) await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ? AND until_at <= ?', [cid, me, Date.now()]).catch(() => {});
+            else { muted = true; muteUntil = u; }
+          }
+          const [pf] = await db().query('SELECT no_preview FROM channel_prefs WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => [[]]);
+          noPreview = !!(pf[0] && pf[0].no_preview);
+        }
+        const au = await chanAuth(ch, me), mine = au.role !== '';
+        return res.json({ channel: { role: au.role, can: cpFlags(au.perms), canPost: (au.perms & CP.post) !== 0, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), isOwner: ch.owner === me, isAdmin: isAdm, noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, muteUntil, noPreview, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && (au.perms & CP.invites)) ? chanKey(cid, ch.invite_epoch) : '' } });
       }
       if (b.action === 'channel_subscribe') {
-        if (ch.is_private && !subbed && String(b.k || '') !== chanKey(cid)) return res.status(403).json({ error: 'This is a private channel. Ask the owner for the invite link.' });
-        await db().query('INSERT IGNORE INTO channel_subs (channel_id, phone) VALUES (?, ?)', [cid, me]);
+        if (!subbed && (await chanBanned(cid, me))) return res.status(403).json({ error: 'You can no longer join this channel.', banned: true });
+        const jk = (ch.is_private && !subbed) ? await chanJoinKey(ch, b.k) : null;
+        if (ch.is_private && !subbed && !jk) return res.status(403).json({ error: 'This is a private channel. Ask the owner for a valid invite link.' });
+        const [ins] = await db().query('INSERT IGNORE INTO channel_subs (channel_id, phone) VALUES (?, ?)', [cid, me]);
+        if (ins.affectedRows && jk && jk.invite) { /* a managed link is used up only by a NEW subscriber, and never past its limit */
+          const [u] = await db().query('UPDATE channel_invites SET uses = uses + 1 WHERE id = ? AND revoked = 0 AND (expires_at IS NULL OR expires_at > ?) AND (max_uses IS NULL OR uses < max_uses)', [jk.invite, Date.now()]);
+          if (!u.affectedRows) { await db().query('DELETE FROM channel_subs WHERE channel_id = ? AND phone = ?', [cid, me]); return res.status(403).json({ error: 'This invite link expired or reached its limit.' }); }
+        }
         return res.json({ subscribed: true, subscribers: await chanRecount(cid) });
       }
       if (b.action === 'channel_unsubscribe') {
@@ -1964,59 +2110,199 @@ module.exports = async (req, res) => {
         await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
         await db().query('DELETE FROM channel_subs WHERE channel_id = ? AND phone = ?', [cid, me]);
         await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]);
+        await db().query('DELETE FROM channel_prefs WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
+        await db().query('DELETE FROM channel_drafts WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => {});
         return res.json({ subscribed: false, subscribers: await chanRecount(cid) });
       }
       if (b.action === 'channel_mute') {
         if (!subbed) return res.status(403).json({ error: 'Subscribe to the channel first.' });
-        if (b.muted) await db().query('INSERT IGNORE INTO channel_mutes (channel_id, phone) VALUES (?, ?)', [cid, me]);
-        else await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]);
-        return res.json({ muted: !!b.muted });
+        if (b.muted) {
+          const hrs = Number(b.hours) || 0, until = (hrs > 0 && hrs <= 24 * 366) ? Date.now() + Math.round(hrs * 3600000) : null; /* no hours = until the person turns it back on */
+          await db().query('INSERT INTO channel_mutes (channel_id, phone, until_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE until_at = VALUES(until_at)', [cid, me, until]);
+          return res.json({ muted: true, until: until || 0 });
+        }
+        await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, me]);
+        return res.json({ muted: false });
+      }
+      if (b.action === 'channel_pref') {
+        if (!subbed) return res.status(403).json({ error: 'Subscribe to the channel first.' });
+        const np = b.no_preview ? 1 : 0;
+        await db().query('INSERT INTO channel_prefs (channel_id, phone, no_preview) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE no_preview = VALUES(no_preview)', [cid, me, np]);
+        return res.json({ ok: true, noPreview: !!np });
+      }
+      if (b.action === 'channel_draft_get' || b.action === 'channel_draft_set') {
+        if (!((await chanAuth(ch, me)).perms & (CP.post | CP.schedule))) return res.status(403).json({ error: 'You do not have permission to write drafts here.' });
+        if (b.action === 'channel_draft_get') {
+          const [dr] = await db().query('SELECT body, UNIX_TIMESTAMP(updated_at) * 1000 AS at FROM channel_drafts WHERE channel_id = ? AND phone = ?', [cid, me]).catch(() => [[]]);
+          return res.json({ draft: dr[0] ? dr[0].body : '', at: dr[0] ? Number(dr[0].at) : 0 });
+        }
+        const text = String(b.body || '').slice(0, 2000);
+        if (!text.trim()) await db().query('DELETE FROM channel_drafts WHERE channel_id = ? AND phone = ?', [cid, me]);
+        else await db().query('INSERT INTO channel_drafts (channel_id, phone, body) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE body = VALUES(body)', [cid, me, text]);
+        return res.json({ ok: true });
       }
       if (b.action === 'channel_update') {
-        if (ch.owner !== me) return res.status(403).json({ error: 'Only the channel owner can change this.' });
+        /* every field has its own permission, and nothing is changed unless ALL requested fields are allowed */
+        const au = await chanAuth(ch, me), want = [];
+        if (typeof b.is_private !== 'undefined') want.push('owner');
+        if (typeof b.no_fwd !== 'undefined') want.push('fwd');
+        if (typeof b.reacts_off !== 'undefined' || typeof b.react_set !== 'undefined') want.push('reacts');
+        if ((typeof b.name === 'string' && b.name.trim()) || typeof b.description === 'string') want.push('settings');
+        if (!want.length) return res.status(400).json({ error: 'Nothing to change.' });
+        for (const w of want) {
+          if (w === 'owner' ? au.role !== 'owner' : !(au.perms & CP[w])) return res.status(403).json({ error: w === 'owner' ? 'Only the channel owner can change this.' : 'You do not have permission to change this.' });
+        }
+        let rset;
+        if (typeof b.react_set !== 'undefined') {
+          if (b.react_set === null || (Array.isArray(b.react_set) && !b.react_set.length)) rset = null;
+          else {
+            const a = Array.isArray(b.react_set) ? Array.from(new Set(b.react_set.map(String))) : [];
+            if (!a.length || a.length > 12 || !a.every(isOneEmoji) || JSON.stringify(a).length > 190) return res.status(400).json({ error: 'Pick up to 12 single emoji.' });
+            rset = JSON.stringify(a);
+          }
+        }
         if (typeof b.is_private !== 'undefined') await db().query('UPDATE channels SET is_private = ? WHERE id = ?', [b.is_private ? 1 : 0, cid]);
         if (typeof b.no_fwd !== 'undefined') await db().query('UPDATE channels SET no_fwd = ? WHERE id = ?', [b.no_fwd ? 1 : 0, cid]);
+        if (typeof b.reacts_off !== 'undefined') await db().query('UPDATE channels SET reacts_off = ? WHERE id = ?', [b.reacts_off ? 1 : 0, cid]);
+        if (typeof rset !== 'undefined') await db().query('UPDATE channels SET react_set = ? WHERE id = ?', [rset, cid]);
         if (typeof b.name === 'string' && b.name.trim()) await db().query('UPDATE channels SET name = ? WHERE id = ?', [Array.from(b.name.trim()).slice(0, 100).join(''), cid]);
         if (typeof b.description === 'string') await db().query('UPDATE channels SET description = ? WHERE id = ?', [Array.from(b.description.trim()).slice(0, 255).join(''), cid]);
+        await chanPing(cid, me);
         return res.json({ ok: true });
       }
     }
-    /* ---- channel admins (owner only): list, add by phone number, remove ---- */
-    if (['channel_admins', 'channel_admin_add', 'channel_admin_remove'].indexOf(b.action) > -1) {
+    /* ---- channel admins: each admin has their own permissions. The owner can do everything and cannot be changed.
+       An admin who holds "admins" can only add admins with permissions they hold themselves (never "admins"), and can only change or remove admins they added. ---- */
+    if (['channel_admins', 'channel_admin_add', 'channel_admin_set', 'channel_admin_remove'].indexOf(b.action) > -1) {
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
       const ch = cid ? await chanRow(cid) : null;
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
-      if (ch.owner !== me) return res.status(403).json({ error: 'Only the channel owner can manage admins.' });
+      const au = await chanAuth(ch, me), isOwner = au.role === 'owner', grant = chanGrantable(au);
+      if (!(isOwner || (au.perms & CP.admins))) return res.status(403).json({ error: 'You do not have permission to manage admins.' });
       const names = async (phones) => {
         if (!phones.length) return {};
         const [pr] = await db().query('SELECT phone, name, photo_url FROM profiles WHERE phone IN (?)', [phones]).catch(() => [[]]);
         const m = {}; pr.forEach((x) => { m[x.phone] = { name: x.name || '', photo_url: x.photo_url || '' }; }); return m;
       };
+      const allAdmins = async () => { const [ar] = await db().query('SELECT phone, perms, added_by FROM channel_admins WHERE channel_id = ? ORDER BY created_at ASC', [cid]); return ar; };
+      const target = async () => (await allAdmins()).find((x) => safeEq(chanRef(cid, x.phone), String(b.ref || '')) || (isOwner && b.phone && x.phone === String(b.phone).replace(/[^\d+]/g, '')));
       if (b.action === 'channel_admin_add') {
         const ph = String(b.phone || '').replace(/[^\d+]/g, '');
         if (!phoneOk(ph)) return res.status(400).json({ error: 'Enter a valid phone number with the country code.' });
-        if (ph === me) return res.status(400).json({ error: 'You already own this channel.' });
+        if (ph === ch.owner) return res.status(400).json({ error: 'That is the channel owner.' });
+        if (ph === me) return res.status(400).json({ error: 'You are already an admin.' });
         if (!(await findUser(ph))) return res.status(404).json({ error: "That number isn't on Zanply yet." });
+        if (await chanBanned(cid, ph)) return res.status(400).json({ error: 'This person is banned from the channel. Unban them first.' });
+        if (await chanIsAdmin(cid, ph)) return res.status(400).json({ error: 'That person is already an admin. Edit their permissions instead.' });
+        const pm = typeof b.perms === 'undefined' ? (CP_DEFAULT & grant) : cpParse(b.perms);
+        if (pm === null) return res.status(400).json({ error: 'Bad request.' });
+        if (pm & ~grant) return res.status(403).json({ error: 'You can only give permissions you have yourself.' });
         const [cn] = await db().query('SELECT COUNT(*) AS n FROM channel_admins WHERE channel_id = ?', [cid]);
         if (Number(cn[0].n) >= 20) return res.status(400).json({ error: 'A channel can have up to 20 admins.' });
         await db().query('INSERT IGNORE INTO channel_subs (channel_id, phone) VALUES (?, ?)', [cid, ph]);
-        await db().query('INSERT IGNORE INTO channel_admins (channel_id, phone) VALUES (?, ?)', [cid, ph]);
+        await db().query('INSERT IGNORE INTO channel_admins (channel_id, phone, perms, added_by) VALUES (?, ?, ?, ?)', [cid, ph, pm, me]);
         await chanRecount(cid);
       }
-      if (b.action === 'channel_admin_remove') {
-        await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, String(b.phone || '')]);
+      if (b.action === 'channel_admin_set' || b.action === 'channel_admin_remove') {
+        const t = await target();
+        if (!t) return res.status(404).json({ error: 'That admin was not found.' });
+        if (t.phone === me) return res.status(400).json({ error: 'You cannot change your own role.' });
+        if (!isOwner && (t.added_by !== me || (Number(t.perms) & CP.admins))) return res.status(403).json({ error: 'You can only change admins you added.' });
+        if (b.action === 'channel_admin_remove') await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, t.phone]);
+        else {
+          const pm = cpParse(b.perms);
+          if (pm === null) return res.status(400).json({ error: 'Bad request.' });
+          if (pm & ~grant) return res.status(403).json({ error: 'You can only give permissions you have yourself.' });
+          await db().query('UPDATE channel_admins SET perms = ? WHERE channel_id = ? AND phone = ?', [pm, cid, t.phone]);
+        }
       }
-      const [ar] = await db().query('SELECT phone FROM channel_admins WHERE channel_id = ? ORDER BY created_at ASC', [cid]);
-      const nm = await names(ar.map((x) => x.phone));
-      return res.json({ admins: ar.map((x) => ({ phone: x.phone, name: (nm[x.phone] && nm[x.phone].name) || '', photo_url: (nm[x.phone] && nm[x.phone].photo_url) || '' })) });
+      const ar = await allAdmins(), nm = await names(ar.map((x) => x.phone));
+      return res.json({ grantable: cpList(grant), isOwner, admins: ar.map((x) => ({ ref: chanRef(cid, x.phone), phone: isOwner ? x.phone : '', name: (nm[x.phone] && nm[x.phone].name) || '', photo_url: (nm[x.phone] && nm[x.phone].photo_url) || '',
+        perms: cpList(Number(x.perms) & CP_ALL), mine: x.added_by === me, canEdit: isOwner || (x.added_by === me && !(Number(x.perms) & CP.admins)) })) });
     }
-    /* ---- analytics + subscriber management (owner and admins), all from real data ---- */
-    if (['channel_stats', 'channel_members', 'channel_member_remove'].indexOf(b.action) > -1) {
+    /* ---- invitation links: the owner, or admins with "invites". The main link can only be reset by the owner; admins manage the links they made. ---- */
+    if (['channel_invites', 'channel_invite_create', 'channel_invite_revoke', 'channel_invite_reset'].indexOf(b.action) > -1) {
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
       const ch = cid ? await chanRow(cid) : null;
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
-      if (!(await chanCanPost(ch, me))) return res.status(403).json({ error: 'Only the channel owner and admins can see this.' });
-      const refOf = (ph) => crypto.createHash('sha256').update(cid + ':' + ph).digest('hex').slice(0, 20);
+      const au = await chanAuth(ch, me), own = au.role === 'owner';
+      if (!(au.perms & CP.invites)) return res.status(403).json({ error: 'You do not have permission to manage invitation links.' });
+      let epoch = Number(ch.invite_epoch) || 0, made = null;
+      if (b.action === 'channel_invite_reset') {
+        if (!own) return res.status(403).json({ error: 'Only the channel owner can reset the main link.' });
+        epoch += 1; await db().query('UPDATE channels SET invite_epoch = ? WHERE id = ?', [epoch, cid]);
+      }
+      if (b.action === 'channel_invite_create') {
+        const label = Array.from(String(b.label || '').trim()).slice(0, 40).join('');
+        const hrs = Number(b.hours) || 0, maxUses = Number(b.max_uses) || 0;
+        if (hrs < 0 || hrs > 24 * 366 || maxUses < 0 || maxUses > 100000 || (maxUses && !Number.isInteger(maxUses))) return res.status(400).json({ error: 'Bad request.' });
+        const [cn] = await db().query('SELECT COUNT(*) AS n FROM channel_invites WHERE channel_id = ? AND revoked = 0', [cid]);
+        if (Number(cn[0].n) >= 30) return res.status(400).json({ error: 'A channel can have up to 30 active links. Revoke one first.' });
+        const token = crypto.randomBytes(12).toString('base64url');
+        await db().query('INSERT INTO channel_invites (channel_id, token, label, created_by, expires_at, max_uses) VALUES (?, ?, ?, ?, ?, ?)', [cid, token, label, me, hrs > 0 ? Date.now() + Math.round(hrs * 3600000) : null, maxUses > 0 ? maxUses : null]);
+        made = token;
+      }
+      if (b.action === 'channel_invite_revoke') {
+        const id = Number(b.id) || 0;
+        const [r] = await db().query('SELECT created_by FROM channel_invites WHERE id = ? AND channel_id = ?', [id, cid]);
+        if (!r[0]) return res.status(404).json({ error: 'That link was not found.' });
+        if (!own && r[0].created_by !== me) return res.status(403).json({ error: 'You can only revoke links you made.' });
+        await db().query('UPDATE channel_invites SET revoked = 1 WHERE id = ?', [id]);
+      }
+      const [ir] = await db().query('SELECT id, token, label, created_by, UNIX_TIMESTAMP(created_at) * 1000 AS at, expires_at, max_uses, uses, revoked FROM channel_invites WHERE channel_id = ?' + (own ? '' : ' AND created_by = ?') + ' ORDER BY id DESC LIMIT 60', own ? [cid] : [cid, me]);
+      const now = Date.now();
+      return res.json({ isPrivate: !!ch.is_private, canReset: own, primary: ch.is_private ? chanKey(cid, epoch) : '', made, invites: ir.map((x) => ({ id: Number(x.id), token: x.token, label: x.label, mine: x.created_by === me, at: Number(x.at) || 0,
+        expires: x.expires_at ? Number(x.expires_at) : 0, maxUses: x.max_uses ? Number(x.max_uses) : 0, uses: Number(x.uses),
+        state: x.revoked ? 'revoked' : (x.expires_at && Number(x.expires_at) <= now) ? 'expired' : (x.max_uses && Number(x.uses) >= Number(x.max_uses)) ? 'full' : 'active' })) });
+    }
+    /* ---- reactions: clear every reaction on one post (the on/off switch and allowed emoji live in channel_update) ---- */
+    if (b.action === 'channel_react_clear') {
+      const pid = Number(b.post) || 0;
+      const [pp] = await db().query('SELECT channel_id FROM channel_posts WHERE id = ?', [pid]);
+      if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
+      const ch = await chanRow(pp[0].channel_id);
+      if (!ch || !((await chanAuth(ch, me)).perms & CP.reacts)) return res.status(403).json({ error: 'You do not have permission to control reactions.' });
+      await db().query('DELETE FROM channel_reacts WHERE post_id = ?', [pid]);
+      await chanPing(ch.id, me);
+      return res.json({ ok: true });
+    }
+    /* ---- scheduled posts: needs both "post" and "schedule". Permissions are checked again when the post goes out. ---- */
+    if (['channel_sched_add', 'channel_sched_list', 'channel_sched_cancel'].indexOf(b.action) > -1) {
+      const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
+      const ch = cid ? await chanRow(cid) : null;
+      if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
+      const au = await chanAuth(ch, me), own = au.role === 'owner', mod = own || (au.perms & CP.moderate) !== 0;
+      if (!((au.perms & CP.post) && (au.perms & CP.schedule))) return res.status(403).json({ error: 'You do not have permission to schedule posts in this channel.' });
+      if (b.action === 'channel_sched_add') {
+        if (CHAN_SCHED_PREMIUM && !(await isPremium(ch.owner))) return res.status(403).json({ error: 'Scheduling posts needs Zanply Premium.', premium: true });
+        const body = chanSchedBody(b.body);
+        if (!body) return res.status(400).json({ error: 'Only text posts and polls can be scheduled.' });
+        const secs = Math.floor((Number(b.at) - Date.now()) / 1000);
+        if (!(secs >= 20 && secs <= 366 * 86400)) return res.status(400).json({ error: 'Pick a time in the future (within one year).' });
+        const [cn] = await db().query('SELECT COUNT(*) AS n FROM channel_sched WHERE channel_id = ? AND done = 0', [cid]);
+        if (Number(cn[0].n) >= 50) return res.status(400).json({ error: 'A channel can have up to 50 scheduled posts.' });
+        const [r] = await db().query('INSERT INTO channel_sched (channel_id, author, body, silent, send_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND))', [cid, me, body, b.silent ? 1 : 0, secs]);
+        return res.json({ id: Number(r.insertId), at: Number(b.at) });
+      }
+      if (b.action === 'channel_sched_cancel') {
+        const [r] = await db().query('SELECT author FROM channel_sched WHERE id = ? AND channel_id = ? AND done IN (0, 2)', [Number(b.id) || 0, cid]);
+        if (!r[0]) return res.status(404).json({ error: 'That scheduled post was not found.' });
+        if (!mod && r[0].author !== me) return res.status(403).json({ error: 'You can only cancel posts you scheduled.' });
+        await db().query('DELETE FROM channel_sched WHERE id = ? AND channel_id = ?', [Number(b.id) || 0, cid]);
+        return res.json({ ok: true });
+      }
+      const [rows] = await db().query('SELECT id, author, LEFT(body, 400) AS body, silent, done, err, TIMESTAMPDIFF(SECOND, NOW(), send_at) AS secs FROM channel_sched WHERE channel_id = ? AND (done = 0 OR (done = 2 AND send_at > DATE_SUB(NOW(), INTERVAL 2 DAY)))' + (mod ? '' : ' AND author = ?') + ' ORDER BY send_at LIMIT 60', mod ? [cid] : [cid, me]);
+      const prev = (t) => { t = String(t || ''); if (t.indexOf('__poll__') === 0) { try { return '\u{1F4CA} ' + String(JSON.parse(t.slice(8)).q || 'Poll'); } catch (e) { return '\u{1F4CA} Poll'; } } return t; };
+      return res.json({ items: rows.map((x) => ({ id: Number(x.id), text: prev(x.body).replace(/\s+/g, ' ').trim().slice(0, 140), mine: x.author === me, silent: !!x.silent, failed: x.done === 2, err: x.err, at: Date.now() + Number(x.secs) * 1000 })) });
+    }
+    /* ---- analytics + subscriber management (owner and admins), all from real data ---- */
+    if (['channel_stats', 'channel_members', 'channel_member_remove', 'channel_member_ban', 'channel_bans', 'channel_member_unban'].indexOf(b.action) > -1) {
+      const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
+      const ch = cid ? await chanRow(cid) : null;
+      if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
+      const au = await chanAuth(ch, me); /* analytics: any admin. Subscriber management: only with "subs". */
+      if (b.action === 'channel_stats' ? !au.role : !(au.perms & CP.subs)) return res.status(403).json({ error: b.action === 'channel_stats' ? 'Only the channel owner and admins can see this.' : 'You do not have permission to manage subscribers.' });
+      const refOf = (ph) => chanRef(cid, ph);
       if (b.action === 'channel_stats') {
         const one = async (sql, args) => { const [r] = await db().query(sql, args).catch(() => [[{}]]); return r[0] || {}; };
         const subs = Number((await one('SELECT COUNT(*) AS n FROM channel_subs WHERE channel_id = ?', [cid])).n) || 0;
@@ -2048,16 +2334,30 @@ module.exports = async (req, res) => {
         const adm = new Set(ad.map((x) => x.phone));
         return res.json({ total: Number(tot[0].n), more: sr.length > 60, members: sr.slice(0, 60).map((x) => ({ ref: refOf(x.phone), name: x.name || x.username || 'Subscriber', photo_url: x.photo_url || '', joined: x.created_at, role: x.phone === ch.owner ? 'owner' : (adm.has(x.phone) ? 'admin' : ''), you: x.phone === me })) });
       }
-      /* channel_member_remove */
+      if (b.action === 'channel_bans') {
+        const [bl] = await db().query('SELECT b.phone, b.created_at, p.name, p.username, p.photo_url FROM channel_bans b LEFT JOIN profiles p ON p.phone = b.phone WHERE b.channel_id = ? ORDER BY b.created_at DESC LIMIT 100', [cid]);
+        return res.json({ bans: bl.map((x) => ({ ref: refOf(x.phone), name: x.name || x.username || 'Subscriber', photo_url: x.photo_url || '', at: x.created_at })) });
+      }
+      if (b.action === 'channel_member_unban') {
+        const [bl] = await db().query('SELECT phone FROM channel_bans WHERE channel_id = ?', [cid]);
+        const hit = bl.find((x) => safeEq(refOf(x.phone), String(b.ref || '')));
+        if (!hit) return res.status(404).json({ error: 'That person is not banned.' });
+        await db().query('DELETE FROM channel_bans WHERE channel_id = ? AND phone = ?', [cid, hit.phone]);
+        return res.json({ ok: true });
+      }
+      /* channel_member_remove (they may come back) and channel_member_ban (they cannot) */
       const [all] = await db().query('SELECT phone FROM channel_subs WHERE channel_id = ?', [cid]);
-      const hit = all.find((x) => refOf(x.phone) === String(b.ref || ''));
+      const hit = all.find((x) => safeEq(refOf(x.phone), String(b.ref || '')));
       if (!hit) return res.status(404).json({ error: 'That subscriber is no longer in the channel.' });
       if (hit.phone === ch.owner) return res.status(403).json({ error: "You can't remove the channel owner." });
       if (hit.phone === me) return res.status(400).json({ error: 'Use Leave channel to remove yourself.' });
       const tAdmin = await chanIsAdmin(cid, hit.phone);
-      if (tAdmin && ch.owner !== me) return res.status(403).json({ error: 'Only the owner can remove an admin.' });
+      if (tAdmin && au.role !== 'owner') return res.status(403).json({ error: 'Only the owner can remove an admin.' });
       await db().query('DELETE FROM channel_admins WHERE channel_id = ? AND phone = ?', [cid, hit.phone]).catch(() => {});
       await db().query('DELETE FROM channel_subs WHERE channel_id = ? AND phone = ?', [cid, hit.phone]);
+      await db().query('DELETE FROM channel_mutes WHERE channel_id = ? AND phone = ?', [cid, hit.phone]).catch(() => {});
+      await db().query('DELETE FROM channel_drafts WHERE channel_id = ? AND phone = ?', [cid, hit.phone]).catch(() => {});
+      if (b.action === 'channel_member_ban') await db().query('INSERT IGNORE INTO channel_bans (channel_id, phone, banned_by) VALUES (?, ?, ?)', [cid, hit.phone, me]);
       return res.json({ ok: true, subscribers: await chanRecount(cid) });
     }
     if (b.action === 'channel_list') {
@@ -2120,11 +2420,11 @@ module.exports = async (req, res) => {
       try { [myChannels] = await db().query('SELECT id FROM channels WHERE owner = ?', [me]); } catch (e) {}
       try { [myStatuses] = await db().query('SELECT id FROM statuses WHERE owner = ?', [me]); } catch (e) {}
       if (myGroups.length) { const ids = myGroups.map((g) => g.id); await run('DELETE FROM group_messages WHERE group_id IN (?)', [ids]); await run('DELETE FROM group_members WHERE group_id IN (?)', [ids]); await run('DELETE FROM chat_groups WHERE id IN (?)', [ids]); }
-      if (myChannels.length) { const ids = myChannels.map((g) => g.id); await run('DELETE FROM channel_subs WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channels WHERE id IN (?)', [ids]); }
+      if (myChannels.length) { const ids = myChannels.map((g) => g.id); await run('DELETE FROM channel_admins WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_invites WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_bans WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_sched WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_subs WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channels WHERE id IN (?)', [ids]); }
       if (myStatuses.length) { const ids = myStatuses.map((g) => g.id); await run('DELETE FROM status_likes WHERE status_id IN (?)', [ids]); await run('DELETE FROM status_views WHERE status_id IN (?)', [ids]); }
       const jobs = [
         ['DELETE FROM messages WHERE sender = ? OR receiver = ?', [me, me]], ['DELETE FROM group_messages WHERE sender = ?', [me]], ['DELETE FROM group_members WHERE phone = ?', [me]],
-        ['DELETE FROM channel_subs WHERE phone = ?', [me]], ['DELETE FROM statuses WHERE owner = ?', [me]], ['DELETE FROM status_likes WHERE viewer = ?', [me]], ['DELETE FROM status_views WHERE viewer = ?', [me]],
+        ['DELETE FROM channel_subs WHERE phone = ?', [me]], ['DELETE FROM channel_admins WHERE phone = ?', [me]], ['DELETE FROM channel_sched WHERE author = ?', [me]], ['DELETE FROM channel_bans WHERE phone = ?', [me]], ['DELETE FROM statuses WHERE owner = ?', [me]], ['DELETE FROM status_likes WHERE viewer = ?', [me]], ['DELETE FROM status_views WHERE viewer = ?', [me]],
         ['DELETE FROM blocks WHERE blocker = ? OR blocked = ?', [me, me]], ['DELETE FROM saved_contacts WHERE owner = ? OR phone = ?', [me, me]],
         ['DELETE FROM chat_walls WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM chat_deleted WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM media WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM cloud_media WHERE owner = ? OR peer = ?', [me, me]],
         ['DELETE FROM push_subs WHERE phone = ?', [me]], ['DELETE FROM fcm_tokens WHERE phone = ?', [me]], ['DELETE FROM user_keys WHERE phone = ?', [me]], ['DELETE FROM two_step WHERE phone = ?', [me]],
