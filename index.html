@@ -6564,13 +6564,14 @@ ZW|Zimbabwe|263`;
     function queueMsg(to, body) {
       try { if (localStorage.getItem('zaply_linked_dev') && localStorage.getItem('zaply_linked_dev') === getToken()) return toast('Sending from a linked browser is not available yet. Use your phone.'); } catch (e) {}
       var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: to, body: body };
+      if (window.__chSilentNext && /^c:\d+$/.test(to)) { it.silent = 1; window.__chSilentNext = false; try { document.dispatchEvent(new Event('chsilent')); } catch (e) {} }
       var a = outbox(); a.push(it); setOutbox(a); pendBubble(it); try { renderChats(); } catch (e) {} flushOutbox();
     }
     function flushOutbox() {
       if (flushing) return; var a = outbox(); if (!a.length) return;
       flushing = true; var it = a[0], plainBody = it.body;
       var prep = (isGroupId(it.to) || isCallMsg(plainBody)) ? Promise.resolve(plainBody) : E2E.encrypt(it.to, plainBody);
-      prep.then(function (wire) { return chatCall('send', { to: it.to, body: wire }); }).then(function (res) {
+      prep.then(function (wire) { return chatCall('send', it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }); }).then(function (res) {
         dropPending(it); try { outgoingFx(); } catch (e) {}
         try { loadChats(); } catch (e) {}
         if (it.to === openWith) { addMsg(Object.assign({}, res.message, { body: plainBody })); saveThread(openWith); $('msgs').scrollTop = $('msgs').scrollHeight; }
@@ -10642,7 +10643,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     });
     return p;
   };
-  var chanBar = document.createElement('div'); chanBar.id = 'chanBar'; chanBar.innerHTML = ico(P.mute) + '<span>Only the channel owner can send messages</span>';
+  var chanBar = document.createElement('div'); chanBar.id = 'chanBar'; chanBar.innerHTML = ico(P.mute) + '<span>Only the channel owner and admins can send messages</span>';
   $('comp').parentNode.insertBefore(chanBar, $('comp'));
   var _ot = openThread;
   openThread = function (u) {
@@ -10655,7 +10656,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       chanHeadStart(u.phone);
       chanFetch(u.phone, CHK[u.phone]).then(function (c) {
         if (openWith !== u.phone) return;
-        $('threadView').classList.toggle('chanro', !c.mine);
+        $('threadView').classList.toggle('chanro', !c.canPost); $('threadView').classList.toggle('chreactsoff', !!c.reactsOff);
         $('thName').textContent = c.name;
         try { setAv($('thAv'), { phone: u.phone, name: c.name, group: true, channel: true, photo_url: c.photo_url }); } catch (e) {}
         chanHeadStart(u.phone, true); try { document.dispatchEvent(new Event('chaninfo')); } catch (x) {}
@@ -10722,6 +10723,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   function chMembersPage(ph, c) {
     zOpenPage('Subscribers', function (b) {
       var head = mk('div'); head.style.cssText = 'padding:14px 20px 6px;color:var(--muted);font-size:13.5px'; b.appendChild(head);
+      if (can8(c, 'subs')) { var bnr = mk('button', 'zir'); bnr.type = 'button'; var bnt = mk('div', 'zt'); bnt.appendChild(mk('div', '', 'Banned people')); bnt.appendChild(mk('div', 'zl', 'See who is banned and unban them')); bnr.appendChild(bnt); bnr.addEventListener('click', function () { chBans(ph, c); }); b.appendChild(bnr); }
       var list = mk('div'); b.appendChild(list); var more = mk('button', '', 'Show more'); more.type = 'button'; more.style.cssText = 'display:none;margin:10px auto 24px;border:none;background:none;color:var(--acc,#21c063);font-weight:700;padding:10px'; b.appendChild(more);
       var off = 0;
       function addRow(m) {
@@ -10729,12 +10731,12 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         var av = mk('div'); av.style.cssText = 'width:42px;height:42px;border-radius:50%;flex:none;background:#3a4750 center/cover;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff'; if (m.photo_url && /^https:/.test(m.photo_url)) av.style.backgroundImage = 'url("' + m.photo_url.replace(/"/g, '') + '")'; else av.textContent = (m.name || '?').charAt(0).toUpperCase();
         var t = mk('div'); t.style.cssText = 'flex:1;min-width:0'; var nm = mk('div', '', m.name + (m.you ? ' (you)' : '')); nm.style.cssText = 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
         var sub = mk('div', '', (m.role ? (m.role === 'owner' ? 'Owner' : 'Admin') + ' \u2022 ' : '') + 'Joined ' + new Date(m.joined).toLocaleDateString()); sub.style.cssText = 'font-size:12.5px;color:var(--muted)'; t.appendChild(nm); t.appendChild(sub); row.appendChild(av); row.appendChild(t);
-        var canRm = m.role !== 'owner' && !m.you && (m.role !== 'admin' || c.isOwner);
+        var canRm = can8(c, 'subs') && m.role !== 'owner' && !m.you && (m.role !== 'admin' || c.isOwner);
         if (canRm) {
-          var rm = mk('button', '', 'Remove'); rm.type = 'button'; rm.style.cssText = 'border:none;background:none;color:#ff5a5f;font-weight:600;padding:6px 4px'; var armed = 0;
+          var rm = mk('button', '', 'Manage'); rm.type = 'button'; rm.style.cssText = 'border:none;background:none;color:#ff5a5f;font-weight:600;padding:6px 4px';
+          function act(action, msg) { rm.disabled = true; chatCall(action, { channel: ph, ref: m.ref }).then(function (r) { row.remove(); c.subscribers = r.subscribers; CHI[ph] = c; toast(msg, true); }).catch(function (e) { rm.disabled = false; toast((e && e.message) || 'Could not do this.'); }); }
           rm.addEventListener('click', function () {
-            if (!armed) { armed = 1; rm.textContent = 'Tap again'; setTimeout(function () { armed = 0; rm.textContent = 'Remove'; }, 3000); return; }
-            rm.disabled = true; chatCall('channel_member_remove', { channel: ph, ref: m.ref }).then(function (r) { row.remove(); c.subscribers = r.subscribers; CHI[ph] = c; toast('Subscriber removed', true); }).catch(function (e) { rm.disabled = false; toast((e && e.message) || 'Could not remove this subscriber.'); });
+            zsheet(m.name, [['Remove (they can rejoin)', function () { act('channel_member_remove', 'Subscriber removed'); }], ['Ban (they cannot rejoin)', function () { act('channel_member_ban', 'Subscriber banned'); }]]);
           });
           row.appendChild(rm);
         }
@@ -10749,35 +10751,271 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       more.addEventListener('click', load); load();
     });
   }
-  function chAdmins(ph) {
-    var o = mk('div', 'chov'), box = mk('div'), list = mk('div'), inp = mk('input'), add = mk('button', '', 'Add admin');
-    var h = mk('b', '', 'Channel admins'); h.style.cssText = 'display:block;margin-bottom:4px;font-size:18px';
-    var hint = mk('div', '', 'Admins can publish, edit, delete and pin posts. Only you can add or remove admins.'); hint.style.cssText = 'color:var(--muted);font-size:13.5px;margin-bottom:10px';
-    inp.type = 'tel'; inp.placeholder = 'Phone number with country code, e.g. +254712345678'; inp.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:11px 12px;margin-top:12px';
-    add.type = 'button'; add.style.cssText = 'width:100%;margin-top:10px;border:none;border-radius:999px;background:var(--acc,#21c063);color:#06140c;font-weight:700;padding:12px';
-    var done = mk('button', '', 'Close'); done.type = 'button'; done.style.cssText = 'width:100%;margin-top:6px;border:none;background:none;color:var(--muted);padding:10px';
-    box.appendChild(h); box.appendChild(hint); box.appendChild(list); box.appendChild(inp); box.appendChild(add); box.appendChild(done); o.appendChild(box); document.body.appendChild(o);
-    function close() { o.remove(); }
-    o.addEventListener('click', function (e) { if (e.target === o) close(); }); done.addEventListener('click', close);
-    function paintList(a) {
-      list.textContent = '';
-      if (!a.length) { var n = mk('div', '', 'No admins yet.'); n.style.cssText = 'padding:10px 0;color:var(--muted)'; list.appendChild(n); return; }
-      a.forEach(function (x) {
-        var row = mk('div'); row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 0';
-        var t = mk('div'); t.style.cssText = 'flex:1;min-width:0'; var nm = mk('div', '', x.name || x.phone); nm.style.fontWeight = '600'; t.appendChild(nm); if (x.name) { var ph2 = mk('div', '', x.phone); ph2.style.cssText = 'color:var(--muted);font-size:13px'; t.appendChild(ph2); }
-        var rm = mk('button', '', 'Remove'); rm.type = 'button'; rm.style.cssText = 'border:none;background:none;color:#ff5a5f;font-weight:600;padding:6px 4px';
-        rm.addEventListener('click', function () { rm.disabled = true; chatCall('channel_admin_remove', { channel: ph, phone: x.phone }).then(function (r) { paintList(r.admins || []); toast('Admin removed', true); }).catch(function (e) { rm.disabled = false; toast((e && e.message) || 'Could not remove this admin.'); }); });
-        row.appendChild(t); row.appendChild(rm); list.appendChild(row);
-      });
-    }
-    chatCall('channel_admins', { channel: ph }).then(function (r) { paintList(r.admins || []); }).catch(function (e) { toast((e && e.message) || 'Could not load admins.'); close(); });
-    add.addEventListener('click', function () {
-      var v = String(inp.value || '').replace(/[\s\-()]/g, ''); if (!v) return; if (v.charAt(0) !== '+') v = '+' + v;
-      add.disabled = true;
-      chatCall('channel_admin_add', { channel: ph, phone: v }).then(function (r) { add.disabled = false; inp.value = ''; paintList(r.admins || []); toast('Admin added', true); }).catch(function (e) { add.disabled = false; toast((e && e.message) || 'Could not add this admin.'); });
+  /* ---------- Patch 8: channel administration. Roles: the owner (everything) and admins (only what the owner gave them).
+     The server checks every action again, so these screens only decide what to show. ---------- */
+  var PERM8 = [
+    ['post', 'Publish posts', 'Send posts and polls'],
+    ['edit', 'Edit posts', 'Change the text of posts'],
+    ['delete', 'Delete posts', 'Remove posts for everyone'],
+    ['moderate', 'Manage other admins\u2019 posts', 'Edit and delete posts written by other admins'],
+    ['pin', 'Pin posts', 'Pin and unpin a post'],
+    ['announce', 'Announcements', 'Create, edit and remove the announcement'],
+    ['schedule', 'Schedule posts', 'Queue posts to go out later'],
+    ['subs', 'Manage subscribers', 'Remove and ban subscribers'],
+    ['reacts', 'Control reactions', 'Turn reactions on or off and choose the emoji'],
+    ['invites', 'Invitation links', 'Create and revoke invite links'],
+    ['fwd', 'Forwarding', 'Allow or restrict forwarding'],
+    ['settings', 'Channel settings', 'Change the name and description'],
+    ['admins', 'Manage admins', 'Add admins and set their permissions. Only the owner can give this.']
+  ];
+  var DEF8 = ['post', 'edit', 'delete', 'pin', 'announce', 'subs', 'schedule'];
+  function can8(c, k) { return !!(c && c.can && c.can[k]); }
+  function row8(box, title, sub, fn, red) {
+    var r = mk('button', 'zir'), t = mk('div', 'zt'); r.type = 'button'; var tt = mk('div', '', title); if (red) tt.style.color = '#ff5a5f'; t.appendChild(tt); if (sub) t.appendChild(mk('div', 'zl', sub)); r.appendChild(t);
+    if (fn) r.addEventListener('click', fn); else r.style.cursor = 'default'; box.appendChild(r); return r;
+  }
+  function sw8(box, title, sub, on) {
+    var r = mk('div', 'zir p8sw'), t = mk('div', 'zt'), s = mk('button', 'zsw' + (on ? ' on' : '')); s.type = 'button';
+    t.appendChild(mk('div', '', title)); if (sub) t.appendChild(mk('div', 'zl', sub)); r.appendChild(t); r.appendChild(s);
+    s.addEventListener('click', function () { s.classList.toggle('on'); });
+    box.appendChild(r);
+    return { row: r, sw: s, get: function () { return s.classList.contains('on'); }, lock: function () { r.classList.add('dis'); } };
+  }
+  function btn8(label, red) {
+    var b = mk('button', '', label); b.type = 'button';
+    b.style.cssText = 'width:100%;margin-top:14px;border:none;border-radius:999px;padding:13px;font-weight:700;' + (red ? 'background:none;color:#ff5a5f' : 'background:var(--acc,#21c063);color:#06140c');
+    return b;
+  }
+  function inp8(ph, type) { var i = mk('input'); i.type = type || 'text'; i.placeholder = ph || ''; i.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:11px 12px;margin-top:8px'; return i; }
+  function sel8(opts) { var s = mk('select'); s.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:11px 12px;margin-top:8px'; opts.forEach(function (o) { var e = mk('option', '', o[0]); e.value = o[1]; e.style.color = '#000'; s.appendChild(e); }); return s; }
+  function pad8(b) { var w = mk('div'); w.style.cssText = 'padding:8px 16px 48px'; b.appendChild(w); return w; }
+  function err8(e, d) { toast((e && e.message) || d); }
+  /* one switch per permission; ones this person cannot hand out are shown off and locked */
+  function permBox8(box, have, grantable) {
+    var sws = {};
+    PERM8.forEach(function (p) {
+      var ok = grantable.indexOf(p[0]) > -1;
+      var s = sw8(box, p[1], ok || p[0] === 'admins' ? p[2] : p[2] + ' (you do not have this yourself)', ok && have.indexOf(p[0]) > -1);
+      if (!ok) s.lock(); sws[p[0]] = s;
+    });
+    return function () { return PERM8.filter(function (p) { return sws[p[0]].get(); }).map(function (p) { return p[0]; }); };
+  }
+  function chMyPerms(c) {
+    zOpenPage('My permissions', function (b) {
+      var w = pad8(b); w.appendChild(mk('div', 'p8note', c.isOwner ? 'As the owner you have every permission.' : 'These are the things the owner allows you to do in this channel.'));
+      var sec = mk('div', 'chsec'); w.appendChild(sec);
+      PERM8.forEach(function (p) { var on = can8(c, p[0]); row8(sec, (on ? '\u2713  ' : '\u2717  ') + p[1], p[2]).style.opacity = on ? '1' : '.5'; });
     });
   }
-  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; if (c.key) CHK[ph] = c.key; return c; }); }
+
+  /* ---- administrators ---- */
+  function chAdmins(ph, c, onDone) {
+    zOpenPage('Administrators', function (b) {
+      var w = pad8(b), list = mk('div', 'chsec'), addBox = mk('div'), grantable = [];
+      w.appendChild(mk('div', 'p8note', 'Each admin can only do what you allow. Owners can give any permission. An admin who can manage admins can only give permissions they have themselves, and only change admins they added.'));
+      w.appendChild(list); w.appendChild(addBox);
+      function paintList(r) {
+        grantable = r.grantable || []; list.textContent = '';
+        var a = r.admins || [];
+        if (!a.length) row8(list, 'No admins yet', '', null);
+        a.forEach(function (x) {
+          var n = (x.perms || []).length;
+          row8(list, x.name || x.phone || 'Admin', (x.phone && x.name ? x.phone + ' \u2022 ' : '') + (n ? n + ' of ' + PERM8.length + ' permissions' : 'No permissions'), x.canEdit ? function () { editAdmin(x); } : null);
+        });
+      }
+      function editAdmin(x) {
+        zOpenPage(x.name || x.phone || 'Admin', function (eb) {
+          var ew = pad8(eb); ew.appendChild(mk('div', 'p8h', 'Permissions'));
+          var get = permBox8(ew, x.perms || [], grantable), save = btn8('Save permissions'), rm = btn8('Remove admin', true), armed = 0;
+          save.addEventListener('click', function () { save.disabled = true; chatCall('channel_admin_set', { channel: ph, ref: x.ref, perms: get() }).then(function (r) { paintList(r); toast('Permissions saved', true); closeOv(); }).catch(function (e) { save.disabled = false; err8(e, 'Could not save.'); }); });
+          rm.addEventListener('click', function () {
+            if (!armed) { armed = 1; rm.textContent = 'Tap again to remove'; setTimeout(function () { armed = 0; rm.textContent = 'Remove admin'; }, 3000); return; }
+            rm.disabled = true; chatCall('channel_admin_remove', { channel: ph, ref: x.ref }).then(function (r) { paintList(r); toast('Admin removed', true); closeOv(); }).catch(function (e) { rm.disabled = false; err8(e, 'Could not remove this admin.'); });
+          });
+          ew.appendChild(save); ew.appendChild(rm);
+        });
+      }
+      function buildAdd() {
+        addBox.textContent = '';
+        if (!grantable.length) { addBox.appendChild(mk('div', 'p8note', 'You can view the admins here. You have no permissions to hand out.')); return; }
+        addBox.appendChild(mk('div', 'p8h', 'Add an admin'));
+        var inp = inp8('Phone number with country code, e.g. +254712345678', 'tel'); addBox.appendChild(inp);
+        addBox.appendChild(mk('div', 'p8h', 'What they can do'));
+        var get = permBox8(addBox, DEF8.filter(function (k) { return grantable.indexOf(k) > -1; }), grantable), add = btn8('Add admin'); addBox.appendChild(add);
+        add.addEventListener('click', function () {
+          var v = String(inp.value || '').replace(/[\s\-()]/g, ''); if (!v) return; if (v.charAt(0) !== '+') v = '+' + v;
+          add.disabled = true;
+          chatCall('channel_admin_add', { channel: ph, phone: v, perms: get() }).then(function (r) { add.disabled = false; inp.value = ''; paintList(r); toast('Admin added', true); }).catch(function (e) { add.disabled = false; err8(e, 'Could not add this admin.'); });
+        });
+      }
+      chatCall('channel_admins', { channel: ph }).then(function (r) { paintList(r); buildAdd(); }).catch(function (e) { err8(e, 'Could not load admins.'); closeOv(); });
+    }, onDone);
+  }
+
+  /* ---- invitation links ---- */
+  function chInvites(ph, c, onDone) {
+    zOpenPage('Invitation links', function (b) {
+      var w = pad8(b), box = mk('div'); w.appendChild(box);
+      var cid = Number(String(ph).slice(2));
+      function link(tok) { return location.origin + '/?channel=' + cid + (tok ? '&k=' + tok : ''); }
+      function share(u) { var t = (c.name || 'Channel') + ' on Zanply'; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(function () {}); else copyText(u, 'Invitation link copied'); }
+      function ago(ms) { var d = ms - Date.now(); if (d <= 0) return 'expired'; var h = Math.round(d / 3600000); return h < 48 ? 'ends in ' + Math.max(1, h) + ' h' : 'ends in ' + Math.round(h / 24) + ' days'; }
+      function paint(r) {
+        box.textContent = '';
+        if (!r.isPrivate) { box.appendChild(mk('div', 'p8note', 'This channel is public, so anyone with its link can join. Make it private to use links with an expiry date, a limit on joins, or the ability to revoke them.')); return; }
+        if (r.primary) {
+          c.key = r.primary; CHK[ph] = r.primary; CHI[ph] = c;
+          box.appendChild(mk('div', 'p8h', 'Main link')); var s1 = mk('div', 'chsec'); box.appendChild(s1);
+          row8(s1, 'Main invitation link', link(r.primary), function () {
+            var its = [['Copy link', function () { copyText(link(r.primary), 'Invitation link copied'); }], ['Share link', function () { share(link(r.primary)); }]];
+            if (r.canReset) its.push(['Reset main link', function () { zsheet('Reset the main link? Every copy of the old link stops working.', [['Reset link', function () { chatCall('channel_invite_reset', { channel: ph }).then(function (x) { paint(x); toast('Main link reset', true); }).catch(function (e) { err8(e, 'Could not reset the link.'); }); }]]); }]);
+            zsheet('Main link', its);
+          });
+        }
+        var nb = btn8('Create a new link'); nb.style.marginTop = '12px'; nb.addEventListener('click', newLink); box.appendChild(nb);
+        box.appendChild(mk('div', 'p8h', 'Your links')); var s2 = mk('div', 'chsec'); box.appendChild(s2);
+        if (!(r.invites || []).length) row8(s2, 'No extra links yet', 'Create one to set an expiry date or a limit.', null);
+        (r.invites || []).forEach(function (x) {
+          var st = x.state === 'active' ? 'Active' : x.state === 'revoked' ? 'Revoked' : x.state === 'expired' ? 'Expired' : 'Limit reached';
+          var sub = st + ' \u2022 ' + x.uses + (x.maxUses ? ' / ' + x.maxUses : '') + ' joined' + (x.expires && x.state === 'active' ? ' \u2022 ' + ago(x.expires) : '') + (x.mine ? '' : ' \u2022 made by another admin');
+          row8(s2, x.label || 'Invite link', sub, x.state === 'active' ? function () {
+            zsheet(x.label || 'Invite link', [['Copy link', function () { copyText(link(x.token), 'Invitation link copied'); }], ['Share link', function () { share(link(x.token)); }],
+              ['Revoke link', function () { chatCall('channel_invite_revoke', { channel: ph, id: x.id }).then(function (y) { paint(y); toast('Link revoked', true); }).catch(function (e) { err8(e, 'Could not revoke the link.'); }); }]]);
+          } : null).style.opacity = x.state === 'active' ? '1' : '.55';
+        });
+      }
+      function newLink() {
+        zOpenPage('New link', function (nb) {
+          var nw = pad8(nb), lb = inp8('Name, e.g. Instagram bio (optional)'); lb.maxLength = 40; nw.appendChild(lb);
+          nw.appendChild(mk('div', 'p8h', 'Expires')); var ex = sel8([['Never', '0'], ['In 1 hour', '1'], ['In 1 day', '24'], ['In 7 days', '168'], ['In 30 days', '720']]); nw.appendChild(ex);
+          nw.appendChild(mk('div', 'p8h', 'Limit joins')); var lm = sel8([['No limit', '0'], ['1 person', '1'], ['10 people', '10'], ['100 people', '100'], ['1000 people', '1000']]); nw.appendChild(lm);
+          var go = btn8('Create link'); nw.appendChild(go);
+          go.addEventListener('click', function () {
+            go.disabled = true;
+            chatCall('channel_invite_create', { channel: ph, label: lb.value, hours: Number(ex.value), max_uses: Number(lm.value) }).then(function (r) {
+              closeOv(); paint(r); if (r.made) copyText(link(r.made), 'Link created and copied'); else toast('Link created', true);
+            }).catch(function (e) { go.disabled = false; err8(e, 'Could not create the link.'); });
+          });
+        });
+      }
+      chatCall('channel_invites', { channel: ph }).then(paint).catch(function (e) { err8(e, 'Could not load links.'); closeOv(); });
+    }, onDone);
+  }
+
+  /* ---- reactions ---- */
+  function chReactions(ph, c, onDone) {
+    zOpenPage('Reactions', function (b) {
+      var w = pad8(b), set = (c.reactSet || []).slice();
+      var on = sw8(w, 'Allow reactions', 'When off, nobody can react and the reaction bar is hidden', !c.reactsOff);
+      var lim = sw8(w, 'Limit to selected emoji', 'Subscribers can only use the emoji you pick', set.length > 0);
+      var grid = mk('div'); grid.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;padding:14px 4px'; w.appendChild(grid);
+      var opts = CH_EMO.slice(); set.forEach(function (e) { if (opts.indexOf(e) < 0) opts.push(e); });
+      var picked = {}; set.forEach(function (e) { picked[e] = 1; });
+      opts.forEach(function (e) {
+        var x = mk('button', '', e); x.type = 'button'; x.style.cssText = 'font-size:24px;border-radius:14px;padding:8px 12px;border:2px solid var(--border);background:transparent';
+        function paint() { x.style.borderColor = picked[e] ? 'var(--acc,#21c063)' : 'var(--border)'; x.style.background = picked[e] ? 'rgba(33,192,99,.18)' : 'transparent'; }
+        x.addEventListener('click', function () { if (picked[e]) delete picked[e]; else picked[e] = 1; paint(); }); paint(); grid.appendChild(x);
+      });
+      function vis() { grid.style.display = lim.get() ? 'flex' : 'none'; }
+      lim.sw.addEventListener('click', vis); vis();
+      var save = btn8('Save'); w.appendChild(save);
+      save.addEventListener('click', function () {
+        var chosen = opts.filter(function (e) { return picked[e]; });
+        if (lim.get() && !chosen.length) { toast('Pick at least one emoji, or turn the limit off.'); return; }
+        save.disabled = true;
+        chatCall('channel_update', { channel: ph, reacts_off: !on.get(), react_set: lim.get() ? chosen : null }).then(function () {
+          c.reactsOff = !on.get(); c.reactSet = lim.get() ? chosen : null; CHI[ph] = c; chPerm8(ph, c); toast('Reactions updated', true); closeOv();
+        }).catch(function (e) { save.disabled = false; err8(e, 'Could not save.'); });
+      });
+    }, onDone);
+  }
+
+  /* ---- name and description ---- */
+  function chSettings(ph, c, onDone) {
+    zOpenPage('Channel settings', function (b) {
+      var w = pad8(b); w.appendChild(mk('div', 'p8h', 'Name'));
+      var nm = inp8('Channel name'); nm.value = c.name || ''; nm.maxLength = 100; nm.style.marginTop = '0'; w.appendChild(nm);
+      w.appendChild(mk('div', 'p8h', 'Description'));
+      var ds = mk('textarea'); ds.rows = 4; ds.maxLength = 255; ds.value = c.description || ''; ds.style.cssText = 'width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:11px 12px'; w.appendChild(ds);
+      var save = btn8('Save'); w.appendChild(save);
+      save.addEventListener('click', function () {
+        var n = nm.value.trim(); if (!n) { toast('The channel needs a name.'); return; }
+        save.disabled = true;
+        chatCall('channel_update', { channel: ph, name: n, description: ds.value }).then(function () {
+          c.name = n; c.description = ds.value.trim(); CHI[ph] = c; try { if (openWith === ph) $('thName').textContent = n; } catch (e) {} try { loadChats(); } catch (e) {} toast('Channel updated', true); closeOv();
+        }).catch(function (e) { save.disabled = false; err8(e, 'Could not save.'); });
+      });
+    }, onDone);
+  }
+
+  /* ---- scheduled posts ---- */
+  function chSched(ph, c, onDone) {
+    zOpenPage('Scheduled posts', function (b) {
+      var w = pad8(b), box = mk('div', 'chsec'); w.appendChild(mk('div', 'p8note', 'To schedule a post, write it in the message box and tap Schedule above it. Permissions are checked again when the post goes out.')); w.appendChild(box);
+      function paint(r) {
+        box.textContent = '';
+        if (!(r.items || []).length) { row8(box, 'Nothing scheduled', '', null); return; }
+        r.items.forEach(function (x) {
+          var sub = (x.failed ? 'Not published: ' + (x.err || 'error') : new Date(x.at).toLocaleString()) + (x.silent ? ' \u2022 silent' : '') + (x.mine ? '' : ' \u2022 by another admin');
+          row8(box, x.text || '(empty)', sub, function () {
+            zsheet(x.failed ? 'Remove this failed post?' : 'Cancel this scheduled post?', [[x.failed ? 'Remove' : 'Cancel post', function () { chatCall('channel_sched_cancel', { channel: ph, id: x.id }).then(function () { return chatCall('channel_sched_list', { channel: ph }); }).then(paint).catch(function (e) { err8(e, 'Could not cancel.'); }); }]]);
+          });
+        });
+      }
+      chatCall('channel_sched_list', { channel: ph }).then(paint).catch(function (e) { err8(e, 'Could not load scheduled posts.'); closeOv(); });
+    }, onDone);
+  }
+
+  /* ---- banned people ---- */
+  function chBans(ph, c) {
+    zOpenPage('Banned people', function (b) {
+      var w = pad8(b), box = mk('div', 'chsec'); w.appendChild(mk('div', 'p8note', 'Banned people cannot join the channel again, even with an invitation link, until you unban them.')); w.appendChild(box);
+      function paint(r) {
+        box.textContent = '';
+        if (!(r.bans || []).length) { row8(box, 'Nobody is banned', '', null); return; }
+        r.bans.forEach(function (x) {
+          row8(box, x.name, 'Banned ' + new Date(x.at).toLocaleDateString(), function () {
+            zsheet(x.name, [['Unban', function () { chatCall('channel_member_unban', { channel: ph, ref: x.ref }).then(function () { return chatCall('channel_bans', { channel: ph }); }).then(paint).catch(function (e) { err8(e, 'Could not unban.'); }); }]]);
+          });
+        });
+      }
+      chatCall('channel_bans', { channel: ph }).then(paint).catch(function (e) { err8(e, 'Could not load the list.'); closeOv(); });
+    });
+  }
+
+  /* ---- the hub: shows only what this person is allowed to do ---- */
+  function chAdminHub(ph, c) {
+    zOpenPage('Administration', function (b) {
+      var w = pad8(b);
+      function paint() {
+        c = CHI[ph] || c; w.textContent = '';
+        w.appendChild(mk('div', 'p8note', c.isOwner ? 'You are the owner. You have every permission.' : 'You are an admin. The owner decides what you can do; anything you cannot do is hidden and refused by the server.'));
+        var sec = mk('div', 'chsec'); w.appendChild(sec); var n = 0;
+        function add(t, s, f) { row8(sec, t, s, f); n++; }
+        if (c.isOwner || can8(c, 'admins')) add('Administrators', 'Add admins and choose what each one can do', function () { chAdmins(ph, c, paint); });
+        if (!c.isOwner) add('My permissions', PERM8.filter(function (p) { return can8(c, p[0]); }).length + ' of ' + PERM8.length, function () { chMyPerms(c); });
+        if (can8(c, 'invites')) add('Invitation links', c.is_private ? 'Create, limit and revoke links' : 'Public channel', function () { chInvites(ph, c, paint); });
+        if (can8(c, 'subs')) { add('Subscribers', fullNum(c.subscribers) + ' subscribers', function () { chMembersPage(ph, c); }); add('Banned people', 'See who is banned and unban them', function () { chBans(ph, c); }); }
+        if (can8(c, 'reacts')) add('Reactions', c.reactsOff ? 'Off' : (c.reactSet ? 'Only selected emoji' : 'On, all emoji'), function () { chReactions(ph, c, paint); });
+        if (can8(c, 'schedule') && can8(c, 'post')) add('Scheduled posts', 'See and cancel posts waiting to go out', function () { chSched(ph, c, paint); });
+        if (can8(c, 'settings')) add('Name and description', c.name || '', function () { chSettings(ph, c, paint); });
+        if (can8(c, 'fwd')) {
+          var fr = sw8(sec, 'Restrict forwarding', c.noFwd ? 'Subscribers cannot share or forward posts' : 'Subscribers can share and forward posts', !!c.noFwd); n++;
+          fr.sw.addEventListener('click', function () {
+            var nv = fr.get(); fr.sw.disabled = true;
+            chatCall('channel_update', { channel: ph, no_fwd: nv }).then(function () { c.noFwd = nv; CHI[ph] = c; fr.sw.disabled = false; fr.row.querySelector('.zl').textContent = nv ? 'Subscribers cannot share or forward posts' : 'Subscribers can share and forward posts'; toast(nv ? 'Forwarding restricted' : 'Forwarding allowed', true); })
+              .catch(function (e) { fr.sw.disabled = false; fr.sw.classList.toggle('on', !nv); err8(e, 'Could not change this.'); });
+          });
+        }
+        if (!n) w.appendChild(mk('div', 'p8note', 'You have no administration permissions yet.'));
+      }
+      paint();
+    });
+  }
+  function chPerm8(ph, c) { try { if (openWith === ph) { var t = $('threadView'); t.classList.toggle('chanro', !c.canPost); t.classList.toggle('chreactsoff', !!c.reactsOff); } } catch (e) {} }
+  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; if (c.key) CHK[ph] = c.key; chPerm8(ph, c); return c; }); }
+  /* a private channel's link only works for people who may hand it out; everyone else cannot copy or share it */
+  function linkOk8(c, ph) { return !c.is_private || !!c.key || (!c.subscribed && !c.mine && !!CHK[ph]); }
   function chanLink(c) { return location.origin + '/?channel=' + c.id + (c.is_private && (c.key || CHK['c:' + c.id]) ? '&k=' + (c.key || CHK['c:' + c.id]) : ''); }
   /* header of a channel chat: "Public channel" / "Private channel" for 2 seconds, then the number of subscribers (short: 1k, 1M, 1B, 1T) */
   function chanHeadStart(ph, refresh) {
@@ -10840,8 +11078,9 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       var c = CHI[ph] || {}, ver = false, mu = false;
       try { ver = !!(c.verified || c.owner_verified || (c.mine && typeof Pf !== 'undefined' && Pf && Pf.verified)); } catch (e) {}
       try { mu = isMuted(ph) || !!c.muted; } catch (e) {}
-      return { name: c.name || '', verified: ver, muted: mu, mine: !!c.mine, noFwd: !!c.noFwd, subs: Number(c.subscribers) || 0 };
+      return { name: c.name || '', verified: ver, muted: mu, mine: !!c.mine, noFwd: !!c.noFwd, subs: Number(c.subscribers) || 0, can: c.can || {}, role: c.role || '' };
     },
+    perm: function (r) { var ph = window.__chPh, c = ph ? CHI[ph] : null; if (!c || !r || !r.can) return; c.can = r.can; c.role = r.role || ''; c.canPost = !!r.can.post; c.reactsOff = !!r.reactsOff; c.reactSet = r.reactSet || null; chPerm8(ph, c); },
     bell: function (ph, cb) {
       var c = CHI[ph]; if (!c) return; var nv = !(isMuted(ph) || !!c.muted);
       try { setMute(ph, nv ? Date.now() + 36500 * 864e5 : 0); renderChats(); } catch (e) {}
@@ -10850,6 +11089,25 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       if (cb) cb();
     },
     api: function (a, d) { return chatCall(a, d); },
+    toast: function (m, ok) { try { toast(m, ok); } catch (e) {} },
+    notif: function (ph) {
+      var c = CHI[ph] || {}, cu = Number(c.muteUntil) > Date.now() ? Number(c.muteUntil) : 0, lu = 0; try { lu = muteUntil(ph); } catch (e) {}
+      var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+      return { subscribed: !!(c.subscribed || c.mine), muted: !!(lu || c.muted), until: lu || cu, noPreview: !!c.noPreview, perm: perm };
+    },
+    muteMode: function (ph, mode) {
+      var c = CHI[ph]; if (!c) return Promise.reject(new Error('Open the channel first.'));
+      var H = 3600000, until = mode === 'off' ? 0 : mode === 'always' ? Date.now() + 36500 * 864e5 : Date.now() + mode * H, prev = 0;
+      try { prev = muteUntil(ph); setMute(ph, until); renderChats(); } catch (e) {}
+      var d = { channel: ph, muted: mode !== 'off' }; if (typeof mode === 'number') d.hours = mode;
+      return chatCall('channel_mute', d).then(function () { c.muted = mode !== 'off'; c.muteUntil = typeof mode === 'number' ? until : 0; CHI[ph] = c; })
+        .catch(function (e) { try { setMute(ph, prev); renderChats(); } catch (x) {} throw e; });
+    },
+    preview: function (ph, on) { var c = CHI[ph] || {}; return chatCall('channel_pref', { channel: ph, no_preview: !on }).then(function () { c.noPreview = !on; CHI[ph] = c; }); },
+    allowNotif: function () {
+      if (!('Notification' in window)) return Promise.resolve('unsupported');
+      return Notification.requestPermission().then(function (p) { if (p === 'granted') { try { subscribePush(); } catch (e) {} } return p; });
+    },
     refresh: function () { try { fetchMsgs(); } catch (e) {} },
     gift: function () { try { if (typeof openGift === 'function') openGift(); else toast('Gifts are not available here'); } catch (e) { toast('Gifts are not available here'); } }
   };
@@ -10891,7 +11149,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         var fw = mk('button', 'chcard'); fw.type = 'button'; fw.innerHTML = svg(ICO.fwd) + '<span>Forward</span>'; cards.appendChild(fw);
         fw.addEventListener('click', function () { window.openForward(c.name + '\n' + chanLink(c)); });
         var sh = mk('button', 'chcard'); sh.type = 'button'; sh.innerHTML = svg(ICO.share) + '<span>Share</span>'; cards.appendChild(sh);
-        if (c.noFwd && !c.mine) { fw.remove(); sh.remove(); }
+        if ((c.noFwd && !c.mine) || !linkOk8(c, ph)) { fw.remove(); sh.remove(); }
         sh.addEventListener('click', function () { var u = chanLink(c), t = c.name + ' on Zanply'; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(function () {}); else copyText(u, 'Channel link copied'); });
         /* description */
         if (c.description) { var ds = mk('div', 'chsec'); ds.style.padding = '14px 16px'; var dl = mk('div', '', 'Description'); dl.style.cssText = 'color:var(--muted);font-size:13px;margin-bottom:6px'; ds.appendChild(dl); var dt = mk('div', '', c.description); dt.style.cssText = 'font-size:16px;line-height:1.45;white-space:pre-wrap;word-break:break-word'; ds.appendChild(dt); w.appendChild(ds); }
@@ -10900,6 +11158,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         if (c.subscribed || c.mine) {
           var on = isMuted(ph) || !!c.muted, r1 = mk('div', 'zir'), t1 = mk('div', 'zt'), sw = mk('button', 'zsw' + (on ? ' on' : '')); sw.type = 'button';
           t1.appendChild(mk('div', '', 'Mute notifications')); t1.appendChild(mk('div', 'zl', 'When on, no notifications show when the app is closed')); r1.appendChild(t1); r1.appendChild(sw); sec.appendChild(r1);
+          var r2 = mk('button', 'zir'); r2.type = 'button'; var t2 = mk('div', 'zt'); t2.appendChild(mk('div', '', 'Notification settings')); t2.appendChild(mk('div', 'zl', 'Mute for a while, show or hide post previews')); r2.appendChild(t2); r2.addEventListener('click', function () { try { window.chanNotif(ph); } catch (e) {} }); sec.appendChild(r2);
           sw.addEventListener('click', function () {
             var nv = !sw.classList.contains('on'); sw.classList.toggle('on', nv);
             try { setMute(ph, nv ? Date.now() + 36500 * 864e5 : 0); renderChats(); } catch (e) {}
@@ -10917,7 +11176,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
             ]);
           });
         }
-        if (!c.is_private || c.subscribed || c.mine || CHK[ph]) {
+        if (linkOk8(c, ph)) {
           var il = mk('button', 'zrow'); il.type = 'button'; il.innerHTML = svg(ICO.share) + '<span></span>'; il.lastChild.textContent = 'Invitation link'; sec.appendChild(il);
           var ilt = mk('div', 'zl', chanLink(c)); ilt.style.cssText = 'padding:0 16px 10px 56px;font-size:12.5px;color:var(--muted);word-break:break-all;margin-top:-6px'; sec.appendChild(ilt);
           il.addEventListener('click', function () {
@@ -10928,7 +11187,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         }
         var spr = mk('button', 'zrow'); spr.type = 'button'; spr.innerHTML = svg('M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z') + '<span>Search posts</span>'; sec.appendChild(spr);
         spr.addEventListener('click', function () { chWithThread(c, ph, function () { try { closeOv(); } catch (e) {} setTimeout(function () { if (window.chanSearch) window.chanSearch(); }, 150); }); });
-        /* owner: public / private switch (private channels can only be joined with the invite link) */
+        /* Patch 8: public / private is the owner's; every other admin tool (forwarding, reactions, links, admins, scheduling, settings) lives in Administration and follows each admin's permissions */
         if (c.isOwner) {
           var r2 = mk('div', 'zir'), t2 = mk('div', 'zt'), sw2 = mk('button', 'zsw' + (c.is_private ? ' on' : '')); sw2.type = 'button';
           t2.appendChild(mk('div', '', 'Private channel')); t2.appendChild(mk('div', 'zl', c.is_private ? 'Only people with your invite link can subscribe' : 'Public: anyone can find the link and subscribe')); r2.appendChild(t2); r2.appendChild(sw2); sec.appendChild(r2);
@@ -10937,16 +11196,12 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
             chatCall('channel_update', { channel: ph, is_private: nv }).then(function () { c.is_private = nv; CHI[ph] = c; chanFetch(ph).then(function (x) { c = x; chanHeadStart(ph, true); paint(c); }).catch(function () { paint(c); }); toast(nv ? 'Channel is now private' : 'Channel is now public', true); })
               .catch(function (e) { sw2.disabled = false; toast((e && e.message) || 'Could not change this.'); });
           });
-          var r4 = mk('div', 'zir'), t4 = mk('div', 'zt'), sw4 = mk('button', 'zsw' + (c.noFwd ? ' on' : '')); sw4.type = 'button';
-          t4.appendChild(mk('div', '', 'Restrict forwarding')); t4.appendChild(mk('div', 'zl', c.noFwd ? 'Subscribers cannot share or forward posts' : 'Subscribers can share and forward posts')); r4.appendChild(t4); r4.appendChild(sw4); sec.appendChild(r4);
-          sw4.addEventListener('click', function () {
-            var nv = !sw4.classList.contains('on'); sw4.disabled = true;
-            chatCall('channel_update', { channel: ph, no_fwd: nv }).then(function () { c.noFwd = nv; CHI[ph] = c; sw4.disabled = false; sw4.classList.toggle('on', nv); t4.lastChild.textContent = nv ? 'Subscribers cannot share or forward posts' : 'Subscribers can share and forward posts'; toast(nv ? 'Forwarding restricted' : 'Forwarding allowed', true); })
-              .catch(function (e) { sw4.disabled = false; toast((e && e.message) || 'Could not change this.'); });
-          });
-          var adb = mk('button', 'zrow'); adb.type = 'button'; adb.innerHTML = svg(ICO.plus) + '<span>Admins</span>'; sec.appendChild(adb);
-          adb.addEventListener('click', function () { chAdmins(ph); });
-        } else {
+        }
+        if (c.mine) {
+          var adb = mk('button', 'zrow'); adb.type = 'button'; adb.innerHTML = svg(ICO.plus) + '<span>Administration</span>'; sec.appendChild(adb);
+          adb.addEventListener('click', function () { chAdminHub(ph, c); });
+        }
+        if (!c.isOwner) {
           var r3 = mk('div', 'zir'), t3 = mk('div', 'zt'); t3.appendChild(mk('div', '', c.is_private ? 'Private channel' : 'Public channel')); t3.appendChild(mk('div', 'zl', c.is_private ? 'Only people with the invite link can subscribe' : 'Anyone with the link can subscribe')); r3.appendChild(t3); sec.appendChild(r3);
         }
         /* shared media, files and links (public and private channels) */
@@ -10955,15 +11210,15 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           sm.addEventListener('click', function () { chWithThread(c, ph, d[2]); });
         });
         if (c.mine && window.chPatch2) {
-          var P2 = window.chPatch2, an = mk('button', 'zrow'); an.type = 'button'; an.innerHTML = svg('M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z') + '<span>' + (c.ann ? 'Edit announcement' : 'Create announcement') + '</span>'; sec.appendChild(an);
+          var P2 = window.chPatch2, an = mk('button', 'zrow'); an.type = 'button'; an.innerHTML = svg('M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z') + '<span>' + (c.ann ? 'Edit announcement' : 'Create announcement') + '</span>'; if (can8(c, 'announce')) sec.appendChild(an);
           an.addEventListener('click', function () { P2.annEdit(ph, function () { paint(CHI[ph] || c); }); });
-          if (c.ann) { var ar = mk('button', 'zrow'); ar.type = 'button'; ar.style.color = '#ff5a5f'; ar.innerHTML = svg('M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z') + '<span>Remove announcement</span>'; sec.appendChild(ar); ar.addEventListener('click', function () { P2.annRemove(ph, function () { paint(CHI[ph] || c); }); }); }
-          if (c.pinInfo && c.pinInfo.id) { var pu = mk('button', 'zrow'); pu.type = 'button'; pu.innerHTML = svg('M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z') + '<span>Unpin post</span>'; sec.appendChild(pu); pu.addEventListener('click', function () { P2.pin(ph, c.pinInfo.id, false, function () { paint(CHI[ph] || c); }); }); }
+          if (c.ann && can8(c, 'announce')) { var ar = mk('button', 'zrow'); ar.type = 'button'; ar.style.color = '#ff5a5f'; ar.innerHTML = svg('M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z') + '<span>Remove announcement</span>'; sec.appendChild(ar); ar.addEventListener('click', function () { P2.annRemove(ph, function () { paint(CHI[ph] || c); }); }); }
+          if (c.pinInfo && c.pinInfo.id && can8(c, 'pin')) { var pu = mk('button', 'zrow'); pu.type = 'button'; pu.innerHTML = svg('M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z') + '<span>Unpin post</span>'; sec.appendChild(pu); pu.addEventListener('click', function () { P2.pin(ph, c.pinInfo.id, false, function () { paint(CHI[ph] || c); }); }); }
         }
         if (c.mine) {
           var st5 = mk('button', 'zrow'); st5.type = 'button'; st5.innerHTML = svg(ICO.bars) + '<span>Analytics</span>'; sec.appendChild(st5);
           st5.addEventListener('click', function () { chStatsPage(ph); });
-          var mb5 = mk('button', 'zrow'); mb5.type = 'button'; mb5.innerHTML = svg(ICO.people) + '<span>Subscribers</span>'; sec.appendChild(mb5);
+          var mb5 = mk('button', 'zrow'); mb5.type = 'button'; mb5.innerHTML = svg(ICO.people) + '<span>Subscribers</span>'; if (can8(c, 'subs')) sec.appendChild(mb5);
           mb5.addEventListener('click', function () { chMembersPage(ph, c); });
         }
         /* unsubscribe + report */
@@ -11033,7 +11288,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       else items.push(['Subscribe', function () {
         chatCall('channel_subscribe', { channel: ph, k: CHK[ph] || '' }).then(function (r) { c.subscribed = true; c.subscribers = r.subscribers; after(ph, c); chFooter('You have subscribed'); }).catch(function (e) { toast((e && e.message) || 'Could not subscribe.'); });
       }]);
-      if (!c.noFwd || c.mine) {
+      if ((!c.noFwd || c.mine) && linkOk8(c, ph)) {
         items.push(['Copy invitation link', function () { copyText(chanLink(c.id ? c : { id: Number(String(ph).slice(2)), is_private: c.is_private }), 'Invitation link copied'); }]);
         items.push(['Share channel', function () { var u = chanLink(c.id ? c : { id: Number(String(ph).slice(2)), is_private: c.is_private }), t = (c.name || 'Channel') + ' on Zanply'; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(function () {}); else copyText(u, 'Invitation link copied'); }]);
       }
@@ -14005,7 +14260,7 @@ ZFAQ.push(["Safety, rules and contact",[
     gift: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 7h-2.2A3 3 0 0 0 12 4.8 3 3 0 0 0 6.2 7H4a1 1 0 0 0-1 1v3h18V8a1 1 0 0 0-1-1zM9 7a1 1 0 1 1 2 0v0H9zm4 0a1 1 0 1 1 2 0h-2zM4 13v7a1 1 0 0 0 1 1h6v-8zm9 0v8h6a1 1 0 0 0 1-1v-7z"/></svg>',
     ver: '<svg viewBox="0 0 24 24" fill="#1877F2"><path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/></svg>'
   };
-  function st() { try { return window.chanUI.state(window.__chPh); } catch (e) { return { name: '', verified: false, muted: false, mine: false }; } }
+  function st() { try { return window.chanUI.state(window.__chPh); } catch (e) { return { name: '', verified: false, muted: false, mine: false, can: {} }; } }
   function short(n) { n = +n || 0; var u = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]; for (var i = 0; i < u.length; i++) if (n >= u[i][0]) return (Math.floor(n / u[i][0] * 10) / 10 + '').replace(/\.0$/, '') + u[i][1]; return '' + n; }
   function btn(id, cls, html, label) { var b = document.createElement('button'); b.type = 'button'; b.id = id; if (cls) b.className = cls; b.setAttribute('aria-label', label); b.innerHTML = html; return b; }
   function build() {
@@ -14022,7 +14277,7 @@ ZFAQ.push(["Safety, rules and contact",[
     srch = btn('chSearch', 'ic ghost', I.search, 'Search'); srch.onclick = searchPosts;
     pollB = btn('chPollB', 'ic ghost', I.poll, 'Create poll'); pollB.onclick = newPoll; pollB.style.display = 'none';
     hbell = btn('chHBell', 'ic ghost', I.bell, 'Notifications'); var ib = document.getElementById('thInfoBtn'); ib.parentNode.insertBefore(pollB, ib); ib.parentNode.insertBefore(srch, ib); ib.parentNode.insertBefore(hbell, ib);
-    hbell.onclick = function () { try { window.chanUI.bell(window.__chPh, paintBell); } catch (e) {} };
+    hbell.onclick = function () { try { notifSheet(window.__chPh); } catch (e) {} };
   }
   var curFull = '';
   function dis() { try { return JSON.parse(localStorage.getItem('zaply_chban') || '{}') || {}; } catch (e) { return {}; } }
@@ -14142,18 +14397,22 @@ ZFAQ.push(["Safety, rules and contact",[
   window.chanSync = function (r) {
     if (r.pin !== undefined) window.__chPinId = r.pin || 0;
     try { if (window.chPatch2) window.chPatch2.sync(r); } catch (e) {}
+    (r.noedit || []).forEach(function (id) { (window.__chNoEdit = window.__chNoEdit || {})[id] = 1; });
+    (r.nodel || []).forEach(function (id) { (window.__chNoDel = window.__chNoDel || {})[id] = 1; });
+    try { window.chanUI.perm(r); } catch (e) {}
     Object.keys(r.upd || {}).forEach(function (id) { applyEdit(id, r.upd[id].body, r.upd[id].edited); });
     (r.gone || []).forEach(function (id) { var el = msgs.querySelector('.bub[data-id="' + id + '"]'); if (el) el.remove(); });
     kick();
   };
   function postMenu(b, S) {
-    var id = b.getAttribute('data-id'), pinned = String(window.__chPinId) === String(id), media = b.className.indexOf('media') > -1;
+    var id = b.getAttribute('data-id'), pinned = String(window.__chPinId) === String(id), media = b.className.indexOf('media') > -1, noEd = !!(window.__chNoEdit && window.__chNoEdit[id]), noDl = !!(window.__chNoDel && window.__chNoDel[id]), cn = (S && S.can) || {};
     sheet(function (c, close) {
-      if (!media && !b.querySelector('.chpoll')) item(c, 'Edit post', function () { close(); editPost(b, id); });
-      item(c, pinned ? 'Unpin post' : 'Pin post', function () { close(); window.chanUI.api('channel_post_pin', { post: Number(id), pin: !pinned }).then(function (r) { window.__chPinId = r.pin || 0; if (banner) banner.classList.remove('off'); try { window.chPatch2.pinned(window.__chPh, r.pin || 0, b); } catch (e) {} kick(); }).catch(function (e) { alert((e && e.message) || 'Could not pin.'); }); });
+      if (cn.edit && !media && !noEd && !b.querySelector('.chpoll')) item(c, 'Edit post', function () { close(); editPost(b, id); });
+      if (cn.pin) item(c, pinned ? 'Unpin post' : 'Pin post', function () { close(); window.chanUI.api('channel_post_pin', { post: Number(id), pin: !pinned }).then(function (r) { window.__chPinId = r.pin || 0; if (banner) banner.classList.remove('off'); try { window.chPatch2.pinned(window.__chPh, r.pin || 0, b); } catch (e) {} kick(); }).catch(function (e) { alert((e && e.message) || 'Could not pin.'); }); });
       item(c, 'Copy text', function () { close(); try { navigator.clipboard.writeText(plainText(b)); } catch (e) {} });
       item(c, 'Post stats', function () { close(); var rx = Array.prototype.map.call(b.querySelectorAll('.crx > button:not(.crxa)'), function (x) { return x.textContent; }).join('  ') || 'none yet'; var v = b.getAttribute('data-views'); alert('Views: ' + (v == null ? 'n/a' : v) + '\nSubscribers: ' + S.subs + '\nReactions: ' + rx); });
-      item(c, 'Delete post', function () { close(); if (!confirm('Delete this post for everyone?')) return; window.chanUI.api('channel_post_delete', { post: Number(id) }).then(function () { b.remove(); if (String(window.__chPinId) === String(id)) { window.__chPinId = 0; try { window.chPatch2.pinned(window.__chPh, 0); } catch (e) {} } kick(); }).catch(function (e) { alert((e && e.message) || 'Could not delete.'); }); });
+      if (cn.reacts) item(c, 'Clear reactions', function () { close(); if (!confirm('Remove all reactions from this post?')) return; window.chanUI.api('channel_react_clear', { post: Number(id) }).then(function () { kick(); window.chanUI.toast('Reactions cleared', true); }).catch(function (e) { alert((e && e.message) || 'Could not clear reactions.'); }); });
+      if (cn.delete && !noDl) item(c, 'Delete post', function () { close(); if (!confirm('Delete this post for everyone?')) return; window.chanUI.api('channel_post_delete', { post: Number(id) }).then(function () { b.remove(); if (String(window.__chPinId) === String(id)) { window.__chPinId = 0; try { window.chPatch2.pinned(window.__chPh, 0); } catch (e) {} } kick(); }).catch(function (e) { alert((e && e.message) || 'Could not delete.'); }); });
     });
   }
   window.chanSearch = function () { searchPosts(); };
@@ -14166,6 +14425,119 @@ ZFAQ.push(["Safety, rules and contact",[
       item(c, 'Done', close); setTimeout(function () { t.focus(); }, 50);
     });
   }
+
+  /* ---- Patch 7: admin composer tools (preview, drafts, silent posts) and notification settings ---- */
+  var tools = null, silent = false, draftT = 0, draftSrvT = 0, draftFor = '', draftSaved = '';
+  function isAdminView() { return tv.classList.contains('chanview') && !tv.classList.contains('chanro') && !!st().mine; }
+  function dKey(ph) { return 'zaply_chdraft_' + ph; }
+  function lsRead(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsWrite(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+  function buildTools() {
+    if (tools) return;
+    tools = document.createElement('div'); tools.id = 'chTools';
+    tools.innerHTML = '<button type="button" data-a="pv">Preview</button><button type="button" data-a="dr">Save draft</button><button type="button" data-a="sc">Schedule</button><button type="button" data-a="si" aria-pressed="false">Silent</button><span class="chds"></span>';
+    comp.appendChild(tools);
+    tools.onclick = function (e) {
+      var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
+      if (a === 'pv') previewPost();
+      else if (a === 'dr') saveDraft(true);
+      else if (a === 'sc') schedulePost();
+      else if (a === 'si') { silent = !silent; window.__chSilentNext = silent; paintTools(); window.chanUI.toast(silent ? 'Silent: the next post sends no notification' : 'Notifications on for the next post', true); }
+    };
+    inp.addEventListener('input', function () { if (!isAdminView()) return; clearTimeout(draftT); draftT = setTimeout(function () { saveDraft(false); }, 700); paintTools(); });
+    var sb = document.getElementById('btnSendMsg');
+    if (sb) sb.addEventListener('click', function () {
+      var ph = window.__chPh; if (!ph || !isAdminView() || !(inp.value || '').trim()) return;
+      setTimeout(function () { if ((inp.value || '').trim() || window.__chPh !== ph) return; clearTimeout(draftT); clearTimeout(draftSrvT); lsWrite(dKey(ph), ''); draftSaved = ''; window.chanUI.api('channel_draft_set', { channel: ph, body: '' }).catch(function () {}); paintTools(); }, 400);
+    }, false);
+    document.addEventListener('chsilent', function () { silent = false; paintTools(); });
+  }
+  function paintTools() {
+    if (!tools) return; var v = inp.value || '', has = !!v.trim();
+    var pv = tools.querySelector('[data-a=pv]'), dr = tools.querySelector('[data-a=dr]'), si = tools.querySelector('[data-a=si]'), ds = tools.querySelector('.chds');
+    var sc = tools.querySelector('[data-a=sc]'), S8 = st(); sc.style.display = (S8.can && S8.can.schedule && S8.can.post) ? '' : 'none'; sc.disabled = !has;
+    pv.disabled = !has; dr.disabled = !has; si.setAttribute('aria-pressed', silent ? 'true' : 'false'); si.textContent = silent ? 'Silent on' : 'Silent';
+    ds.textContent = (draftSaved && draftSaved === v) ? 'Draft saved' : '';
+  }
+  function toolsTick() {
+    buildTools(); var ph = window.__chPh, on = isAdminView(); tools.classList.toggle('on', on); if (!on) return;
+    if (draftFor !== ph) { draftFor = ph; silent = false; window.__chSilentNext = false; restoreDraft(ph); }
+    paintTools();
+  }
+  function saveDraft(explicit) {
+    var ph = window.__chPh; if (!ph || !isAdminView()) return; var v = (inp.value || '').slice(0, 2000), keep = v.trim() ? v : '';
+    lsWrite(dKey(ph), keep); draftSaved = keep; clearTimeout(draftSrvT);
+    function push() { window.chanUI.api('channel_draft_set', { channel: ph, body: keep }).then(function () { if (explicit) window.chanUI.toast(keep ? 'Draft saved' : 'Draft cleared', true); }).catch(function () { if (explicit) window.chanUI.toast('Saved on this phone. Could not reach the server.'); }); }
+    if (explicit) push(); else draftSrvT = setTimeout(push, 1500);
+    paintTools();
+  }
+  function restoreDraft(ph) {
+    function put(v) { inp.value = v; draftSaved = v; try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} paintTools(); }
+    setTimeout(function () {
+      if (window.__chPh !== ph || !isAdminView() || (inp.value || '').trim()) return;
+      var loc = lsRead(dKey(ph)); if (loc) put(loc);
+      window.chanUI.api('channel_draft_get', { channel: ph }).then(function (r) { if (window.__chPh !== ph || (inp.value || '').trim() || !r || !r.draft) return; put(r.draft); }).catch(function () {});
+    }, 450);
+  }
+  /* Patch 8: schedule the text in the box as a post that goes out later (needs the "schedule" permission; the server checks it again when the post is published) */
+  function schedulePost() {
+    var v = (inp.value || '').trim(), ph = window.__chPh; if (!v) { window.chanUI.toast('Write something to schedule.'); return; }
+    function loc(dt) { function p(n) { return ('0' + n).slice(-2); } return dt.getFullYear() + '-' + p(dt.getMonth() + 1) + '-' + p(dt.getDate()) + 'T' + p(dt.getHours()) + ':' + p(dt.getMinutes()); }
+    sheet(function (c, close) {
+      var t = document.createElement('div'); t.className = 'chnt'; t.textContent = 'Schedule post'; c.appendChild(t);
+      var d = document.createElement('input'); d.type = 'datetime-local'; d.style.cssText = 'width:100%;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:12px;margin:6px 0';
+      var def = new Date(Date.now() + 3600000); def.setSeconds(0, 0); d.value = loc(def); d.min = loc(new Date(Date.now() + 60000)); c.appendChild(d);
+      var n = document.createElement('div'); n.className = 'chns'; n.textContent = silent ? 'Silent: no notification when it goes out.' : 'Subscribers get a notification when it goes out.'; c.appendChild(n);
+      item(c, 'Schedule', function () {
+        var at = new Date(d.value).getTime(); if (!at || at < Date.now() + 25000) { window.chanUI.toast('Pick a time at least a minute from now.'); return; }
+        window.chanUI.api('channel_sched_add', { channel: ph, body: v, at: at, silent: silent }).then(function () {
+          close(); inp.value = ''; try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} window.chanUI.toast('Scheduled for ' + new Date(at).toLocaleString(), true);
+        }).catch(function (e) { window.chanUI.toast((e && e.message) || 'Could not schedule this post.'); });
+      });
+      item(c, 'Cancel', close);
+    });
+  }
+  function previewPost() {
+    var v = (inp.value || '').trim(); if (!v) { window.chanUI.toast('Write something to preview.'); return; } var S = st();
+    sheet(function (c, close) {
+      c.classList.add('chprevw');
+      var hd = document.createElement('div'); hd.className = 'chpvh'; var n = document.createElement('b'); n.textContent = S.name || 'Channel'; hd.appendChild(n);
+      if (S.verified) { var vv = document.createElement('span'); vv.className = 'chvf'; vv.innerHTML = I.ver; hd.appendChild(vv); }
+      c.appendChild(hd);
+      var sm = document.createElement('div'); sm.className = 'chpvs'; sm.textContent = silent ? 'Preview: this is how subscribers will see the post. Silent, so no notification.' : 'Preview: this is how subscribers will see the post.'; c.appendChild(sm);
+      var b = document.createElement('div'); b.className = 'bub chpvb'; b.appendChild(document.createTextNode(v)); c.appendChild(b); format(b); try { lpCard(b); } catch (e) {}
+      item(c, 'Publish', function () { close(); var sbn = document.getElementById('btnSendMsg'); if (sbn) sbn.click(); });
+      item(c, 'Keep editing', close);
+    });
+  }
+  function notifSheet(ph) {
+    ph = ph || window.__chPh; if (!ph) return; var n0 = window.chanUI.notif(ph);
+    if (!n0.subscribed) { window.chanUI.toast('Subscribe to the channel first.'); return; }
+    sheet(function (c, close) {
+      var t = document.createElement('div'); t.className = 'chnt'; t.textContent = 'Notifications'; c.appendChild(t);
+      var sub = document.createElement('div'); sub.className = 'chns'; c.appendChild(sub);
+      var opts = [['All posts', 'off'], ['Mute for 8 hours', 8], ['Mute for 1 week', 168], ['Mute always', 'always']], btns = [];
+      function current() { var m = window.chanUI.notif(ph); if (!m.muted) return 'off'; var left = m.until ? m.until - Date.now() : 0; if (!m.until || left > 400 * 864e5) return 'always'; return left <= 9 * 3600000 ? 8 : 168; }
+      function paint() {
+        var m = window.chanUI.notif(ph), cur = current();
+        sub.textContent = !m.muted ? 'On: you get a notification for every new post.' : (m.until && m.until < Date.now() + 400 * 864e5 ? 'Muted until ' + new Date(m.until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.' : 'Muted until you turn it back on.');
+        btns.forEach(function (x) { x.b.textContent = (x.v === cur ? '\u25CF  ' : '\u25CB  ') + x.l; });
+        pv.textContent = 'Show post preview in notifications: ' + (m.noPreview ? 'Off' : 'On');
+      }
+      var pv = document.createElement('button'); pv.type = 'button';
+      opts.forEach(function (o) {
+        var b = document.createElement('button'); b.type = 'button'; b.onclick = function () {
+          window.chanUI.muteMode(ph, o[1]).then(function () { paintBell(); paint(); window.chanUI.toast(o[1] === 'off' ? 'Notifications on' : 'Channel muted', true); }).catch(function (e) { window.chanUI.toast((e && e.message) || 'Could not change this.'); });
+        }; c.appendChild(b); btns.push({ b: b, v: o[1], l: o[0] });
+      });
+      c.appendChild(pv);
+      pv.onclick = function () { var m = window.chanUI.notif(ph); window.chanUI.preview(ph, !!m.noPreview).then(paint).catch(function (e) { window.chanUI.toast((e && e.message) || 'Could not change this.'); }); };
+      if (n0.perm === 'default') item(c, 'Allow notifications on this device', function () { window.chanUI.allowNotif().then(function (p) { window.chanUI.toast(p === 'granted' ? 'Notifications allowed' : 'Notifications are blocked on this device'); close(); }); });
+      else if (n0.perm === 'denied') { var dn = document.createElement('div'); dn.className = 'chns'; dn.textContent = 'Notifications are blocked for this device. Turn them on in your phone or browser settings.'; c.appendChild(dn); }
+      item(c, 'Done', close); paint();
+    });
+  }
+  window.chanNotif = function (ph) { notifSheet(ph); };
   function editPost(b, id) {
     sheet(function (c, close) {
       var t = document.createElement('textarea'); t.maxLength = 2000; t.value = b.getAttribute('data-raw') || plainText(b); c.appendChild(t);
@@ -14177,7 +14549,7 @@ ZFAQ.push(["Safety, rules and contact",[
   function camOut() { if (camEl && camEl.parentNode) { if (!camMark) camMark = document.createComment('cam'); camEl.parentNode.insertBefore(camMark, camEl); camEl.remove(); } }
   function camBack() { if (camEl && !camEl.parentNode && camMark && camMark.parentNode) { camMark.parentNode.insertBefore(camEl, camMark); camMark.remove(); camMark = null; } }
   function enhance() {
-    if (!tv.classList.contains('chanview')) return; build(); camOut();
+    if (!tv.classList.contains('chanview')) { draftFor = ''; silent = false; window.__chSilentNext = false; if (tools) tools.classList.remove('on'); return; } build(); camOut(); toolsTick();
     var S = st(), name = (nameEl && nameEl.getAttribute('data-n')) || (nameEl ? nameEl.textContent : '') || S.name || 'Channel', first = msgs.querySelector('.bub');
     if (nameEl) { var cur = nameEl.querySelector('.chvf'); if (S.verified && !cur) { var v = document.createElement('span'); v.className = 'chvf'; v.innerHTML = I.ver; nameEl.appendChild(v); } else if (!S.verified && cur) cur.remove(); }
     paintBell(); var pd = S.mine ? 'flex' : 'none'; if (pollB.style.display !== pd) pollB.style.display = pd;
@@ -14279,6 +14651,20 @@ ZFAQ.push(["Safety, rules and contact",[
 #chBanner .tx span{color:var(--muted)}
 #chBanner button:active,#chRO:active,#chGift:active,#chBell:active,.chshare:active{transform:scale(.92)}
 #chRO{display:none;align-items:center;justify-content:center;gap:8px}#threadView.chanro #chRO{display:flex}
+#chTools{display:none;position:absolute;left:10px;right:10px;bottom:100%;margin-bottom:4px;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap;z-index:7}
+#chTools.on{display:flex}
+#chTools button{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+#chTools button[aria-pressed="true"]{background:var(--acc,#21c063);color:#06140c;border-color:transparent}
+#chTools button:disabled{opacity:.45}
+#chTools .chds{flex:none;margin-left:auto;font-size:12px;color:var(--muted);padding-left:6px}
+.chpvh{display:flex;align-items:center;gap:6px;font-size:17px;margin:2px 4px 2px}
+.chpvs,.chns{font-size:13px;color:var(--muted);padding:2px 4px 8px;line-height:1.4}
+.chnt{font-size:18px;font-weight:700;padding:4px 4px 2px}
+.chpvb{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin:6px 0 10px;max-width:100%;word-break:break-word;overflow:hidden}
+.chpvb .chtitle{font-weight:700}.chpvb .chbul,.chpvb .chck{display:flex;gap:6px;align-items:flex-start}
+.chpvb .chck i{flex:none;width:20px;height:20px;border-radius:50%;background:#21c063;display:flex;align-items:center;justify-content:center}.chpvb .chck i svg{width:14px;height:14px}
+.chpvb .chlearn{display:block;margin-top:6px;color:var(--acc,#21c063)}
+
 @keyframes chIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 #threadView.chanview .crx button{transition:transform .15s,background .15s}#threadView.chanview .crx button:active{transform:scale(1.2)}
 </style>
@@ -14403,6 +14789,11 @@ html body .th-head .pgback svg,html body .th-head #crBack svg,html body #infoVie
 <style id="chPollHide">
 /* the poll button is for channel owners only; never show it in 1:1 or group chats */
 #threadView:not(.chanview) #chPollB,#threadView:not(.chanview) #chSearch,#threadView:not(.chanview) #chHBell,#threadView:not(.chanview) #chGift{display:none!important}
+/* Patch 8: reactions switched off by an admin hide the reaction bar for everyone */
+#threadView.chreactsoff .crx{display:none!important}
+.p8sw{opacity:1}.p8sw.dis{opacity:.4;pointer-events:none}
+.p8note{padding:6px 4px 12px;font-size:13px;color:var(--muted);line-height:1.4}
+.p8h{padding:16px 4px 6px;font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
 </style>
 </body>
 </html>
