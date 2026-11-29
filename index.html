@@ -6548,6 +6548,7 @@ ZW|Zimbabwe|263`;
       var c = []; try { c = JSON.parse(localStorage.getItem('zaply_th_' + ph) || '[]'); } catch (e) {}
       c.forEach(addMsg); outbox().filter(function (x) { return x.to === ph; }).forEach(pendBubble); mout().filter(function (x) { return x.to === ph; }).forEach(function (it) { moGet(it.t).then(function (bl) { if (bl) pendMediaBubble(it, bl); }).catch(function () {}); });
       $('msgs').scrollTop = $('msgs').scrollHeight;
+      try { if (/^c:/.test(ph) && window.chanReplay) window.chanReplay(ph); } catch (e) {}
       try { if (window.chFeed && /^c:/.test(ph)) window.chFeed.cached(ph, c.length); } catch (e) {}
     }
     function outbox() { try { return JSON.parse(localStorage.getItem('zaply_out') || '[]'); } catch (e) { return []; } }
@@ -10653,14 +10654,20 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     var ch = isChan(u); $('threadView').classList.toggle('chanro', ch && !ownsChan(u.phone)); $('threadView').classList.toggle('chanview', !!ch); window.__chPh = ch ? u.phone : ''; try { window.chFeed.open(u.phone, ch); } catch (e) {}
     if (ch) {
       $('thVideo').style.display = 'none'; $('thAudio').style.display = 'none';
+      if (!CHI[u.phone]) { var ci0 = chiLoad(u.phone); if (ci0) CHI[u.phone] = ci0; }
+      var ci = CHI[u.phone];
+      if (ci) {
+        try { chPerm8(u.phone, ci); if (ci.name) $('thName').textContent = ci.name; setAv($('thAv'), { phone: u.phone, name: ci.name || u.name, group: true, channel: true, photo_url: ci.photo_url || u.photo_url }); } catch (x) {}
+      }
       chanHeadStart(u.phone);
-      chanFetch(u.phone, CHK[u.phone]).then(function (c) {
+      if (ci) { try { document.dispatchEvent(new Event('chaninfo')); } catch (x) {} }
+      chanFetchRetry(u.phone, CHK[u.phone], 0).then(function (c) {
         if (openWith !== u.phone) return;
         $('threadView').classList.toggle('chanro', !c.canPost); $('threadView').classList.toggle('chreactsoff', !!c.reactsOff);
         $('thName').textContent = c.name;
         try { setAv($('thAv'), { phone: u.phone, name: c.name, group: true, channel: true, photo_url: c.photo_url }); } catch (e) {}
         chanHeadStart(u.phone, true); try { document.dispatchEvent(new Event('chaninfo')); } catch (x) {}
-      }).catch(function (e) { if (e && e.gone && openWith === u.phone) toast('This channel no longer exists.'); });
+      }).catch(function (e) { if (e && (e.gone || e.status === 404) && openWith === u.phone) toast('This channel no longer exists.'); });
     }
     try { applyTheme(); pinBarUpdate(); } catch (e) {}
   };
@@ -11013,7 +11020,35 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     });
   }
   function chPerm8(ph, c) { try { if (openWith === ph) { var t = $('threadView'); t.classList.toggle('chanro', !c.canPost); t.classList.toggle('chreactsoff', !!c.reactsOff); } } catch (e) {} }
-  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; if (c.key) CHK[ph] = c.key; chPerm8(ph, c); return c; }); }
+  /* channel info is kept on the device (like groups), so the header, subscribers, announcement and pinned post show at once when a channel opens */
+  function chiSave(ph, c) { try { if (!c) return; var o = Object.assign({}, c); delete o.key; localStorage.setItem('zaply_ci_' + ph, JSON.stringify(o)); } catch (e) {} }
+  function chiLoad(ph) { try { var o = JSON.parse(localStorage.getItem('zaply_ci_' + ph) || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
+  function chiDrop(ph) { try { localStorage.removeItem('zaply_ci_' + ph); localStorage.removeItem('zaply_cs_' + ph); } catch (e) {} }
+  /* the same drop-down the group menu uses: slides in from the top, under the header */
+  function zDrop(items) {
+    var old = document.getElementById('zdd'); if (old) old.remove();
+    var d = mk('div', ''); d.id = 'zdd';
+    items.forEach(function (it) {
+      var b = mk('button', it[2] || '', it[0]);
+      b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); try { it[1](); } catch (e) {} });
+      d.appendChild(b);
+    });
+    document.body.appendChild(d);
+    try { var hd = document.querySelector('#threadView .th-head'); if (hd) d.style.top = Math.max(0, hd.getBoundingClientRect().bottom - 8) + 'px'; } catch (e) {}
+    return d;
+  }
+  window.zDrop = zDrop;
+  window.__chiSaveCur = function (ph) { try { chiSave(ph, CHI[ph]); } catch (e) {} };
+  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; if (c.key) CHK[ph] = c.key; chiSave(ph, c); chPerm8(ph, c); return c; }); }
+  /* the first request after the app wakes up can fail or be slow: try again by itself while the channel is still open */
+  function chanFetchRetry(ph, k, tries) {
+    tries = tries || 0;
+    return chanFetch(ph, k).catch(function (e) {
+      if (e && e.status === 404) chiDrop(ph);
+      if (!e || e.status === 401 || e.status === 403 || e.status === 404 || tries >= 3 || openWith !== ph) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 1000 * (tries + 1)); }).then(function () { if (openWith !== ph) throw e; return chanFetchRetry(ph, k, tries + 1); });
+    });
+  }
   /* a private channel's link only works for people who may hand it out; everyone else cannot copy or share it */
   function linkOk8(c, ph) { return !c.is_private || !!c.key || (!c.subscribed && !c.mine && !!CHK[ph]); }
   function chanLink(c) { return location.origin + '/?channel=' + c.id + (c.is_private && (c.key || CHK['c:' + c.id]) ? '&k=' + (c.key || CHK['c:' + c.id]) : ''); }
@@ -11123,7 +11158,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     if (Date.now() - chInfoAt < 600) return; chInfoAt = Date.now();
     zOpenPage('Channel info', function (b) {
       var w = mk('div'); w.style.cssText = 'padding:20px 16px 48px'; b.appendChild(w);
-      function svg(p) { return '<svg viewBox="0 0 24 24"><path d="' + p + '"/></svg>'; }
+      function svg(p) { return '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="' + p + '"/></svg>'; }
       var ICO = { fwd: 'M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z', share: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z', plus: 'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z', chk: 'M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z', bell: 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z', img: 'M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z', lock: 'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z', out: 'M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5-5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z', flag: 'M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z', bars: 'M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.2z', people: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z' };
       function paint(c) {
         w.innerHTML = '';
@@ -11240,9 +11275,10 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           });
         }
       }
-      var c0 = CHI[ph] || chatOf(ph) || {};
-      paint({ id: Number(String(ph).slice(2)), name: c0.name || '', photo_url: c0.photo_url || '', description: c0.description || '', subscribers: c0.subscribers || 0, is_private: !!(c0.is_private || c0.priv), mine: !!(c0.mine || ownsChan(ph)), subscribed: c0.subscribed !== false, muted: !!c0.muted });
-      chanFetch(ph, CHK[ph]).then(paint).catch(function (e) { toast((e && e.message) || 'Could not load the channel.'); });
+      var cs0 = CHI[ph] || chiLoad(ph); if (cs0 && !CHI[ph]) CHI[ph] = cs0;
+      var c0 = cs0 || chatOf(ph) || {};
+      if (cs0 && cs0.id) paint(cs0); else paint({ id: Number(String(ph).slice(2)), name: c0.name || '', photo_url: c0.photo_url || '', description: c0.description || '', subscribers: c0.subscribers || 0, is_private: !!(c0.is_private || c0.priv), mine: !!(c0.mine || ownsChan(ph)), subscribed: c0.subscribed !== false, muted: !!c0.muted });
+      chanFetch(ph, CHK[ph]).then(paint).catch(function (e) { if (cs0 && cs0.id && !(e && e.status === 404)) return; toast((e && e.message) || 'Could not load the channel.'); });
     });
   };
   /* open a channel from its link: zanply link /?channel=ID  (private ones carry &k=KEY) */
@@ -11311,12 +11347,13 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           }).catch(function (e) { toast((e && e.message) || 'Could not unsubscribe.'); });
         }]]);
       }]);
-      zsheet(c.name || 'Channel', items);
+      items.forEach(function (it) { if (/^(Unsubscribe|Remove announcement|Unpin post)$/.test(it[0])) it[2] = 'dng'; });
+      zDrop(items);
     }
     /* three-dot opens the menu; tapping the picture / name / count opens Channel info */
     document.addEventListener('click', function (e) {
       var ph = cur(); if (!ph || !e.target || !e.target.closest) return;
-      if (e.target.closest('#thInfoBtn')) { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); menu(ph); return; }
+      if (e.target.closest('#thInfoBtn')) { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); var oldDd = document.getElementById('zdd'); if (oldDd) { oldDd.remove(); return; } menu(ph); return; }
       if (e.target.closest('#thHeadBar .thp-id') && !e.target.closest('button')) { e.stopPropagation(); e.stopImmediatePropagation(); window.chanInfoOpen(ph); }
     }, true);
     /* keep the subscriber count real while the channel is open */
@@ -11400,6 +11437,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       var ph = window.__chPh, c = ph && CHI[ph]; if (!c) return;
       if (r.ann !== undefined) c.ann = r.ann || null;
       if (r.pin !== undefined) { c.pin = r.pin || 0; if (r.pinInfo !== undefined) c.pinInfo = r.pinInfo || null; else if (!r.pin) c.pinInfo = null; else if (!c.pinInfo || c.pinInfo.id !== r.pin) c.pinInfo = { id: r.pin, text: bubText(document.querySelector('#msgs .bub[data-id="' + r.pin + '"]')) || 'Pinned post' }; }
+      try { chiSave(ph, c); } catch (e) {}
       paint();
     }
     function overlay(fn) {
@@ -11702,7 +11740,13 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       fail: function (who) {
         var s = CF; if (!s || s.ph !== who || openWith !== who || s.done) return;
         if (bubs().length) { initial(); return; }
-        s.failed = true; setLoader('err', 'Could not load posts. Tap to retry');
+        s.failN = (s.failN || 0) + 1;
+        if (s.failN <= 4) {
+          setLoader('loading', 'Loading posts\u2026'); clearTimeout(s.retryT);
+          s.retryT = setTimeout(function () { if (CF === s && openWith === who && !s.done && !s.starting) { try { fetchMsgs(); } catch (e) {} } }, 900 * s.failN);
+          return;
+        }
+        s.failed = true; s.failN = 0; setLoader('err', 'Could not load posts. Tap to retry');
       },
       save: function () { try { saveScroll(); } catch (e) {} },
       /* posts to ask the server about: the ones on screen first, then the newest (reactions, views, edits, deletions) */
@@ -14357,6 +14401,21 @@ ZFAQ.push(["Safety, rules and contact",[
   }
 
   function sheet(build) { var o = document.createElement('div'), oc = null; o.className = 'chov'; var c = document.createElement('div'); c.className = 'chsheet'; o.appendChild(c); function shut() { o.remove(); if (oc) oc(); } o.onclick = function (e) { if (e.target === o) shut(); }; build(c, shut, function (f) { oc = f; }); document.body.appendChild(o); }
+  /* same drop-down as the group menu; `item()` calls inside `build` become its rows */
+  function ddSheet(build) {
+    var old = document.getElementById('zdd'); if (old) old.remove();
+    var d = document.createElement('div'); d.id = 'zdd';
+    build(d, function () { d.remove(); }, function () {});
+    Array.prototype.forEach.call(d.querySelectorAll('button'), function (b) {
+      var f = b.onclick; b.onclick = function (ev) { ev.stopPropagation(); return f && f.call(this, ev); };
+      if (/^(Delete post|Remove)/.test(b.textContent)) b.classList.add('dng');
+    });
+    /* added after the tap that opened it has finished, so the page's outside-click closer does not remove it at once */
+    setTimeout(function () {
+      document.body.appendChild(d);
+      try { var hd = document.querySelector('#threadView .th-head'); if (hd) d.style.top = Math.max(0, hd.getBoundingClientRect().bottom - 8) + 'px'; } catch (e) {}
+    }, 0);
+  }
   function item(c, label, fn) { var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.onclick = fn; c.appendChild(x); }
   function kick() { if (!pend) { pend = true; requestAnimationFrame(run); } }
   var PV = {};
@@ -14406,7 +14465,7 @@ ZFAQ.push(["Safety, rules and contact",[
   };
   function postMenu(b, S) {
     var id = b.getAttribute('data-id'), pinned = String(window.__chPinId) === String(id), media = b.className.indexOf('media') > -1, noEd = !!(window.__chNoEdit && window.__chNoEdit[id]), noDl = !!(window.__chNoDel && window.__chNoDel[id]), cn = (S && S.can) || {};
-    sheet(function (c, close) {
+    ddSheet(function (c, close) {
       if (cn.edit && !media && !noEd && !b.querySelector('.chpoll')) item(c, 'Edit post', function () { close(); editPost(b, id); });
       if (cn.pin) item(c, pinned ? 'Unpin post' : 'Pin post', function () { close(); window.chanUI.api('channel_post_pin', { post: Number(id), pin: !pinned }).then(function (r) { window.__chPinId = r.pin || 0; if (banner) banner.classList.remove('off'); try { window.chPatch2.pinned(window.__chPh, r.pin || 0, b); } catch (e) {} kick(); }).catch(function (e) { alert((e && e.message) || 'Could not pin.'); }); });
       item(c, 'Copy text', function () { close(); try { navigator.clipboard.writeText(plainText(b)); } catch (e) {} });
@@ -14586,7 +14645,7 @@ ZFAQ.push(["Safety, rules and contact",[
       var vw = b.getAttribute('data-views'); if (sm && vw != null) { var e = sm.querySelector('.chvw'); if (!e) { e = document.createElement('span'); e.className = 'chvw'; sm.insertBefore(e, sm.firstChild); } var lab = I.eye + short(vw); if (e.getAttribute('data-l') !== lab) { e.setAttribute('data-l', lab); e.innerHTML = lab; } }
     });
   }
-  function off() { camBack(); if (inp) { if (inp.getAttribute('placeholder') !== ph0) inp.setAttribute('placeholder', ph0); if (inp.disabled) inp.disabled = false; } if (banner && banner.classList.contains('off')) banner.classList.remove('off'); }
+  function off() { camBack(); try { if (tools) tools.classList.remove('on'); draftFor = ''; silent = false; window.__chSilentNext = false; } catch (e) {} if (inp) { if (inp.getAttribute('placeholder') !== ph0) inp.setAttribute('placeholder', ph0); if (inp.disabled) inp.disabled = false; } if (banner && banner.classList.contains('off')) banner.classList.remove('off'); }
   var cfg = { attributes: true, attributeFilter: ['class'], childList: true, subtree: true }, pend = false, obs;
   function run() {
     pend = false; obs.disconnect();
@@ -14602,6 +14661,62 @@ ZFAQ.push(["Safety, rules and contact",[
   document.addEventListener('chaninfo', function () { if (!pend) { pend = true; requestAnimationFrame(run); } });
 })();
 </script>
+<script>
+/* Channel side data (views, reactions, poll results, edits, deleted posts, who may edit or delete) is kept on the device next to the posts,
+   so a channel looks the same offline as it did the last time it was online. */
+(function () {
+  var KEY = 'zaply_cs_', MAXN = 250, orig = null, mem = {}, dirty = {}, tm = 0;
+  function load(ph) { try { var o = JSON.parse(localStorage.getItem(KEY + ph) || 'null'); if (o && typeof o === 'object') { ['rx', 'vw', 'pv', 'upd'].forEach(function (k) { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; }); ['gone', 'ne', 'nd'].forEach(function (k) { if (!Array.isArray(o[k])) o[k] = []; }); return o; } } catch (e) {} return { rx: {}, vw: {}, pv: {}, upd: {}, gone: [], ne: [], nd: [] }; }
+  function st(ph) { return mem[ph] || (mem[ph] = load(ph)); }
+  function trim(map) { var k = Object.keys(map); if (k.length <= MAXN) return; k.sort(function (a, b) { return Number(a) - Number(b); }).slice(0, k.length - MAXN).forEach(function (x) { delete map[x]; }); }
+  function flush() {
+    tm = 0;
+    Object.keys(dirty).forEach(function (ph) {
+      var s = mem[ph]; if (!s) return;
+      ['rx', 'vw', 'pv', 'upd'].forEach(function (k) { trim(s[k]); }); ['gone', 'ne', 'nd'].forEach(function (k) { if (s[k].length > MAXN) s[k] = s[k].slice(-MAXN); });
+      try { localStorage.setItem(KEY + ph, JSON.stringify(s)); } catch (e) {}
+    });
+    dirty = {};
+  }
+  function mark(ph) { dirty[ph] = 1; if (!tm) tm = setTimeout(flush, 400); }
+  function addAll(arr, ids) { (ids || []).forEach(function (i) { i = Number(i); if (i && arr.indexOf(i) < 0) arr.push(i); }); }
+  function put(ph, kind, map) { if (!ph || !map) return; var s = st(ph); Object.keys(map).forEach(function (id) { s[kind][id] = map[id]; }); mark(ph); }
+  function install() {
+    if (orig) return true;
+    if (!(window.chanRxMerge && window.chanViewsMerge && window.chanPollMerge && window.chanSync)) return false;
+    orig = { rx: window.chanRxMerge, vw: window.chanViewsMerge, pv: window.chanPollMerge, sy: window.chanSync };
+    window.chanRxMerge = function (m) { put(window.__chPh, 'rx', m); return orig.rx.apply(this, arguments); };
+    window.chanViewsMerge = function (m) { put(window.__chPh, 'vw', m); return orig.vw.apply(this, arguments); };
+    window.chanPollMerge = function (m) { put(window.__chPh, 'pv', m); return orig.pv.apply(this, arguments); };
+    window.chanSync = function (r) {
+      var ph = window.__chPh;
+      if (ph && r) { var s = st(ph); put(ph, 'upd', r.upd); addAll(s.gone, r.gone); addAll(s.ne, r.noedit); addAll(s.nd, r.nodel); mark(ph); }
+      var v = orig.sy.apply(this, arguments);
+      if (ph && r && r.can) { try { window.__chiSaveCur(ph); } catch (e) {} }
+      return v;
+    };
+    return true;
+  }
+  /* called when the saved posts of a channel are on screen */
+  window.chanReplay = function (ph) {
+    if (!ph || !install()) return; var s = st(ph);
+    try { if (Object.keys(s.rx).length) orig.rx(s.rx); } catch (e) {}
+    try { if (Object.keys(s.vw).length) orig.vw(s.vw); } catch (e) {}
+    try { if (Object.keys(s.pv).length) orig.pv(s.pv); } catch (e) {}
+    try { orig.sy({ upd: s.upd, gone: s.gone, noedit: s.ne, nodel: s.nd }); } catch (e) {}
+  };
+  install(); window.addEventListener('load', install);
+  window.addEventListener('pagehide', function () { if (tm) { clearTimeout(tm); flush(); } });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && tm) { clearTimeout(tm); flush(); } });
+})();
+</script>
+<style id="chDrop">
+#zdd{max-height:calc(100vh - 150px);overflow-y:auto;transform-origin:top right;animation:zddIn .18s ease-out}
+@keyframes zddIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+.chsec .zrow svg,.chsec .zir>svg{width:24px;height:24px;min-width:24px;flex:none;fill:currentColor}
+#zdd button.dng{color:#ff6b6b!important}
+html.islight #zdd button.dng{color:#d93a3a!important}
+</style>
 <style id="chanPolish">
 /* Channel polish: reference layout, app colours (--acc / --card / --border) */
 #threadView.chanview #msgs{background-image:radial-gradient(circle at 85% 12%,color-mix(in srgb,var(--acc,#21c063) 22%,transparent),transparent 45%),radial-gradient(circle at 10% 70%,color-mix(in srgb,var(--acc,#21c063) 14%,transparent),transparent 50%),radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.5px);background-size:auto,auto,26px 26px;background-attachment:fixed,fixed,fixed;scroll-behavior:smooth}
