@@ -25,6 +25,8 @@ const pushOn = !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY)
 if (pushOn) webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:admin@zaply.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
 
 const SECRET = process.env.AUTH_SECRET || 'change-me';
+/* Messages and channel posts have no practical length limit. This is only a safety ceiling (the host's request size limit is lower than the database's). */
+const MAX_BODY = 4000000;
 let pool;
 function db() {
   if (!pool) {
@@ -47,7 +49,7 @@ function ensureTable() {
       id BIGINT AUTO_INCREMENT PRIMARY KEY,
       sender VARCHAR(20) NOT NULL,
       receiver VARCHAR(20) NOT NULL,
-      body VARCHAR(2000) NOT NULL,
+      body MEDIUMTEXT NOT NULL,
       created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_sr (sender, receiver, id),
       INDEX idx_rs (receiver, sender, id))`),
@@ -92,7 +94,7 @@ function ensureTable() {
         id BIGINT AUTO_INCREMENT PRIMARY KEY,
         group_id INT NOT NULL,
         sender VARCHAR(20) NOT NULL,
-        body VARCHAR(2000) NOT NULL,
+        body MEDIUMTEXT NOT NULL,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_g (group_id, id))`),
       db().query(`CREATE TABLE IF NOT EXISTS media (
@@ -121,6 +123,13 @@ function ensureTable() {
         pet VARCHAR(40) NOT NULL DEFAULT '',
         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uq_username (username))`)]).then(async () => {
+      /* message text has no practical length limit: widen the old VARCHAR(2000) body columns once (skipped when they are already wide) */
+      for (const tb of ['messages', 'group_messages', 'channel_posts']) {
+        try {
+          const [ty] = await db().query("SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'body'", [tb]);
+          if (ty[0] && String(ty[0].t || '').toLowerCase() === 'varchar') await db().query('ALTER TABLE ' + tb + ' MODIFY COLUMN body MEDIUMTEXT NOT NULL');
+        } catch (e) { console.error('Could not widen ' + tb + '.body (run: ALTER TABLE ' + tb + ' MODIFY COLUMN body MEDIUMTEXT NOT NULL):', e && e.message); }
+      }
       /* message ticks: delivered_at = receiver's app fetched it, read_at = receiver opened the chat */
       await db().query("ALTER TABLE messages ADD COLUMN read_at TIMESTAMP NULL").catch(() => {});
       await db().query("ALTER TABLE messages ADD COLUMN delivered_at TIMESTAMP NULL")
@@ -152,7 +161,7 @@ function ensureTable() {
         channel_id INT NOT NULL, phone VARCHAR(20) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (channel_id, phone), INDEX idx_p (phone))`).catch(() => {});
       await db().query("ALTER TABLE channels ADD COLUMN is_private TINYINT NOT NULL DEFAULT 0").catch(() => {});
       await db().query(`CREATE TABLE IF NOT EXISTS channel_posts (
-        id BIGINT AUTO_INCREMENT PRIMARY KEY, channel_id INT NOT NULL, body VARCHAR(2000) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_c (channel_id, id))`).catch(() => {});
+        id BIGINT AUTO_INCREMENT PRIMARY KEY, channel_id INT NOT NULL, body MEDIUMTEXT NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, INDEX idx_c (channel_id, id))`).catch(() => {});
       await db().query(`CREATE TABLE IF NOT EXISTS channel_reacts (
         post_id BIGINT NOT NULL, phone VARCHAR(20) NOT NULL, emoji VARCHAR(16) NOT NULL, PRIMARY KEY (post_id, phone), INDEX idx_post (post_id))`).catch(() => {});
       await db().query(`CREATE TABLE IF NOT EXISTS channel_mutes (
@@ -494,6 +503,25 @@ function chanCanModifyPost(a, me, author, perm) {
 }
 const chanBanned = async (cid, phone) => { const [r] = await db().query('SELECT 1 FROM channel_bans WHERE channel_id = ? AND phone = ?', [cid, phone]).catch(() => [[]]); return r.length > 0; };
 function chanReactSet(ch) { try { const a = ch && ch.react_set ? JSON.parse(ch.react_set) : null; return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } }
+/* ids of the uploaded files a post points at (single media or album), so they can be removed from storage when the post goes away */
+function mediaIdsOf(body) {
+  const t = String(body || ''), out = [];
+  try {
+    if (t.indexOf('__media__') === 0) { const j = JSON.parse(t.slice(9)); if (j && j.c && Number(j.id)) out.push(Number(j.id)); }
+    else if (t.indexOf('__album__') === 0) { const j = JSON.parse(t.slice(9)); (j && Array.isArray(j.i) ? j.i : []).forEach((x) => { if (x && Number(x.id)) out.push(Number(x.id)); }); }
+  } catch (e) {}
+  return out;
+}
+/* removes the stored files (Cloudinary + the cloud_media rows) so a deleted or replaced attachment is gone from the server too */
+async function destroyCloudMedia(ids) {
+  ids = (ids || []).filter((n) => Number.isInteger(n) && n > 0);
+  if (!ids.length) return;
+  try {
+    const [rows] = await db().query('SELECT id, public_id FROM cloud_media WHERE id IN (?)', [ids]);
+    if (cloudOn()) for (const r of rows) { try { await cloud().uploader.destroy(r.public_id, { resource_type: 'raw', type: 'authenticated', invalidate: true }); } catch (e) { console.error('cloud destroy', e && e.message); } }
+    await db().query('DELETE FROM cloud_media WHERE id IN (?)', [ids]);
+  } catch (e) { console.error(e); }
+}
 /* a post body that may be scheduled: plain text or a poll. Media, albums and forwards are verified at send time, so they cannot be queued. */
 function chanSchedBody(raw) {
   const t = String(raw || '').trim();
@@ -1137,7 +1165,7 @@ module.exports = async (req, res) => {
       try {
         const [cs] = await db().query(
           `SELECT c.id, c.name, c.photo_url, c.owner, c.is_private, c.created_at,
-             (SELECT body FROM channel_posts WHERE channel_id = c.id ORDER BY id DESC LIMIT 1) AS body,
+             (SELECT CASE WHEN LEFT(body, 2) = '__' THEN body ELSE LEFT(body, 400) END FROM channel_posts WHERE channel_id = c.id ORDER BY id DESC LIMIT 1) AS body,
              (SELECT created_at FROM channel_posts WHERE channel_id = c.id ORDER BY id DESC LIMIT 1) AS pat
            FROM channels c JOIN channel_subs s ON s.channel_id = c.id WHERE s.phone = ?`, [me]);
         const [ad] = await db().query('SELECT channel_id, perms FROM channel_admins WHERE phone = ?', [me]).catch(() => [[]]);
@@ -1398,8 +1426,8 @@ module.exports = async (req, res) => {
       }
       const raw = String(b.body || '').trim();
       // an encrypted message cut short can never be decrypted, so refuse it instead of truncating
-      if (raw.length > 2000 && raw.indexOf('e2e1:') === 0) return res.status(400).json({ error: 'Message too long.' });
-      let body = raw.slice(0, 2000);
+      if (raw.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
+      let body = raw;
       if (body.indexOf('__fwd__') === 0) { /* every destination: private chats too, so a hand-made forward cannot dodge the channel's forwarding rule or fake its source */
         const fv = await fwdVerify(body, me, 0);
         if (fv.error) return res.status(fv.status || 400).json({ error: fv.error });
@@ -1964,9 +1992,43 @@ module.exports = async (req, res) => {
       if (!au.role || !(au.perms & CP[need])) return res.status(403).json({ error: 'You do not have permission to ' + need + ' posts in this channel.' });
       if (need !== 'pin' && !chanCanModifyPost(au, me, pp[0].author, CP[need])) return res.status(403).json({ error: 'You can only ' + need + ' posts you published. The owner can give you permission to manage other admins\u2019 posts.' });
       if (b.action === 'channel_post_edit') {
-        const nb = String(b.body || '').trim().slice(0, 2000);
+        let nb = String(b.body || '').trim();
         if (!nb) return res.status(400).json({ error: 'A post cannot be empty.' });
+        if (nb.length > MAX_BODY) return res.status(413).json({ error: 'That post is too large to save.' });
+        const [cur] = await db().query('SELECT body FROM channel_posts WHERE id = ?', [pid]);
+        const oldBody = String((cur[0] && cur[0].body) || '');
+        if (/^__(poll|fwd|game|loc)__/.test(oldBody)) return res.status(400).json({ error: 'This kind of post cannot be edited.' });
+        if (nb.indexOf('__media__') === 0) {
+          /* text, or a new / replaced / removed picture, video or file: a new file must be one this admin uploaded to this channel */
+          let mj = null; try { mj = JSON.parse(nb.slice(9)); } catch (e) {}
+          const mid = Number(mj && mj.id);
+          if (!mj || !Number.isInteger(mid) || mid < 1) return res.status(400).json({ error: 'Bad request.' });
+          let oj = null; if (oldBody.indexOf('__media__') === 0) { try { oj = JSON.parse(oldBody.slice(9)); } catch (e) {} }
+          if (oj && Number(oj.id) === mid) {
+            if (typeof mj.t === 'string' && mj.t.trim()) oj.t = mj.t.trim(); else delete oj.t;
+            nb = '__media__' + JSON.stringify(oj);
+          } else {
+            const [own] = await db().query('SELECT id FROM cloud_media WHERE id = ? AND owner = ? AND peer = ?', [mid, me, 'c:' + ch.id]);
+            if (!own[0]) return res.status(400).json({ error: 'That file could not be checked. Upload it again.' });
+            const clean = { id: mid, c: 1, k: ['image', 'video', 'audio', 'file'].indexOf(mj.k) > -1 ? mj.k : 'file', e: mj.e ? 1 : 0 };
+            ['m', 'n'].forEach((k) => { if (typeof mj[k] === 'string') clean[k] = mj[k].slice(0, 200); });
+            ['w', 'h', 's', 'd'].forEach((k) => { const n = Number(mj[k]); if (Number.isFinite(n) && n >= 0) clean[k] = Math.round(n); });
+            if (typeof mj.t === 'string' && mj.t.trim()) clean.t = mj.t.trim();
+            nb = '__media__' + JSON.stringify(clean);
+          }
+        } else if (nb.indexOf('__album__') === 0) {
+          /* an album keeps its photos; only the caption can change */
+          let aj = null, oa = null; try { aj = JSON.parse(nb.slice(9)); } catch (e) {}
+          if (oldBody.indexOf('__album__') === 0) { try { oa = JSON.parse(oldBody.slice(9)); } catch (e) {} }
+          if (!aj || !oa || !Array.isArray(oa.i)) return res.status(400).json({ error: 'Bad request.' });
+          oa.t = String(aj.t || '').trim().slice(0, 600);
+          nb = '__album__' + JSON.stringify(oa);
+        } else if (/^__[a-z]+__/.test(nb)) {
+          return res.status(400).json({ error: 'Bad request.' });
+        }
         await db().query('UPDATE channel_posts SET body = ?, edited = 1 WHERE id = ?', [nb, pid]);
+        /* a picture, video or file that was replaced or removed is deleted from storage */
+        const keep = mediaIdsOf(nb); await destroyCloudMedia(mediaIdsOf(oldBody).filter((i) => keep.indexOf(i) < 0));
         await chanPing(ch.id, me);
         return res.json({ ok: true, body: nb });
       }
@@ -1974,8 +2036,11 @@ module.exports = async (req, res) => {
         await db().query('DELETE FROM channel_reacts WHERE post_id = ?', [pid]).catch(() => {});
         await db().query('DELETE FROM channel_views WHERE post_id = ?', [pid]).catch(() => {});
         await db().query('DELETE FROM channel_votes WHERE post_id = ?', [pid]).catch(() => {});
+        const [gone] = await db().query('SELECT body FROM channel_posts WHERE id = ?', [pid]).catch(() => [[]]);
         await db().query('DELETE FROM channel_posts WHERE id = ?', [pid]);
         await db().query('UPDATE channels SET pinned_post = NULL WHERE id = ? AND pinned_post = ?', [ch.id, pid]);
+        /* deleted everywhere: the post row, its reactions / views / votes, and any picture, video or file it had in storage */
+        await destroyCloudMedia(mediaIdsOf(gone[0] && gone[0].body));
         await chanPing(ch.id, me);
         return res.json({ ok: true });
       }
@@ -2034,7 +2099,7 @@ module.exports = async (req, res) => {
         await chanPing(ch.id, me);
         return res.json({ ok: true, ann: null });
       }
-      const title = String(b.title || '').trim().slice(0, 80), body = String(b.body || '').trim().slice(0, 500);
+      const title = String(b.title || '').trim().slice(0, 80), body = String(b.body || '').trim().slice(0, 1000);
       if (!title) return res.status(400).json({ error: 'Give the announcement a title.' });
       const at = Date.now();
       await db().query('UPDATE channels SET ann_title = ?, ann_body = ?, ann_at = ? WHERE id = ?', [title, body, at, ch.id]);
@@ -2147,10 +2212,14 @@ module.exports = async (req, res) => {
         if (typeof b.is_private !== 'undefined') want.push('owner');
         if (typeof b.no_fwd !== 'undefined') want.push('fwd');
         if (typeof b.reacts_off !== 'undefined' || typeof b.react_set !== 'undefined') want.push('reacts');
-        if ((typeof b.name === 'string' && b.name.trim()) || typeof b.description === 'string') want.push('settings');
+        if ((typeof b.name === 'string' && b.name.trim()) || typeof b.description === 'string' || typeof b.photo_url === 'string') want.push('settings');
         if (!want.length) return res.status(400).json({ error: 'Nothing to change.' });
         for (const w of want) {
           if (w === 'owner' ? au.role !== 'owner' : !(au.perms & CP[w])) return res.status(403).json({ error: w === 'owner' ? 'Only the channel owner can change this.' : 'You do not have permission to change this.' });
+        }
+        if (typeof b.photo_url === 'string' && b.photo_url !== '') {
+          const pu = b.photo_url;
+          if (!(cloudOn() && pu.length <= 300 && pu.indexOf('https://res.cloudinary.com/' + process.env.CLOUDINARY_CLOUD_NAME + '/image/upload/') === 0)) return res.status(400).json({ error: 'That picture could not be used. Try another one.' });
         }
         let rset;
         if (typeof b.react_set !== 'undefined') {
@@ -2166,7 +2235,8 @@ module.exports = async (req, res) => {
         if (typeof b.reacts_off !== 'undefined') await db().query('UPDATE channels SET reacts_off = ? WHERE id = ?', [b.reacts_off ? 1 : 0, cid]);
         if (typeof rset !== 'undefined') await db().query('UPDATE channels SET react_set = ? WHERE id = ?', [rset, cid]);
         if (typeof b.name === 'string' && b.name.trim()) await db().query('UPDATE channels SET name = ? WHERE id = ?', [Array.from(b.name.trim()).slice(0, 100).join(''), cid]);
-        if (typeof b.description === 'string') await db().query('UPDATE channels SET description = ? WHERE id = ?', [Array.from(b.description.trim()).slice(0, 255).join(''), cid]);
+        if (typeof b.description === 'string') await db().query('UPDATE channels SET description = ? WHERE id = ?', [Array.from(b.description.trim()).slice(0, 500).join(''), cid]);
+        if (typeof b.photo_url === 'string') await db().query('UPDATE channels SET photo_url = ? WHERE id = ?', [b.photo_url, cid]);
         await chanPing(cid, me);
         return res.json({ ok: true });
       }
@@ -2178,7 +2248,7 @@ module.exports = async (req, res) => {
       const ch = cid ? await chanRow(cid) : null;
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
       const au = await chanAuth(ch, me), isOwner = au.role === 'owner', grant = chanGrantable(au);
-      if (!(isOwner || (au.perms & CP.admins))) return res.status(403).json({ error: 'You do not have permission to manage admins.' });
+      if (!isOwner) return res.status(403).json({ error: 'Only the channel owner can add or remove admins.' });
       const names = async (phones) => {
         if (!phones.length) return {};
         const [pr] = await db().query('SELECT phone, name, photo_url FROM profiles WHERE phone IN (?)', [phones]).catch(() => [[]]);
@@ -2322,9 +2392,23 @@ module.exports = async (req, res) => {
           const [a2] = await db().query('SELECT post_id, COUNT(*) AS n FROM channel_reacts WHERE post_id IN (?) GROUP BY post_id', [ids]).catch(() => [[]]); a2.forEach((x) => { pr[x.post_id] = Number(x.n); });
         }
         const top = rp.map((x) => ({ id: Number(x.id), text: String(x.body || ''), at: x.created_at, views: pv[x.id] || 0, reactions: pr[x.id] || 0 })).sort((a, c) => (c.views + c.reactions) - (a.views + a.reactions)).slice(0, 5);
+        /* the single most viewed and most reacted post of the whole channel (real counts) */
+        const postStat = async (sql) => {
+          const [r] = await db().query(sql, [cid]).catch(() => [[]]); if (!r[0]) return null;
+          const id = Number(r[0].post_id), [pp] = await db().query('SELECT body, created_at FROM channel_posts WHERE id = ?', [id]).catch(() => [[]]); if (!pp[0]) return null;
+          const v1 = await one('SELECT COUNT(*) AS n FROM channel_views WHERE post_id = ?', [id]), r1 = await one('SELECT COUNT(*) AS n FROM channel_reacts WHERE post_id = ?', [id]);
+          let t = String(pp[0].body || '');
+          if (t.indexOf('__poll__') === 0) { try { t = '\u{1F4CA} ' + String(JSON.parse(t.slice(8)).q || 'Poll'); } catch (e) { t = '\u{1F4CA} Poll'; } }
+          else if (t.indexOf('__media__') === 0) { let cap = ''; try { cap = String(JSON.parse(t.slice(9)).t || ''); } catch (e) {} t = '\u{1F4F7} ' + (cap || 'Media'); }
+          else if (t.indexOf('__album__') === 0) { let cap = ''; try { cap = String(JSON.parse(t.slice(9)).t || ''); } catch (e) {} t = '\u{1F5BC} ' + (cap || 'Photo album'); }
+          else if (t.indexOf('__fwd__') === 0) t = 'Forwarded post';
+          return { id, text: t.replace(/\s+/g, ' ').trim().slice(0, 120), at: pp[0].created_at, views: Number(v1.n) || 0, reactions: Number(r1.n) || 0 };
+        };
+        const mostViewed = await postStat('SELECT v.post_id, COUNT(*) AS n FROM channel_views v JOIN channel_posts p ON p.id = v.post_id WHERE p.channel_id = ? GROUP BY v.post_id ORDER BY n DESC, v.post_id DESC LIMIT 1');
+        const mostReacted = await postStat('SELECT r.post_id, COUNT(*) AS n FROM channel_reacts r JOIN channel_posts p ON p.id = r.post_id WHERE p.channel_id = ? GROUP BY r.post_id ORDER BY n DESC, r.post_id DESC LIMIT 1');
         const views = Number(vw.n) || 0, rtot = re.reduce((t, x) => t + Number(x.n), 0);
         return res.json({ stats: { subs, new7: n7, new30: n30, growth, posts, posts7, views, viewers: Number(vw.u) || 0, avgViews: posts ? Math.round((views / posts) * 10) / 10 : 0,
-          reach: posts && subs ? Math.round((views / posts / subs) * 1000) / 10 : 0, reactions: rtot, reactionsBy: re.map((x) => ({ e: x.e, n: Number(x.n) })), top } });
+          reach: posts && subs ? Math.round((views / posts / subs) * 1000) / 10 : 0, reactions: rtot, reactionsBy: re.map((x) => ({ e: x.e, n: Number(x.n) })), top, mostViewed, mostReacted } });
       }
       if (b.action === 'channel_members') {
         const off = Math.max(0, parseInt(b.offset, 10) || 0);
