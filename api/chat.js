@@ -1,3 +1,4 @@
+// POST /api/chat  — Patch 3 (linked discussion groups): channel_link_groups, channel_link_set, channel_link_remove, disc_thread, disc_send, disc_react
 // POST /api/chat  — Patch 8 (channel administration): channel_admins, channel_admin_add, channel_admin_set, channel_admin_remove, channel_invites, channel_invite_create,
 //                           channel_invite_revoke, channel_invite_reset, channel_bans, channel_member_ban, channel_member_unban, channel_react_clear,
 //                           channel_sched_add, channel_sched_list, channel_sched_cancel (roles + permissions are enforced on the server for every channel action)
@@ -201,6 +202,16 @@ function ensureTable() {
       await db().query(`CREATE TABLE IF NOT EXISTS channel_sched (
         id BIGINT AUTO_INCREMENT PRIMARY KEY, channel_id INT NOT NULL, author VARCHAR(20) NOT NULL, body VARCHAR(2000) NOT NULL, silent TINYINT NOT NULL DEFAULT 0,
         send_at DATETIME NOT NULL, done TINYINT NOT NULL DEFAULT 0, err VARCHAR(120) NOT NULL DEFAULT '', INDEX idx_due (done, send_at), INDEX idx_ch (channel_id, done))`).catch(() => {});
+      /* Patch 3: linked discussion groups. A channel links to ONE group. Every channel post gets one "reference" row in that group (root_post) and its comments are
+         group messages with tp = the post id; rp = the message being answered (nested replies). Group membership stays the only way into the discussion. */
+      await db().query('ALTER TABLE channels ADD COLUMN linked_group INT NULL').catch(() => {});
+      await db().query('ALTER TABLE group_messages ADD COLUMN tp BIGINT NULL').catch(() => {});
+      await db().query('ALTER TABLE group_messages ADD COLUMN rp BIGINT NULL').catch(() => {});
+      await db().query('ALTER TABLE group_messages ADD COLUMN root_post BIGINT NULL').catch(() => {});
+      await db().query('ALTER TABLE group_messages ADD UNIQUE INDEX uq_root (group_id, root_post)').catch(() => {});
+      await db().query('ALTER TABLE group_messages ADD INDEX idx_tp (group_id, tp, id)').catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS group_msg_reacts (
+        msg_id BIGINT NOT NULL, phone VARCHAR(20) NOT NULL, emoji VARCHAR(32) NOT NULL, PRIMARY KEY (msg_id, phone), INDEX idx_gmr (msg_id))`).catch(() => {});
       await db().query("ALTER TABLE profiles ADD COLUMN privacy VARCHAR(1500) NOT NULL DEFAULT ''").catch(() => {});
       /* online / last seen: last_active = last time their app told us it was open, is_online = 0 once they close it */
       await db().query("ALTER TABLE profiles ADD COLUMN last_active TIMESTAMP NULL").catch(() => {});
@@ -426,7 +437,7 @@ const isChanId = (x) => typeof x === 'string' && /^c:\d{1,9}$/.test(x);
 const cidOf = (x) => Number(String(x).slice(2));
 const CHAN_EMOJI = ['\u{1F44D}', '\u2764\uFE0F', '\u{1F525}', '\u{1F602}', '\u{1F62E}', '\u{1F622}', '\u{1F64F}'];
 async function chanRow(id) {
-  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at, reacts_off, react_set, invite_epoch FROM channels WHERE id = ?', [id]);
+  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at, reacts_off, react_set, invite_epoch, linked_group FROM channels WHERE id = ?', [id]);
   return r[0] || null;
 }
 /* any single emoji can be used as a reaction (flags, skin tones and joined emoji included) */
@@ -535,6 +546,9 @@ function chanSchedBody(raw) {
 /* one place that writes a post, so a live post and a scheduled post go through the same steps */
 async function chanPublish(ch, me, body, silent) {
   const [pr] = await db().query('INSERT INTO channel_posts (channel_id, body, author) VALUES (?, ?, ?)', [ch.id, body, me]);
+  { /* Patch 3: a linked discussion group gets a reference to the new post (no push: subscribers already get the channel's own notification) */
+    try { const lg = await discLinked(ch); if (lg) { const rr = await discEnsureRoot(ch, lg.id, Number(pr.insertId), body); if (rr && rr.created) await discSignalGroup(lg.id, ''); } } catch (e) { console.error(e); }
+  }
   if (rt.on()) { const [sb] = await db().query('SELECT phone FROM channel_subs WHERE channel_id = ? AND phone <> ? LIMIT 2000', [ch.id, me]); await rt.signal(sb.map((x) => x.phone), 'msg', { from: 'c:' + ch.id }); }
   if (!silent) await notifyChannel(ch, body, me); /* a silent post still appears live in the app, it just sends no push */
   return Number(pr.insertId);
@@ -557,6 +571,104 @@ async function runChanScheduled() {
     if (err) await db().query('UPDATE channel_sched SET done = 2, err = ? WHERE id = ?', [err.slice(0, 120), m.id]).catch(() => {});
   }
   db().query('DELETE FROM channel_sched WHERE done > 0 AND send_at < DATE_SUB(NOW(), INTERVAL 7 DAY)').catch(() => {});
+}
+
+/* ---- Patch 3: linked discussion groups ---- */
+const CHPOST = '__chpost__';
+/* a short, safe description of a post for its reference card in the group (never the whole media body) */
+function chanPostBrief(body) {
+  let t = String(body || ''), k = 'text';
+  try {
+    if (t.indexOf('__fwd__') === 0) { k = 'fwd'; t = String(JSON.parse(t.slice(7)).t || 'Forwarded post'); }
+    else if (t.indexOf('__poll__') === 0) { k = 'poll'; t = '\u{1F4CA} ' + String(JSON.parse(t.slice(8)).q || 'Poll'); }
+    else if (t.indexOf('__media__') === 0) { const j = JSON.parse(t.slice(9)); k = j.k === 'image' ? 'image' : j.k === 'video' ? 'video' : 'file'; t = String(j.t || ''); }
+    else if (t.indexOf('__album__') === 0) { k = 'image'; t = String(JSON.parse(t.slice(9)).t || ''); }
+    else if (/^__[a-z]+__/.test(t)) t = '';
+  } catch (e) { t = ''; }
+  return { k, t: t.replace(/\s+/g, ' ').trim().slice(0, 300) };
+}
+/* the group this channel is linked to (null when there is none; a link to a deleted group is cleaned up here) */
+async function discLinked(ch) {
+  const g = ch ? Number(ch.linked_group) || 0 : 0; if (!g) return null;
+  const [r] = await db().query('SELECT id, name, photo_url, creator, username FROM chat_groups WHERE id = ?', [g]).catch(() => [[]]);
+  if (!r[0]) { await db().query('UPDATE channels SET linked_group = NULL WHERE id = ? AND linked_group = ?', [ch.id, g]).catch(() => {}); return null; }
+  return r[0];
+}
+async function groupIsAdmin(g, me) {
+  const [r] = await db().query('SELECT g.creator, m.role FROM chat_groups g JOIN group_members m ON m.group_id = g.id AND m.phone = ? WHERE g.id = ?', [me, g]).catch(() => [[]]);
+  return !!r[0] && (r[0].creator === me || r[0].role === 'admin');
+}
+/* the reference to a channel post inside the linked group; written once per post (unique key), so a retry or a race never makes a second one */
+async function discEnsureRoot(ch, g, pid, body) {
+  const [ex] = await db().query('SELECT id FROM group_messages WHERE group_id = ? AND root_post = ?', [g, pid]);
+  if (ex[0]) return { id: Number(ex[0].id), created: false };
+  if (body == null) { const [pp] = await db().query('SELECT body FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, ch.id]); if (!pp[0]) return null; body = pp[0].body; }
+  const br = chanPostBrief(body);
+  const ref = CHPOST + JSON.stringify({ c: 'c:' + ch.id, n: ch.name, p: Number(pid), k: br.k, t: br.t });
+  const [ins] = await db().query('INSERT IGNORE INTO group_messages (group_id, sender, body, tp, root_post) VALUES (?, ?, ?, ?, ?)', [g, 'c:' + ch.id, ref, pid, pid]);
+  const created = !!(ins && ins.affectedRows);
+  const [r2] = await db().query('SELECT id FROM group_messages WHERE group_id = ? AND root_post = ?', [g, pid]);
+  return r2[0] ? { id: Number(r2[0].id), created } : null;
+}
+async function discSignalGroup(g, me) {
+  try { if (!rt.on()) return; const [gm] = await db().query('SELECT phone FROM group_members WHERE group_id = ? AND phone <> ? LIMIT 2000', [g, me || '']); await rt.signal(gm.map((x) => x.phone), 'msg', { from: 'g:' + g }); } catch (e) { console.error(e); }
+}
+/* number of comments per post (every reply at every depth; the reference row itself is not a comment) */
+async function discCounts(g, postIds) {
+  const out = {}; if (!g || !postIds.length) return out;
+  postIds.forEach((p) => { out[p] = 0; });
+  const [r] = await db().query('SELECT tp, COUNT(*) AS n FROM group_messages WHERE group_id = ? AND tp IN (?) AND root_post IS NULL GROUP BY tp', [g, postIds]).catch(() => [[]]);
+  r.forEach((x) => { out[Number(x.tp)] = Number(x.n); });
+  return out;
+}
+async function discReacts(msgIds, me) {
+  const out = {}; if (!msgIds.length) return out;
+  msgIds.forEach((i) => { out[i] = { c: {}, m: '' }; });
+  const [cnt] = await db().query('SELECT msg_id, emoji, COUNT(*) AS n FROM group_msg_reacts WHERE msg_id IN (?) GROUP BY msg_id, emoji', [msgIds]).catch(() => [[]]);
+  const [mine] = await db().query('SELECT msg_id, emoji FROM group_msg_reacts WHERE msg_id IN (?) AND phone = ?', [msgIds, me]).catch(() => [[]]);
+  cnt.forEach((x) => { if (out[x.msg_id]) out[x.msg_id].c[x.emoji] = Number(x.n); });
+  mine.forEach((x) => { if (out[x.msg_id]) out[x.msg_id].m = x.emoji; });
+  return out;
+}
+/* a deleted post takes its whole discussion with it: the reference, every comment, their reactions and any uploaded file */
+async function discDropThread(pid) {
+  try {
+    const [rows] = await db().query('SELECT id, body FROM group_messages WHERE tp = ?', [pid]);
+    if (!rows.length) return;
+    const ids = rows.map((x) => Number(x.id));
+    await db().query('DELETE FROM group_msg_reacts WHERE msg_id IN (?)', [ids]).catch(() => {});
+    await db().query('DELETE FROM group_messages WHERE tp = ?', [pid]);
+    let mids = []; rows.forEach((r) => { mids = mids.concat(mediaIdsOf(r.body)); });
+    await destroyCloudMedia(mids);
+  } catch (e) { console.error(e); }
+}
+/* push for a comment: the person answered, the post's author and earlier commenters of this thread (only group members, never the sender, never someone who blocked the sender) */
+async function discNotify(g, gname, me, pid, parentSender, text, postAuthor) {
+  try {
+    const set = new Set();
+    if (parentSender && !/^c:/.test(parentSender)) set.add(parentSender);
+    if (postAuthor) set.add(postAuthor);
+    const [pr] = await db().query("SELECT DISTINCT sender FROM group_messages WHERE group_id = ? AND tp = ? AND sender NOT LIKE 'c:%' LIMIT 60", [g, pid]);
+    pr.forEach((x) => set.add(x.sender));
+    set.delete(me);
+    let want = Array.from(set); if (!want.length) return;
+    const [mm] = await db().query('SELECT phone FROM group_members WHERE group_id = ? AND phone IN (?)', [g, want]); want = mm.map((x) => x.phone);
+    const [bl] = await db().query('SELECT blocker FROM blocks WHERE blocked = ? AND blocker IN (?)', [me, want.length ? want : ['']]).catch(() => [[]]);
+    const nope = new Set(bl.map((x) => x.blocker)); want = want.filter((p) => !nope.has(p)); if (!want.length) return;
+    const u = await findUser(me), who = (u && u.name) || me;
+    const direct = new Set(parentSender ? [parentSender] : []);
+    const title = gname + ' \u00B7 Discussion';
+    const mk = (p) => (direct.has(p) ? who + ' replied to you: ' : who + ' commented: ') + preview(text);
+    if (pushOn) {
+      const [subs] = await db().query('SELECT id, sub, phone FROM push_subs WHERE phone IN (?)', [want]);
+      for (const p of want) { const mine = subs.filter((x) => x.phone === p); if (mine.length) await pushTo(mine, JSON.stringify({ title, body: mk(p), tag: 'd:' + g + ':' + pid, from: 'g:' + g })); }
+    }
+    if (fcmOn()) {
+      await fcmTable();
+      const [rows] = await db().query('SELECT id, token, chan, phone FROM fcm_tokens WHERE phone IN (?)', [want]);
+      for (const p of want) { const mine = rows.filter((x) => x.phone === p); if (mine.length) await fcmPush(mine, { type: 'msg', title, body: mk(p), sender: 'g:' + g }); }
+    }
+  } catch (e) { console.error(e); }
 }
 async function chanSubbed(id, phone) {
   const [r] = await db().query('SELECT 1 FROM channel_subs WHERE channel_id = ? AND phone = ?', [id, phone]);
@@ -1192,11 +1304,17 @@ module.exports = async (req, res) => {
       if (isGroup(b.with)) {
         if (!(await isMember(gid(b.with), me))) return res.status(403).json({ error: 'You are not in this group.' });
         const [gr] = await db().query(
-          `SELECT gm.id, gm.sender, gm.body, gm.created_at FROM group_messages gm
+          `SELECT gm.id, gm.sender, gm.body, gm.created_at, gm.tp, gm.rp, gm.root_post FROM group_messages gm
            WHERE gm.group_id = ? AND gm.id > ? ORDER BY gm.id ASC LIMIT 200`, [gid(b.with), after]);
         const gdn = await displayNames([...new Set(gr.map((m) => m.sender))]);
-        return res.json({ messages: gr.map((m) => ({
-          id: m.id, mine: m.sender === me, body: m.body, at: m.created_at, from: gdn[m.sender] || m.sender })) });
+        /* comments of a linked channel post: who/what they answer, so the group shows "reply to ..." and can jump to the discussion */
+        const rpIds = Array.from(new Set(gr.map((m) => Number(m.rp)).filter((n) => n > 0))); const rpInfo = {};
+        if (rpIds.length) { const [rr] = await db().query('SELECT id, sender, body FROM group_messages WHERE id IN (?)', [rpIds]).catch(() => [[]]); const rn = await displayNames(rr.map((x) => x.sender)).catch(() => ({})); rr.forEach((x) => { rpInfo[Number(x.id)] = { from: /^c:/.test(x.sender) ? '' : (rn[x.sender] || x.sender), t: String(x.body).indexOf(CHPOST) === 0 ? '' : String(x.body).slice(0, 120) }; }); }
+        const [lkc] = gr.some((m) => m.tp) ? await db().query('SELECT id FROM channels WHERE linked_group = ? LIMIT 1', [gid(b.with)]).catch(() => [[]]) : [[]];
+        return res.json({ messages: gr.map((m) => {
+          const o = { id: m.id, mine: m.sender === me, body: m.body, at: m.created_at, from: /^c:/.test(m.sender) ? '' : (gdn[m.sender] || m.sender) };
+          if (m.tp) { o.tp = Number(m.tp); if (lkc[0]) o.ch = 'c:' + lkc[0].id; if (m.root_post) o.root = 1; if (m.rp) { o.rp = Number(m.rp); o.rpi = rpInfo[Number(m.rp)] || null; } }
+          return o; }) });
       }
       if (isChanId(b.with)) {
         const cid = cidOf(b.with), ch = await chanRow(cid);
@@ -1228,7 +1346,8 @@ module.exports = async (req, res) => {
         const pv = await chanPolls(ids, me);
         const lock = (perm) => (au.role === '' || au.role === 'owner') ? [] : (!(au.perms & perm) ? ids.slice() : ((au.perms & CP.moderate) ? [] : others)); /* posts this person may not edit / delete */
         const noedit = lock(CP.edit), nodel = lock(CP.delete);
-        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
+        const lgH = await discLinked(ch), dc = lgH ? await discCounts(lgH.id, ids) : {};
+        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, dl: lgH ? 1 : 0, dc, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
       }
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       /* the chat is open on my screen, so what they sent me is read (blue ticks for them) */
@@ -1428,6 +1547,7 @@ module.exports = async (req, res) => {
       // an encrypted message cut short can never be decrypted, so refuse it instead of truncating
       if (raw.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
       let body = raw;
+      if (body.indexOf(CHPOST) === 0) return res.status(400).json({ error: 'Bad request.' }); /* post references are only ever written by the server */
       if (body.indexOf('__fwd__') === 0) { /* every destination: private chats too, so a hand-made forward cannot dodge the channel's forwarding rule or fake its source */
         const fv = await fwdVerify(body, me, 0);
         if (fv.error) return res.status(fv.status || 400).json({ error: fv.error });
@@ -1867,7 +1987,7 @@ module.exports = async (req, res) => {
     if (b.action === 'sched_add') {
       if (!(await isPremium(me))) return res.status(403).json({ error: 'To schedule messages you need to subscribe to Zanply Premium', premium: true });
       const to = String(b.to || ''), raw = String(b.body || '').trim();
-      if (!(phoneOk(to) || isGroup(to)) || !raw || raw.length > 2000) return res.status(400).json({ error: 'Bad request.' });
+      if (!(phoneOk(to) || isGroup(to)) || !raw || raw.length > 2000 || raw.indexOf(CHPOST) === 0) return res.status(400).json({ error: 'Bad request.' });
       const secs = Math.floor((Number(b.at) - Date.now()) / 1000);
       if (!(secs >= 20 && secs <= 366 * 86400)) return res.status(400).json({ error: 'Pick a time in the future (within one year).' });
       if (isGroup(to) && !(await isMember(gid(to), me))) return res.status(403).json({ error: 'You are not in this group.' });
@@ -1929,6 +2049,7 @@ module.exports = async (req, res) => {
             const [own] = await db().query('SELECT owner FROM channels WHERE id = ?', [cid]).catch(() => [[]]);
             if (own[0] && own[0].owner === me) {
               await db().query('DELETE FROM channel_subs WHERE channel_id = ?', [cid]).catch(() => {});
+              try { const [dps] = await db().query('SELECT id FROM channel_posts WHERE channel_id = ?', [cid]); for (const dp of dps) await discDropThread(Number(dp.id)); } catch (e) { console.error(e); }
               await db().query('DELETE FROM channel_reacts WHERE post_id IN (SELECT id FROM channel_posts WHERE channel_id = ?)', [cid]).catch(() => {});
               await db().query('DELETE FROM channel_views WHERE post_id IN (SELECT id FROM channel_posts WHERE channel_id = ?)', [cid]).catch(() => {});
               await db().query('DELETE FROM channel_posts WHERE channel_id = ?', [cid]).catch(() => {});
@@ -2027,6 +2148,8 @@ module.exports = async (req, res) => {
           return res.status(400).json({ error: 'Bad request.' });
         }
         await db().query('UPDATE channel_posts SET body = ?, edited = 1 WHERE id = ?', [nb, pid]);
+        { const br = chanPostBrief(nb); const [rf] = await db().query('SELECT id, group_id FROM group_messages WHERE root_post = ?', [pid]).catch(() => [[]]);
+          for (const r of rf) await db().query('UPDATE group_messages SET body = ? WHERE id = ?', [CHPOST + JSON.stringify({ c: 'c:' + ch.id, n: ch.name, p: pid, k: br.k, t: br.t }), r.id]).catch(() => {}); }
         /* a picture, video or file that was replaced or removed is deleted from storage */
         const keep = mediaIdsOf(nb); await destroyCloudMedia(mediaIdsOf(oldBody).filter((i) => keep.indexOf(i) < 0));
         await chanPing(ch.id, me);
@@ -2038,6 +2161,7 @@ module.exports = async (req, res) => {
         await db().query('DELETE FROM channel_votes WHERE post_id = ?', [pid]).catch(() => {});
         const [gone] = await db().query('SELECT body FROM channel_posts WHERE id = ?', [pid]).catch(() => [[]]);
         await db().query('DELETE FROM channel_posts WHERE id = ?', [pid]);
+        await discDropThread(pid);
         await db().query('UPDATE channels SET pinned_post = NULL WHERE id = ? AND pinned_post = ?', [ch.id, pid]);
         /* deleted everywhere: the post row, its reactions / views / votes, and any picture, video or file it had in storage */
         await destroyCloudMedia(mediaIdsOf(gone[0] && gone[0].body));
@@ -2157,7 +2281,9 @@ module.exports = async (req, res) => {
           noPreview = !!(pf[0] && pf[0].no_preview);
         }
         const au = await chanAuth(ch, me), mine = au.role !== '';
-        return res.json({ channel: { role: au.role, can: cpFlags(au.perms), canPost: (au.perms & CP.post) !== 0, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), isOwner: ch.owner === me, isAdmin: isAdm, noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, muteUntil, noPreview, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && (au.perms & CP.invites)) ? chanKey(cid, ch.invite_epoch) : '' } });
+        let linkedInfo = null;
+        { const lg = await discLinked(ch); if (lg) { const [mc] = await db().query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?', [lg.id]).catch(() => [[{ n: 0 }]]); linkedInfo = { id: 'g:' + lg.id, name: lg.name, photo_url: lg.photo_url || '', members: Number(mc[0].n) || 0, member: await isMember(lg.id, me), canUnlink: !!(au.role === 'owner' || (au.perms & CP.settings)) }; } }
+        return res.json({ channel: { role: au.role, can: cpFlags(au.perms), canPost: (au.perms & CP.post) !== 0, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), isOwner: ch.owner === me, isAdmin: isAdm, linked: linkedInfo, noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, muteUntil, noPreview, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && (au.perms & CP.invites)) ? chanKey(cid, ch.invite_epoch) : '' } });
       }
       if (b.action === 'channel_subscribe') {
         if (!subbed && (await chanBanned(cid, me))) return res.status(403).json({ error: 'You can no longer join this channel.', banned: true });
@@ -2407,7 +2533,8 @@ module.exports = async (req, res) => {
         const mostViewed = await postStat('SELECT v.post_id, COUNT(*) AS n FROM channel_views v JOIN channel_posts p ON p.id = v.post_id WHERE p.channel_id = ? GROUP BY v.post_id ORDER BY n DESC, v.post_id DESC LIMIT 1');
         const mostReacted = await postStat('SELECT r.post_id, COUNT(*) AS n FROM channel_reacts r JOIN channel_posts p ON p.id = r.post_id WHERE p.channel_id = ? GROUP BY r.post_id ORDER BY n DESC, r.post_id DESC LIMIT 1');
         const views = Number(vw.n) || 0, rtot = re.reduce((t, x) => t + Number(x.n), 0);
-        return res.json({ stats: { subs, new7: n7, new30: n30, growth, posts, posts7, views, viewers: Number(vw.u) || 0, avgViews: posts ? Math.round((views / posts) * 10) / 10 : 0,
+        let comments = 0; { const lgS = await discLinked(ch); if (lgS) { const cc = await one('SELECT COUNT(*) AS n FROM group_messages gm JOIN channel_posts p ON p.id = gm.tp WHERE gm.group_id = ? AND gm.root_post IS NULL AND p.channel_id = ?', [lgS.id, cid]); comments = Number(cc.n) || 0; } }
+        return res.json({ stats: { comments, subs, new7: n7, new30: n30, growth, posts, posts7, views, viewers: Number(vw.u) || 0, avgViews: posts ? Math.round((views / posts) * 10) / 10 : 0,
           reach: posts && subs ? Math.round((views / posts / subs) * 1000) / 10 : 0, reactions: rtot, reactionsBy: re.map((x) => ({ e: x.e, n: Number(x.n) })), top, mostViewed, mostReacted } });
       }
       if (b.action === 'channel_members') {
@@ -2443,6 +2570,114 @@ module.exports = async (req, res) => {
       await db().query('DELETE FROM channel_drafts WHERE channel_id = ? AND phone = ?', [cid, hit.phone]).catch(() => {});
       if (b.action === 'channel_member_ban') await db().query('INSERT IGNORE INTO channel_bans (channel_id, phone, banned_by) VALUES (?, ?, ?)', [cid, hit.phone, me]);
       return res.json({ ok: true, subscribers: await chanRecount(cid) });
+    }
+    /* ---- Patch 3: linked discussion groups. Linking is for the owner and admins who may change channel settings, and only with a group they own or administer.
+       Reading and writing comments always needs membership of the linked group: being subscribed to the channel never opens the group. ---- */
+    if (['channel_link_groups', 'channel_link_set', 'channel_link_remove'].indexOf(b.action) > -1) {
+      const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
+      const ch = cid ? await chanRow(cid) : null;
+      if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
+      const au = await chanAuth(ch, me);
+      if (!au.role || !(au.perms & CP.settings)) return res.status(403).json({ error: 'Only the channel owner and admins who can change settings can link a discussion group.' });
+      if (b.action === 'channel_link_groups') {
+        const [gs] = await db().query(
+          `SELECT g.id, g.name, g.photo_url, g.creator, (SELECT COUNT(*) FROM group_members x WHERE x.group_id = g.id) AS n,
+             EXISTS (SELECT 1 FROM channels c2 WHERE c2.linked_group = g.id AND c2.id <> ?) AS taken
+           FROM chat_groups g JOIN group_members m ON m.group_id = g.id AND m.phone = ? WHERE (g.creator = ? OR m.role = 'admin') ORDER BY g.id DESC LIMIT 100`, [cid, me, me]);
+        return res.json({ current: Number(ch.linked_group) || 0, groups: gs.filter((g) => !Number(g.taken)).map((g) => ({ id: 'g:' + g.id, name: g.name, photo_url: g.photo_url || '', members: Number(g.n), owner: g.creator === me })) });
+      }
+      if (b.action === 'channel_link_remove') {
+        await db().query('UPDATE channels SET linked_group = NULL WHERE id = ?', [cid]);
+        await chanPing(cid, me);
+        return res.json({ ok: true });
+      }
+      if (!isGroup(String(b.group || ''))) return res.status(400).json({ error: 'Pick a group.' });
+      const g = gid(String(b.group));
+      const [gx] = await db().query('SELECT id, name, photo_url FROM chat_groups WHERE id = ?', [g]);
+      if (!gx[0]) return res.status(404).json({ error: 'That group no longer exists.' });
+      if (!(await groupIsAdmin(g, me))) return res.status(403).json({ error: 'You can only link a group you own or manage as an admin.' });
+      const [tk] = await db().query('SELECT id FROM channels WHERE linked_group = ? AND id <> ? LIMIT 1', [g, cid]);
+      if (tk[0]) return res.status(409).json({ error: 'That group is already the discussion group of another channel.' });
+      await db().query('UPDATE channels SET linked_group = ? WHERE id = ?', [g, cid]);
+      await chanPing(cid, me);
+      const [mc] = await db().query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?', [g]);
+      return res.json({ ok: true, linked: { id: 'g:' + g, name: gx[0].name, photo_url: gx[0].photo_url || '', members: Number(mc[0].n) || 0, member: true, canUnlink: true } });
+    }
+    if (['disc_thread', 'disc_send', 'disc_react'].indexOf(b.action) > -1) {
+      const brief = (r) => ({ id: Number(r.id), name: r.name, photo_url: r.photo_url || '' });
+      if (b.action === 'disc_react') {
+        const mid = Number(b.msg) || 0;
+        const [mr] = await db().query('SELECT id, group_id, tp FROM group_messages WHERE id = ?', [mid]);
+        if (!mr[0] || !mr[0].tp) return res.status(404).json({ error: 'That comment is gone.' });
+        if (!(await isMember(Number(mr[0].group_id), me))) return res.status(403).json({ error: 'Join the discussion group to react.' });
+        const em = String(b.emoji || '');
+        if (!em) await db().query('DELETE FROM group_msg_reacts WHERE msg_id = ? AND phone = ?', [mid, me]);
+        else {
+          if (!isOneEmoji(em)) return res.status(400).json({ error: 'Pick a single emoji.' });
+          if (CHAN_EMOJI.indexOf(em) < 0) { const [dc] = await db().query('SELECT COUNT(DISTINCT emoji) AS n, SUM(emoji = ?) AS has FROM group_msg_reacts WHERE msg_id = ?', [em, mid]); if (Number(dc[0].n) >= 24 && !Number(dc[0].has)) return res.status(400).json({ error: 'This comment already has the maximum number of different reactions.' }); }
+          await db().query('INSERT INTO group_msg_reacts (msg_id, phone, emoji) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE emoji = VALUES(emoji)', [mid, me, em]);
+        }
+        const rx = await discReacts([mid], me);
+        return res.json({ rx: rx[mid] });
+      }
+      const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
+      const pid = Number(b.post) || 0;
+      const ch = cid ? await chanRow(cid) : null;
+      if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
+      const [pp] = await db().query('SELECT id, author, body FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, cid]);
+      if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
+      const lg = await discLinked(ch);
+      if (!lg) return res.status(404).json({ error: 'This channel has no discussion group.', unlinked: true });
+      const member = await isMember(lg.id, me);
+      if (!member && !(await chanCanRead(cid, me))) return res.status(403).json({ error: 'This is a private channel.' });
+      const shape = async (rows) => {
+        const nm = await displayNames(Array.from(new Set(rows.map((x) => x.sender))).filter((p) => !/^c:/.test(p))).catch(() => ({}));
+        const hid = {}; const ph = Array.from(new Set(rows.map((x) => x.sender))).filter((p) => !/^c:/.test(p));
+        if (ph.length) { const [pv] = await db().query('SELECT phone, privacy FROM profiles WHERE phone IN (?)', [ph]).catch(() => [[]]); pv.forEach((x) => { if (parsePv(x.privacy).hidePhone) hid[x.phone] = true; }); }
+        return rows.map((x) => ({ id: Number(x.id), mine: x.sender === me, from: nm[x.sender] || (hid[x.sender] ? 'Zanply user' : x.sender), body: x.body, at: x.created_at, rp: x.rp ? Number(x.rp) : 0 }));
+      };
+      if (b.action === 'disc_thread') {
+        const counts = await discCounts(lg.id, [pid]);
+        if (!member) return res.json({ linked: true, member: false, group: Object.assign(brief(lg), { joinable: !!lg.username, username: lg.username || '' }), count: counts[pid] || 0, post: chanPostBrief(pp[0].body), messages: [] });
+        const root = await discEnsureRoot(ch, lg.id, pid, null);
+        const [rows] = await db().query('SELECT id, sender, body, created_at, rp FROM group_messages WHERE group_id = ? AND tp = ? AND root_post IS NULL ORDER BY id ASC LIMIT 1000', [lg.id, pid]);
+        const rx = await discReacts(rows.map((x) => Number(x.id)).concat(root ? [root.id] : []), me);
+        return res.json({ linked: true, member: true, group: brief(lg), post: chanPostBrief(pp[0].body), root: root ? root.id : 0, count: counts[pid] || 0, canSend: await groupCanSend(lg.id, me), rx, messages: await shape(rows) });
+      }
+      /* disc_send */
+      if (!member) return res.status(403).json({ error: 'Join the discussion group to write here.', notMember: true });
+      if (!(await groupCanSend(lg.id, me))) return res.status(403).json({ error: 'Only admins can write in this discussion group.' });
+      if (await chanBanned(cid, me)) return res.status(403).json({ error: 'You cannot write here.' });
+      let body = String(b.body || '').trim();
+      if (!body) return res.status(400).json({ error: 'Write something first.' });
+      if (body.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
+      if (/^__[a-z]+__/.test(body)) {
+        if (body.indexOf('__media__') !== 0) return res.status(400).json({ error: 'Bad request.' });
+        let mj = null; try { mj = JSON.parse(body.slice(9)); } catch (e) {}
+        const mid = Number(mj && mj.id);
+        if (!mj || !Number.isInteger(mid) || mid < 1) return res.status(400).json({ error: 'Bad request.' });
+        const [own] = await db().query('SELECT id FROM cloud_media WHERE id = ? AND owner = ? AND peer = ?', [mid, me, 'g:' + lg.id]);
+        if (!own[0]) return res.status(400).json({ error: 'That file could not be checked. Upload it again.' });
+        const clean = { id: mid, c: 1, k: ['image', 'video', 'audio', 'file'].indexOf(mj.k) > -1 ? mj.k : 'file', e: 0 };
+        ['m', 'n'].forEach((k) => { if (typeof mj[k] === 'string') clean[k] = mj[k].slice(0, 200); });
+        ['w', 'h', 's', 'd'].forEach((k) => { const n = Number(mj[k]); if (Number.isFinite(n) && n >= 0) clean[k] = Math.round(n); });
+        if (typeof mj.t === 'string' && mj.t.trim()) clean.t = mj.t.trim().slice(0, 600);
+        body = '__media__' + JSON.stringify(clean);
+      }
+      const root = await discEnsureRoot(ch, lg.id, pid, null);
+      if (!root) return res.status(404).json({ error: 'That post is gone.' });
+      let parent = root.id, parentSender = '';
+      const want = Number(b.reply_to) || 0;
+      if (want) {
+        const [pm] = await db().query('SELECT id, sender FROM group_messages WHERE id = ? AND group_id = ? AND tp = ?', [want, lg.id, pid]);
+        if (!pm[0]) return res.status(400).json({ error: 'The comment you are answering is gone.' });
+        parent = Number(pm[0].id); parentSender = pm[0].sender;
+      }
+      const [ins] = await db().query('INSERT INTO group_messages (group_id, sender, body, tp, rp) VALUES (?, ?, ?, ?, ?)', [lg.id, me, body, pid, parent]);
+      await discSignalGroup(lg.id, me);
+      await discNotify(lg.id, lg.name, me, pid, parentSender, body, pp[0].author || ch.owner);
+      const counts = await discCounts(lg.id, [pid]);
+      return res.json({ message: { id: Number(ins.insertId), mine: true, from: '', body, at: new Date().toISOString(), rp: parent }, count: counts[pid] || 0 });
     }
     if (b.action === 'channel_list') {
       const [r] = await db().query('SELECT c.id, c.name, c.description, c.photo_url, c.subscribers, c.owner, (SELECT 1 FROM channel_admins a WHERE a.channel_id = c.id AND a.phone = ?) AS adm FROM channels c JOIN channel_subs s ON s.channel_id = c.id WHERE s.phone = ? ORDER BY c.id DESC LIMIT 200', [me, me]);
@@ -2683,7 +2918,9 @@ module.exports = async (req, res) => {
       await db().query('DELETE FROM group_members WHERE group_id = ? AND phone = ?', [gid(b.group), me]);
       const [left] = await db().query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?', [gid(b.group)]);
       if (!left[0].n) {
+        await db().query('DELETE FROM group_msg_reacts WHERE msg_id IN (SELECT id FROM group_messages WHERE group_id = ?)', [gid(b.group)]).catch(() => {});
         await db().query('DELETE FROM group_messages WHERE group_id = ?', [gid(b.group)]);
+        await db().query('UPDATE channels SET linked_group = NULL WHERE linked_group = ?', [gid(b.group)]).catch(() => {});
         await db().query('DELETE FROM chat_groups WHERE id = ?', [gid(b.group)]);
         await db().query('DELETE FROM group_requests WHERE group_id = ?', [gid(b.group)]).catch(() => {});
       }
