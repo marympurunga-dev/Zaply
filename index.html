@@ -6243,6 +6243,7 @@ ZW|Zimbabwe|263`;
       if (isCallMsg(m.body)) { if (!m.mine) ringFor(m.body, m.at, openUser); m = Object.assign({}, m, { body: '\ud83d\udcde Call' }); }
       var b, bd = typeof m.body === 'string' ? m.body : '';
       if (bd.indexOf('__game__') === 0) { b = renderGame(m); if (!b) return true; }
+      else if (bd.indexOf('__chpost__') === 0 && window.chRefCard) b = window.chRefCard(m);
       else if (bd.indexOf('__media__') === 0) b = renderMedia(m);
       else if (bd.indexOf('__album__') === 0) b = renderAlbum(m);
       else if (bd.indexOf('__loc__') === 0) b = renderLoc(m);
@@ -6252,7 +6253,9 @@ ZW|Zimbabwe|263`;
       if (m.id) b.setAttribute('data-id', String(m.id)); if (m.views != null) b.setAttribute('data-views', String(m.views)); if (m.edited) b.setAttribute('data-ed', '1');
       if (m.id && openWith && keptMap(openWith)[m.id]) b.classList.add('kept');
       if (openUser && openUser.group && !m.mine && m.from) b.insertBefore(mk('span', 'gfrom', m.from), b.firstChild);
+      if (m.tp && !m.root && window.chRefReply) { try { window.chRefReply(b, m); } catch (e) {} }
       if (m.id && openWith && /^c:/.test(openWith) && window.chanRxRow) b.appendChild(window.chanRxRow(m.id));
+      if (m.id && openWith && /^c:/.test(openWith) && window.chDiscBtn) { try { b.appendChild(window.chDiscBtn(m.id)); } catch (e) {} }
       b.setAttribute('data-at', String(new Date(m.at).getTime())); if (Date.now() - new Date(m.at).getTime() < 15000) b.classList.add('fresh');
       $('msgs').appendChild(b);
       return true;
@@ -6290,6 +6293,7 @@ ZW|Zimbabwe|263`;
         if (res.rx) { try { window.chanRxMerge(res.rx); } catch (e) {} }
         if (res.vw) { try { window.chanViewsMerge(res.vw); } catch (e) {} }
         if (res.pv) { try { window.chanPollMerge(res.pv); } catch (e) {} }
+        if (res.dl !== undefined) { try { window.chanDiscMerge(who, res); } catch (e) {} }
         if (res.upd || res.gone || res.pin !== undefined) { try { window.chanSync(res); } catch (e) {} }
         return Promise.all(res.messages.map(function (m) {
           if (isGroupId(who) || isCallMsg(m.body)) return m;
@@ -7173,6 +7177,7 @@ ZW|Zimbabwe|263`;
       if (b.indexOf('__call__') === 0) return '\ud83d\udcde Call';
       if (b.indexOf('__loc__') === 0) return '\ud83d\udccd Location';
       if (b.indexOf('__fwd__') === 0) { var fw0 = parseTail(b, 7) || {}; return '\u21AA ' + String(fw0.t || 'Forwarded post').replace(/\s+/g, ' ').slice(0, 60); }
+      if (b.indexOf('__chpost__') === 0) { var cp0 = parseTail(b, 10) || {}; return '\ud83d\udce2 ' + String(cp0.t || 'Channel post').replace(/\s+/g, ' ').slice(0, 60); }
       if (b.indexOf('__game__') === 0) return '\ud83c\udfae Tic-Tac-Toe';
       if (b.indexOf('__album__') === 0) { var al0 = parseTail(b, 9) || {}; return '\ud83d\udcf7 ' + ((al0.i || []).length || 2) + ' photos'; }
       if (b.indexOf('__media__') === 0) {
@@ -10702,7 +10707,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       chatCall('channel_stats', { channel: ph }).then(function (r) {
         var x = r.stats || {}; b.textContent = '';
         var g = mk('div'); g.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 16px';
-        [['Subscribers', x.subs], ['New this week', '+' + x.new7], ['New this month', '+' + x.new30], ['Posts', x.posts + ' (' + x.posts7 + ' this week)'], ['Post views', x.views], ['People who viewed', x.viewers], ['Avg views per post', x.avgViews], ['Reach per post', x.reach + '%'], ['Reactions', x.reactions]].forEach(function (k) {
+        [['Subscribers', x.subs], ['New this week', '+' + x.new7], ['New this month', '+' + x.new30], ['Posts', x.posts + ' (' + x.posts7 + ' this week)'], ['Post views', x.views], ['People who viewed', x.viewers], ['Avg views per post', x.avgViews], ['Reach per post', x.reach + '%'], ['Reactions', x.reactions]].concat((CHI[ph] && CHI[ph].linked && x.comments !== undefined) ? [['Comments', x.comments]] : []).forEach(function (k) {
           var c = mk('div'); c.style.cssText = 'background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px';
           var v = mk('div', '', String(k[1])); v.style.cssText = 'font-size:20px;font-weight:700'; var l = mk('div', '', k[0]); l.style.cssText = 'font-size:12.5px;color:var(--muted);margin-top:2px'; c.appendChild(v); c.appendChild(l); g.appendChild(c);
           if (k[0] === 'Subscribers' && can8(CHI[ph] || {}, 'subs')) { l.textContent = 'Subscribers \u203A  see all'; c.style.cursor = 'pointer'; c.addEventListener('click', function () { chMembersPage(ph, CHI[ph] || {}); }); }
@@ -11050,7 +11055,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   }
   window.zDrop = zDrop;
   window.__chiSaveCur = function (ph) { try { chiSave(ph, CHI[ph]); } catch (e) {} };
-  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; if (c.key) CHK[ph] = c.key; chiSave(ph, c); chPerm8(ph, c); return c; }); }
+  function chanFetch(ph, k) { return chatCall('channel_info', { channel: ph, k: k || '' }).then(function (r) { var c = r.channel; CHI[ph] = c; try { window.chDiscInfo && window.chDiscInfo(ph, c); } catch (e) {} if (c.key) CHK[ph] = c.key; chiSave(ph, c); chPerm8(ph, c); return c; }); }
   /* the first request after the app wakes up can fail or be slow: try again by itself while the channel is still open */
   function chanFetchRetry(ph, k, tries) {
     tries = tries || 0;
@@ -11344,6 +11349,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         if (!c.isOwner) {
           var r3 = mk('div', 'zir'), t3 = mk('div', 'zt'); t3.appendChild(mk('div', '', c.is_private ? 'Private channel' : 'Public channel')); t3.appendChild(mk('div', 'zl', c.is_private ? 'Only people with the invite link can subscribe' : 'Anyone with the link can subscribe')); r3.appendChild(t3); sec.appendChild(r3);
         }
+        try { window.chDiscRows(sec, c, ph, function () { paint(CHI[ph] || c); }); } catch (e) {}
         /* one Shared media option: media, files and links inside it */
         var sm = mk('button', 'zrow'); sm.type = 'button'; sm.innerHTML = svg(ICO.img) + '<span>Shared media</span>'; sec.appendChild(sm);
         sm.addEventListener('click', function () { chWithThread(c, ph, openChanShared); });
@@ -11719,6 +11725,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         if (res.rx) { try { window.chanRxMerge(res.rx); } catch (e) {} }
         if (res.vw) { try { window.chanViewsMerge(res.vw); } catch (e) {} }
         if (res.pv) { try { window.chanPollMerge(res.pv); } catch (e) {} }
+        if (res.dl !== undefined) { try { window.chanDiscMerge(s.ph, res); } catch (e) {} }
         var msgs = res.messages || [];
         s.hasMore = !!res.hasMore; s.errAt = 0;
         s.cursor = msgs.length ? Math.min.apply(null, msgs.map(function (x) { return Number(x.id) || before; })) : 0;
@@ -12556,6 +12563,271 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   window.zNativeBioAuth = function (t) { return nbOn() ? nbAuth(t) : Promise.reject(new Error('unsupported')); };
 
   try { renderChats(); } catch (e) {}
+
+  /* ---------- Patch 3: linked discussion groups ----------
+     Channel posts get a Discuss button; comments live in the channel's linked group (group members only). Everything is checked again on the server. */
+  (function () {
+    var DCN = {}, DRX = {};
+    function dst(ph) { return DCN[ph] || (DCN[ph] = { linked: false, n: {} }); }
+    var sty = document.createElement('style');
+    sty.textContent = [
+      '.cdisc{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 2px 2px;border:0;border-top:1px solid rgba(127,127,127,.28);background:transparent;color:var(--acc,#21c063);font-size:14px;font-weight:700;text-align:left;cursor:pointer}',
+      '.cdisc[hidden]{display:none!important}.cdisc span{flex:1}.cdisc i{font-style:normal;opacity:.7;font-size:18px}',
+      '.chref{min-width:230px;max-width:100%;border-left:3px solid var(--acc,#21c063)!important}.chref .rh{font-weight:700;font-size:13px;color:var(--acc,#21c063);margin-bottom:3px}',
+      '.chref .rt{font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
+      '.chref .rr{display:flex;gap:8px;margin-top:8px}.chref .rr button,.dgo{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}',
+      '.crep{font-size:12.5px;opacity:.8;border-left:2px solid var(--acc,#21c063);padding:1px 0 1px 7px;margin-bottom:4px;cursor:pointer;word-break:break-word}',
+      '.dpg{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important}.dlist{flex:1;overflow-y:auto;padding-bottom:10px}',
+      '.dhead{margin:12px;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.14)}.dhead .rh{font-size:13px;font-weight:700;color:var(--acc,#21c063)}',
+      '.dhead .rt{margin-top:4px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-height:7.5em;overflow:hidden}.dhead .dgo{margin-top:10px}',
+      '.dcount{margin:6px 16px;font-size:13px;color:var(--muted,#8a94a0);font-weight:700}',
+      '.dc{margin:8px 12px;padding:2px 0 2px 10px;border-left:2px solid rgba(127,127,127,.3)}.dc.top{border-left-color:transparent;padding-left:0}',
+      '.dc .who{font-size:13.5px;font-weight:700;color:var(--acc,#21c063)}.dc.mine .who{color:inherit;opacity:.85}.dc .tx{font-size:15.5px;line-height:1.38;white-space:pre-wrap;word-break:break-word}',
+      '.dc .bub{max-width:100%!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:2px 0!important;color:inherit!important}',
+      '.dc .meta{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--muted,#8a94a0);margin-top:2px}.dc .meta button{border:0;background:transparent;color:inherit;font-weight:700;font-size:12.5px;padding:2px 0}',
+      '.dc .drx{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.dc .drx button{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:2px 9px;font-size:13px}.dc .drx button.on{border-color:var(--acc,#21c063);background:rgba(33,192,99,.18)}',
+      '.dc .dpk{display:none;gap:4px;margin-top:4px;flex-wrap:wrap}.dc.pk .dpk{display:flex}.dc .dpk button{border:0;background:rgba(127,127,127,.18);border-radius:999px;padding:4px 8px;font-size:18px}',
+      '.dfoot{flex:none;border-top:1px solid var(--border,rgba(127,127,127,.3));padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}',
+      '.drep{display:flex;align-items:center;gap:8px;font-size:13px;padding:2px 4px 6px;color:var(--acc,#21c063)}.drep span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.drep button{border:0;background:transparent;color:inherit;font-size:18px}',
+      '.dbar{display:flex;align-items:flex-end;gap:8px}.dbar textarea{flex:1;resize:none;max-height:120px;min-height:40px;border-radius:20px;border:1px solid var(--border,rgba(127,127,127,.4));background:rgba(127,127,127,.12);color:inherit;padding:9px 14px;font:inherit;font-size:16px}',
+      '.dbar button{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;display:flex;align-items:center;justify-content:center}.dbar .dsend{background:var(--acc,#21c063);color:#06140c}.dbar button:disabled{opacity:.5}',
+      '.dnote{margin:26px 20px;text-align:center;line-height:1.5;color:var(--muted,#8a94a0)}.dnote button{margin-top:12px;border:0;border-radius:999px;background:var(--acc,#21c063);color:#06140c;font-weight:700;padding:10px 20px;font-size:15px}'
+    ].join('\n');
+    document.head.appendChild(sty);
+
+    function label(n) { return n > 0 ? shortNum(n) + (n === 1 ? ' comment' : ' comments') : 'Discuss'; }
+    var ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+    function paintBtn(b, ph, id) { var s = dst(ph), n = s.n[id] || 0; b.hidden = !s.linked; b.querySelector('span').textContent = label(n); }
+    function applyAll(ph) { if (openWith !== ph) return; Array.prototype.forEach.call(document.querySelectorAll('#msgs .cdisc'), function (b) { paintBtn(b, ph, Number(b.getAttribute('data-disc'))); }); }
+    /* the Discuss button under a channel post: opens that post's own discussion */
+    window.chDiscBtn = function (id) {
+      var ph = openWith, b = mk('button', 'cdisc'); b.type = 'button'; b.setAttribute('data-disc', String(id)); b.innerHTML = ICON + '<span></span><i>\u203A</i>';
+      paintBtn(b, ph, id); b.addEventListener('click', function (ev) { ev.stopPropagation(); openDisc(ph, id); }); return b;
+    };
+    window.chanDiscMerge = function (ph, res) {
+      var s = dst(ph); if (res.dl !== undefined) s.linked = !!res.dl;
+      Object.keys(res.dc || {}).forEach(function (k) { s.n[k] = Number(res.dc[k]) || 0; });
+      applyAll(ph);
+    };
+    window.chDiscInfo = function (ph, c) { dst(ph).linked = !!(c && c.linked); applyAll(ph); };
+
+    /* ---- navigation: post -> discussion (button), discussion / group card -> post ---- */
+    function goPost(ph, pid) {
+      if (openWith === ph && window.chFeed) { closeOv(); setTimeout(function () { window.chFeed.jump(pid); }, 150); return; }
+      var ci = CHI[ph] || {}, c = chatOf(ph) || { phone: ph, name: ci.name || 'Channel', group: true, channel: true, owner: ci.owner, photo_url: ci.photo_url || '' };
+      while (overlays && overlays.length) closeOv();
+      setTimeout(function () { openThread(c); setTimeout(function () { if (window.chFeed) window.chFeed.jump(pid); }, 500); }, 250);
+    }
+    var KIND = { image: '\uD83D\uDCF7 Photo', video: '\uD83C\uDFA5 Video', file: '\uD83D\uDCCE File', poll: '\uD83D\uDCCA Poll', fwd: '\u21AA Forwarded post' };
+    /* the reference card the server writes into the group for every channel post */
+    window.chRefCard = function (m) {
+      var j = parseTail(m.body, 10) || {}, b = mk('div', 'bub chref');
+      b.appendChild(mk('div', 'rh', '\uD83D\uDCE2 ' + (j.n || 'Channel')));
+      b.appendChild(mk('div', 'rt', j.t || KIND[j.k] || 'Channel post'));
+      var r = mk('div', 'rr'), v = mk('button', '', 'View post'), c = mk('button', '', '\uD83D\uDCAC Comments'); v.type = c.type = 'button';
+      v.addEventListener('click', function (e) { e.stopPropagation(); goPost(j.c, j.p); }); c.addEventListener('click', function (e) { e.stopPropagation(); openDisc(j.c, j.p); });
+      r.appendChild(v); r.appendChild(c); b.appendChild(r); return b;
+    };
+    /* a comment shown in the group: what it answers, tap to open the discussion */
+    window.chRefReply = function (b, m) {
+      if (!m.tp || m.root) return;
+      var who = m.rpi && m.rpi.from ? m.rpi.from + ': ' : '', t = m.rpi && m.rpi.t ? previewOf(m.rpi.t) : 'channel post';
+      var q = mk('div', 'crep', '\u21A9 ' + who + String(t).replace(/\s+/g, ' ').slice(0, 70));
+      if (m.ch) q.addEventListener('click', function (e) { e.stopPropagation(); openDisc(m.ch, m.tp); });
+      var first = b.firstChild; if (first && first.className === 'gfrom') first = first.nextSibling; b.insertBefore(q, first);
+    };
+
+    /* ---- the discussion page ---- */
+    function order(msgs) {
+      var by = {}, kids = {}, out = [];
+      msgs.forEach(function (m) { by[m.id] = m; });
+      msgs.forEach(function (m) { var p = m.rp && by[m.rp] ? m.rp : 0; (kids[p] = kids[p] || []).push(m); });
+      (function walk(p, d) { (kids[p] || []).forEach(function (m) { out.push({ m: m, d: d }); walk(m.id, d + 1); }); })(0, 0);
+      return out;
+    }
+    window.chDiscOrder = order;
+    function openDisc(ph, pid) {
+      if (!ph || !pid) return;
+      var S = { d: null, reply: null, busy: false, sig: '', timer: 0, err: '' }, page, list, foot, ta;
+      function setCount(n) { dst(ph).n[pid] = n; applyAll(ph); }
+      function react(mid, emoji) {
+        var d = S.d.rx[mid] || (S.d.rx[mid] = { c: {}, m: '' }), old = d.m; if (old === emoji) return;
+        if (old) d.c[old] = Math.max(0, (d.c[old] || 1) - 1); if (emoji) d.c[emoji] = (d.c[emoji] || 0) + 1; d.m = emoji; S.sig = ''; draw();
+        chatCall('disc_react', { msg: mid, emoji: emoji }).then(function (r) { if (r && r.rx) { S.d.rx[mid] = r.rx; S.sig = ''; draw(); } })
+          .catch(function (e) { toast((e && e.message) || 'Could not react.'); load(true); });
+      }
+      function rxRow(m) {
+        var d = S.d.rx[m.id] || { c: {}, m: '' }, row = mk('div', 'drx');
+        Object.keys(d.c).forEach(function (e) { if (!d.c[e]) return; var b = mk('button', d.m === e ? 'on' : '', e + ' ' + shortNum(d.c[e])); b.type = 'button'; b.addEventListener('click', function () { react(m.id, d.m === e ? '' : e); }); row.appendChild(b); });
+        return row;
+      }
+      function commentEl(m, d, byId) {
+        var w = mk('div', 'dc' + (m.mine ? ' mine' : '') + (d ? '' : ' top')); w.style.marginLeft = (12 + Math.min(d, 5) * 14) + 'px';
+        w.appendChild(mk('div', 'who', m.mine ? 'You' : (m.from || 'Member') + (d >= 5 && byId[m.rp] ? ' \u21A9 ' + (byId[m.rp].mine ? 'You' : byId[m.rp].from) : '')));
+        if (String(m.body).indexOf('__media__') === 0) { try { w.appendChild(renderMedia({ body: m.body, mine: false, at: m.at })); } catch (e) { w.appendChild(mk('div', 'tx', '\uD83D\uDCCE Attachment')); } }
+        else w.appendChild(mk('div', 'tx', m.body));
+        var meta = mk('div', 'meta'); meta.appendChild(mk('span', '', hhmm(m.at)));
+        if (S.d.canSend) { var rb = mk('button', '', 'Reply'); rb.type = 'button'; rb.addEventListener('click', function () { S.reply = m; drawFoot(); ta && ta.focus(); }); meta.appendChild(rb); }
+        var pk = mk('div', 'dpk');
+        CH_EMO.forEach(function (e) { var b = mk('button', '', e); b.type = 'button'; b.addEventListener('click', function () { w.classList.remove('pk'); var cur = (S.d.rx[m.id] || {}).m; react(m.id, cur === e ? '' : e); }); pk.appendChild(b); });
+        var more = mk('button', '', '\uFF0B'); more.type = 'button'; more.addEventListener('click', function () { w.classList.remove('pk'); if (window.chReact && window.chReact.pick) window.chReact.pick(function (e) { react(m.id, e); }); }); pk.appendChild(more);
+        if (S.d.member) { var rx = mk('button', '', 'React'); rx.type = 'button'; rx.addEventListener('click', function () { w.classList.toggle('pk'); }); meta.appendChild(rx); }
+        w.appendChild(meta); w.appendChild(rxRow(m)); w.appendChild(pk); return w;
+      }
+      function draw() {
+        var d = S.d; if (!d || !list) return;
+        var sig = JSON.stringify([d.member, d.canSend, d.messages.map(function (m) { return m.id; }), d.rx, S.err]);
+        if (sig === S.sig) return; S.sig = sig;
+        var near = list.scrollHeight - list.scrollTop - list.clientHeight < 140, top0 = list.scrollTop, first = !list.firstChild;
+        list.innerHTML = '';
+        var hd = mk('div', 'dhead'); hd.appendChild(mk('div', 'rh', '\uD83D\uDCE2 ' + ((CHI[ph] && CHI[ph].name) || 'Channel post')));
+        hd.appendChild(mk('div', 'rt', (d.post && (d.post.t || KIND[d.post.k])) || 'Channel post'));
+        var go = mk('button', 'dgo', 'Go to post'); go.type = 'button'; go.addEventListener('click', function () { goPost(ph, pid); }); hd.appendChild(go); list.appendChild(hd);
+        if (!d.member) {
+          var nt = mk('div', 'dnote'); nt.appendChild(mk('div', '', 'Only members of \u201C' + ((d.group && d.group.name) || 'the discussion group') + '\u201D can read and write comments. Being subscribed to the channel does not add you to the group.' + (d.count ? ' (' + d.count + (d.count === 1 ? ' comment)' : ' comments)') : '')));
+          if (d.group && d.group.joinable) { var jb = mk('button', '', 'Join group'); jb.type = 'button'; jb.addEventListener('click', function () { jb.disabled = true; chatCall('group_join', { username: d.group.username }).then(function (r) { toast(r.pending ? 'Request sent. An admin must approve it.' : 'You joined the group', true); try { loadChats(); } catch (e) {} load(); }).catch(function (e) { jb.disabled = false; toast((e && e.message) || 'Could not join.'); }); }); nt.appendChild(jb); }
+          else nt.appendChild(mk('div', '', 'Ask an admin of the group to add you.'));
+          list.appendChild(nt); return;
+        }
+        var n = d.messages.length; list.appendChild(mk('div', 'dcount', n ? n + (n === 1 ? ' comment' : ' comments') : 'No comments yet. Start the discussion.'));
+        var byId = {}; d.messages.forEach(function (m) { byId[m.id] = m; });
+        order(d.messages).forEach(function (x) { list.appendChild(commentEl(x.m, x.d, byId)); });
+        if (S.err) list.appendChild(mk('div', 'dnote', S.err));
+        if (first || near) list.scrollTop = list.scrollHeight; else list.scrollTop = top0;
+      }
+      function drawFoot() {
+        if (!foot) return; foot.innerHTML = '';
+        var d = S.d; if (!d || !d.member) return;
+        if (!d.canSend) { foot.appendChild(mk('div', 'dnote', 'Only admins can write in this group.')); foot.firstChild.style.margin = '6px'; return; }
+        if (S.reply) {
+          var rp = mk('div', 'drep'), t = String(S.reply.body).indexOf('__media__') === 0 ? previewOf(S.reply.body) : S.reply.body;
+          rp.appendChild(mk('span', '', 'Replying to ' + (S.reply.mine ? 'yourself' : S.reply.from) + ': ' + String(t).replace(/\s+/g, ' ').slice(0, 60)));
+          var x = mk('button', '', '\u2715'); x.type = 'button'; x.addEventListener('click', function () { S.reply = null; drawFoot(); }); rp.appendChild(x); foot.appendChild(rp);
+        }
+        var bar = mk('div', 'dbar'), at = mk('button'), snd = mk('button', 'dsend'), fi = document.createElement('input'); fi.type = 'file'; fi.style.display = 'none';
+        at.type = snd.type = 'button'; at.setAttribute('aria-label', 'Attach'); snd.setAttribute('aria-label', 'Send');
+        at.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg>';
+        snd.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
+        var keep = ta ? ta.value : ''; ta = document.createElement('textarea'); ta.rows = 1; ta.placeholder = 'Write a comment\u2026'; ta.value = keep;
+        ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight) + 'px'; });
+        bar.appendChild(at); bar.appendChild(ta); bar.appendChild(snd); bar.appendChild(fi); foot.appendChild(bar);
+        at.addEventListener('click', function () { fi.click(); });
+        fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) sendFile(f); });
+        snd.addEventListener('click', function () { var t = ta.value.trim(); if (t) post(t, snd); });
+      }
+      function post(body, btn) {
+        if (S.busy) return; S.busy = true; if (btn) btn.disabled = true;
+        return chatCall('disc_send', { channel: ph, post: pid, body: body, reply_to: S.reply ? S.reply.id : 0 }).then(function (r) {
+          S.d.messages.push(r.message); S.d.count = r.count; setCount(r.count); S.reply = null; if (ta && body.indexOf('__media__') !== 0) ta.value = ''; if (ta) ta.style.height = 'auto';
+          S.sig = ''; draw(); drawFoot(); list.scrollTop = list.scrollHeight; return true;
+        }).catch(function (e) { toast((e && e.message) || 'Could not send.'); if (e && e.status === 403) load(true); return false; })
+          .then(function (ok) { S.busy = false; if (btn) btn.disabled = false; return ok; });
+      }
+      /* photo, video or any file: uploaded to the group's own storage, then posted as a comment */
+      function sendFile(f) {
+        var gid = 'g:' + S.d.group.id, isImg = /^image\//.test(f.type || ''), vid = isVidF(f), kind = isImg ? 'image' : vid ? 'video' : 'file';
+        var cap = ((window.zIsPremium && window.zIsPremium()) ? 150 : 30) * 1048576; if (f.size > cap) return toast(cap > 31e6 ? 'That file is too big. The limit is 150 MB.' : 'To send a file above 30 MB you have to subscribe to Zanply Premium');
+        var cp = ta ? ta.value.trim() : '';
+        var prep = isImg ? prepImage(f, upQ().side, upQ().q).then(function (r) { return { blob: r.blob, meta: { m: 'image/jpeg', w: r.w, h: r.h, n: 'photo.jpg' } }; }, function () { return { blob: f, meta: { m: f.type || 'image/jpeg', n: f.name || 'photo' } }; })
+          : vid ? videoInfo(f).then(function (vi) { var mt = { m: f.type || 'video/mp4', n: f.name || 'video.mp4' }; if (vi) { if (vi.d) mt.d = Math.round(vi.d); if (vi.w) { mt.w = vi.w; mt.h = vi.h; } } return { blob: f, meta: mt }; })
+            : Promise.resolve({ blob: f, meta: { m: f.type || 'application/octet-stream', n: f.name || 'file' } });
+        toast('Sending ' + (kind === 'file' ? 'file' : kind) + '\u2026', true, 1800);
+        prep.then(function (p) {
+          p.meta.s = p.blob.size;
+          return uploadMedia(gid, p.blob).then(function (up) {
+            mediaCache[up.id] = Promise.resolve(new Blob([p.blob], { type: p.meta.m }));
+            var body = '__media__' + JSON.stringify(Object.assign({ id: up.id, c: 1, k: kind }, p.meta, cp ? { t: cp } : {}));
+            return post(body).then(function (ok) { if (ok && ta) ta.value = ''; });
+          });
+        }).catch(function (e) { toast((e && e.message) || 'Could not send that file.'); });
+      }
+      function load(silent) {
+        return chatCall('disc_thread', { channel: ph, post: pid }).then(function (r) {
+          S.err = ''; r.rx = r.rx || {}; var hadFoot = !!(S.d && S.d.member && S.d.canSend);
+          S.d = r; setCount(r.count || 0); draw(); if (hadFoot !== !!(r.member && r.canSend) || !foot.firstChild && r.member) drawFoot();
+        }).catch(function (e) {
+          if (silent && S.d) return;
+          S.d = { member: false, canSend: false, messages: [], rx: {}, count: 0, group: {} }; S.sig = ''; list.innerHTML = '';
+          list.appendChild(mk('div', 'dnote', (e && e.status === 404) ? 'This post or its discussion is no longer available.' : ((e && e.message) || 'Could not load the discussion.')));
+        });
+      }
+      zOpenPage('Discussion', function (b) {
+        page = b; b.classList.add('dpg'); list = mk('div', 'dlist'); foot = mk('div', 'dfoot'); b.appendChild(list); b.appendChild(foot);
+        list.appendChild(mk('div', 'dnote', 'Loading\u2026'));
+        load().then(function () { drawFoot(); });
+        S.timer = setInterval(function () { if (!b.isConnected) return clearInterval(S.timer); if (document.visibilityState === 'visible' && !S.busy) load(true); }, 3500);
+      }, function () { clearInterval(S.timer); });
+    }
+    window.chDiscOpen = openDisc;
+
+    /* ---- channel info: Link group (admins only) and Linked group (everyone) ---- */
+    function pickGroup(c, ph, done) {
+      zOpenPage('Link a group', function (b) {
+        var box = mk('div', 'dnote', 'Loading\u2026'); b.appendChild(box);
+        chatCall('channel_link_groups', { channel: ph }).then(function (r) {
+          b.textContent = '';
+          b.appendChild(Object.assign(mk('div', 'dcount', 'Groups you own or manage as an admin'), { style: 'margin:14px 16px 6px' }));
+          if (!r.groups.length) { var n = mk('div', 'dnote', 'You do not own or manage any group that can be linked.'); var nb = mk('button', '', 'Create new group'); nb.type = 'button'; nb.addEventListener('click', function () { createGroup(c, ph); }); n.appendChild(nb); b.appendChild(n); return; }
+          r.groups.forEach(function (g) {
+            var row = mk('button', 'zrow'); row.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:42px;height:42px;font-size:18px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
+            var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var t1 = mk('div', '', g.name); t1.style.cssText = 'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; var t2 = mk('div', '', fullNum(g.members) + (g.members === 1 ? ' member' : ' members') + (g.owner ? ' \u00B7 You own it' : ' \u00B7 You are an admin') + (('g:' + r.current) === g.id ? ' \u00B7 Linked now' : '')); t2.style.cssText = 'font-size:13px;color:var(--muted)'; tx.appendChild(t1); tx.appendChild(t2);
+            row.appendChild(av); row.appendChild(tx);
+            row.addEventListener('click', function () {
+              zsheet('Link \u201C' + g.name + '\u201D to ' + (c.name || 'this channel') + '?', [['Link group', function () {
+                chatCall('channel_link_set', { channel: ph, group: g.id }).then(function (x) {
+                  c.linked = x.linked; CHI[ph] = c; dst(ph).linked = true; applyAll(ph); closeOv(); toast('Group linked. New posts appear in the group.', true); done();
+                }).catch(function (e) { toast((e && e.message) || 'Could not link the group.'); });
+              }]]);
+            });
+            b.appendChild(row);
+          });
+        }).catch(function (e) { box.textContent = (e && e.message) || 'Could not load your groups.'; });
+      });
+    }
+    function createGroup(c, ph) {
+      window.__linkAfterCreate = { ph: ph, at: Date.now() }; window.__linkFromBtn = true;
+      try { openNewGroup(); } finally { window.__linkFromBtn = false; }
+    }
+    var _ong = window.openNewGroup;
+    if (typeof _ong === 'function') { try { openNewGroup = function () { if (!window.__linkFromBtn) window.__linkAfterCreate = null; return _ong.apply(this, arguments); }; } catch (e) {} }
+    var _ccL = chatCall;
+    chatCall = function (a) {
+      var q = _ccL.apply(this, arguments); if (a !== 'group_create') return q;
+      return q.then(function (r) {
+        var L = window.__linkAfterCreate;
+        if (L && r && r.group && r.group.phone && Date.now() - L.at < 900000) {
+          window.__linkAfterCreate = null;
+          chatCall('channel_link_set', { channel: L.ph, group: r.group.phone }).then(function (x) { var c = CHI[L.ph]; if (c) { c.linked = x.linked; } dst(L.ph).linked = true; applyAll(L.ph); toast('Group created and linked to the channel', true); })
+            .catch(function (e) { toast((e && e.message) || 'The group was created but could not be linked. Open the channel info to link it.'); });
+        }
+        return r;
+      });
+    };
+    window.chDiscRows = function (sec, c, ph, done) {
+      function row(icon, text, fn, red) { var r = mk('button', 'zrow' + (red ? ' red' : '')); r.type = 'button'; r.innerHTML = icon + '<span></span>'; r.lastChild.textContent = text; if (red) r.style.color = '#ff5a5f'; r.addEventListener('click', fn); sec.appendChild(r); return r; }
+      var IL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+      var g = c.linked, canLink = !!(c.mine && c.can && c.can.settings);
+      if (g) {
+        var r = mk('button', 'zrow'); r.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:32px;height:32px;font-size:15px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
+        var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var a1 = mk('div', '', 'Linked group'); a1.style.cssText = 'font-size:12.5px;color:var(--muted)'; var a2 = mk('div', '', g.name + ' \u00B7 ' + fullNum(g.members) + (g.members === 1 ? ' member' : ' members')); a2.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; tx.appendChild(a1); tx.appendChild(a2); r.appendChild(av); r.appendChild(tx);
+        r.addEventListener('click', function () {
+          if (!g.member) return toast('You are not a member of this group. Ask an admin to add you.');
+          var gc = chatOf(g.id) || { phone: g.id, name: g.name, group: true, photo_url: g.photo_url || '' };
+          while (overlays && overlays.length) closeOv(); setTimeout(function () { openThread(gc); }, 250);
+        });
+        sec.appendChild(r);
+      }
+      if (canLink) {
+        row(IL, g ? 'Change linked group' : 'Link group', function () { zsheet('Discussion group', [['Link existing group', function () { pickGroup(c, ph, done); }], ['Create new group', function () { createGroup(c, ph); }]]); });
+        if (g && g.canUnlink) row(IL, 'Unlink group', function () {
+          zsheet('Unlink \u201C' + g.name + '\u201D? Comments stay in the group, but the Discuss buttons go away.', [['Unlink group', function () {
+            chatCall('channel_link_remove', { channel: ph }).then(function () { c.linked = null; CHI[ph] = c; dst(ph).linked = false; applyAll(ph); toast('Group unlinked', true); done(); }).catch(function (e) { toast((e && e.message) || 'Could not unlink.'); });
+          }]]);
+        }, true);
+      }
+    };
+  })();
+
 })();
 
   </script>
