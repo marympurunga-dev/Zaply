@@ -6569,6 +6569,7 @@ ZW|Zimbabwe|263`;
     function queueMsg(to, body) {
       try { if (localStorage.getItem('zaply_linked_dev') && localStorage.getItem('zaply_linked_dev') === getToken()) return toast('Sending from a linked browser is not available yet. Use your phone.'); } catch (e) {}
       var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: to, body: body };
+      try { var dx = window.__discCtx; if (dx && dx.g === to && isGroupId(to) && (body.indexOf('__') !== 0 || body.indexOf('__media__') === 0 || body.indexOf('__loc__') === 0)) { it.disc = { ch: dx.ch, post: dx.post, rp: dx.rp || 0 }; window.__discAfterQueue(); } } catch (e) {}
       if (window.__chSilentNext && /^c:\d+$/.test(to)) { it.silent = 1; window.__chSilentNext = false; try { document.dispatchEvent(new Event('chsilent')); } catch (e) {} }
       var a = outbox(); a.push(it); setOutbox(a); pendBubble(it); try { renderChats(); } catch (e) {} flushOutbox();
     }
@@ -6576,7 +6577,7 @@ ZW|Zimbabwe|263`;
       if (flushing) return; var a = outbox(); if (!a.length) return;
       flushing = true; var it = a[0], plainBody = it.body;
       var prep = (isGroupId(it.to) || isCallMsg(plainBody)) ? Promise.resolve(plainBody) : E2E.encrypt(it.to, plainBody);
-      prep.then(function (wire) { return chatCall('send', it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }); }).then(function (res) {
+      prep.then(function (wire) { return chatCall('send', Object.assign(it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }, it.disc ? { disc: it.disc } : {})); }).then(function (res) {
         dropPending(it); try { outgoingFx(); } catch (e) {}
         try { loadChats(); } catch (e) {}
         if (it.to === openWith) { addMsg(Object.assign({}, res.message, { body: plainBody })); saveThread(openWith); $('msgs').scrollTop = $('msgs').scrollHeight; }
@@ -10880,7 +10881,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     zOpenPage('Invitation links', function (b) {
       var w = pad8(b), box = mk('div'); w.appendChild(box);
       var cid = Number(String(ph).slice(2));
-      function link(tok) { return location.origin + '/?channel=' + cid + (tok ? '&k=' + tok : ''); }
+      function link(tok) { return c.slug ? location.origin + '/channel/' + c.slug + (tok ? '?k=' + tok : '') : location.origin + '/?channel=' + cid + (tok ? '&k=' + tok : ''); }
       function share(u) { var t = (c.name || 'Channel') + ' on Zanply'; if (navigator.share) navigator.share({ title: t, text: t, url: u }).catch(function () {}); else copyText(u, 'Invitation link copied'); }
       function ago(ms) { var d = ms - Date.now(); if (d <= 0) return 'expired'; var h = Math.round(d / 3600000); return h < 48 ? 'ends in ' + Math.max(1, h) + ' h' : 'ends in ' + Math.round(h / 24) + ' days'; }
       function paint(r) {
@@ -11067,7 +11068,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   }
   /* a private channel's link only works for people who may hand it out; everyone else cannot copy or share it */
   function linkOk8(c, ph) { return !c.is_private || !!c.key || (!c.subscribed && !c.mine && !!CHK[ph]); }
-  function chanLink(c) { return location.origin + '/?channel=' + c.id + (c.is_private && (c.key || CHK['c:' + c.id]) ? '&k=' + (c.key || CHK['c:' + c.id]) : ''); }
+  function chanLink(c) { var kk = c.is_private && (c.key || CHK['c:' + c.id]) ? (c.key || CHK['c:' + c.id]) : ''; return c.slug ? location.origin + '/channel/' + c.slug + (kk ? '?k=' + kk : '') : location.origin + '/?channel=' + c.id + (kk ? '&k=' + kk : ''); }
   /* header of a channel chat: "Public channel" / "Private channel" for 2 seconds, then the number of subscribers (short: 1k, 1M, 1B, 1T) */
   function chanHeadStart(ph, refresh) {
     var el = $('thPhone'); if (!el || openWith !== ph) return; el.classList.remove('pon');
@@ -11289,6 +11290,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         var av = mk('div', 'zav'); av.style.cssText = 'width:120px;height:120px;font-size:48px'; try { setAv(av, { phone: ph, name: c.name || '', group: true, channel: true, photo_url: c.photo_url || '' }); } catch (e) { av.textContent = Array.from(c.name || '#')[0]; } ap.appendChild(av);
         if (canSet) { var cam = mk('button', 'chcam'); cam.type = 'button'; cam.setAttribute('aria-label', 'Change channel picture'); cam.innerHTML = SI(IC.cam); cam.addEventListener('click', function () { changePhoto(c, cam); }); ap.appendChild(cam); }
         w.appendChild(ap);
+        try { window.chEditBtn(w, c, ph, function () { paint(CHI[ph] || c); }, canSet); } catch (e) {}
         var nm = mk('h2', '', c.name || ''); nm.style.cssText = 'text-align:center;margin:6px 0 4px;font-size:22px;word-break:break-word'; w.appendChild(nm);
         if (c.verified) { var vb = mk('span', 'chvf'); vb.style.cssText = 'display:inline-block;vertical-align:middle;margin-left:6px;width:22px;height:22px'; vb.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="#1877F2"><path d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12zm-12.91 4.72l-3.8-3.81 1.48-1.48 2.32 2.33 5.85-5.87 1.48 1.48-7.33 7.35z"/></svg>'; nm.appendChild(vb); }
         var sc = mk('div', '', fullNum(c.subscribers) + (Number(c.subscribers) === 1 ? ' subscriber' : ' subscribers')); sc.style.cssText = 'text-align:center;color:#21c063;font-weight:700;font-size:16px'; w.appendChild(sc);
@@ -11325,6 +11327,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           w.appendChild(ds);
         }
         var sec = mk('div', 'chsec'); w.appendChild(sec);
+        function own8() { var x = mk('div', 'chsec'); w.appendChild(x); return x; }
         /* mute notifications: 8 hours, 1 week, 1 month or custom */
         if (c.subscribed || c.mine) {
           var mu = muteUntil(ph), on = mu > 0 || (!!c.muted && !(Number(c.muteUntil) && Number(c.muteUntil) < Date.now()));
@@ -11343,23 +11346,23 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           });
         }
         if (c.mine) {
-          var adb = mk('button', 'zrow'); adb.type = 'button'; adb.innerHTML = svg(ICO.plus) + '<span>Administration</span>'; sec.appendChild(adb);
+          var adb = mk('button', 'zrow'); adb.type = 'button'; adb.innerHTML = svg(ICO.plus) + '<span>Administration</span>'; own8().appendChild(adb);
           adb.addEventListener('click', function () { chAdminHub(ph, c); });
         }
         if (!c.isOwner) {
           var r3 = mk('div', 'zir'), t3 = mk('div', 'zt'); t3.appendChild(mk('div', '', c.is_private ? 'Private channel' : 'Public channel')); t3.appendChild(mk('div', 'zl', c.is_private ? 'Only people with the invite link can subscribe' : 'Anyone with the link can subscribe')); r3.appendChild(t3); sec.appendChild(r3);
         }
-        try { window.chDiscRows(sec, c, ph, function () { paint(CHI[ph] || c); }); } catch (e) {}
+        try { window.chDiscRows(w, c, ph, function () { paint(CHI[ph] || c); }); } catch (e) {}
         /* one Shared media option: media, files and links inside it */
-        var sm = mk('button', 'zrow'); sm.type = 'button'; sm.innerHTML = svg(ICO.img) + '<span>Shared media</span>'; sec.appendChild(sm);
+        var sm = mk('button', 'zrow'); sm.type = 'button'; sm.innerHTML = svg(ICO.img) + '<span>Shared media</span>'; own8().appendChild(sm);
         sm.addEventListener('click', function () { chWithThread(c, ph, openChanShared); });
         if (c.mine && window.chPatch2) {
           var P2 = window.chPatch2;
-          if (can8(c, 'announce')) { var an = mk('button', 'zrow'); an.type = 'button'; an.innerHTML = svg('M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z') + '<span>' + (c.ann ? 'Edit announcement' : 'Create announcement') + '</span>'; sec.appendChild(an); an.addEventListener('click', function () { P2.annEdit(ph, function () { paint(CHI[ph] || c); }); }); }
-          if (c.pinInfo && c.pinInfo.id && can8(c, 'pin')) { var pu = mk('button', 'zrow'); pu.type = 'button'; pu.innerHTML = svg('M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z') + '<span>Unpin post</span>'; sec.appendChild(pu); pu.addEventListener('click', function () { P2.pin(ph, c.pinInfo.id, false, function () { paint(CHI[ph] || c); }); }); }
+          if (can8(c, 'announce')) { var an = mk('button', 'zrow'); an.type = 'button'; an.innerHTML = svg('M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z') + '<span>' + (c.ann ? 'Edit announcement' : 'Create announcement') + '</span>'; own8().appendChild(an); an.addEventListener('click', function () { P2.annEdit(ph, function () { paint(CHI[ph] || c); }); }); }
+          if (c.pinInfo && c.pinInfo.id && can8(c, 'pin')) { var pu = mk('button', 'zrow'); pu.type = 'button'; pu.innerHTML = svg('M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z') + '<span>Unpin post</span>'; own8().appendChild(pu); pu.addEventListener('click', function () { P2.pin(ph, c.pinInfo.id, false, function () { paint(CHI[ph] || c); }); }); }
         }
         if (c.mine) {
-          var st5 = mk('button', 'zrow'); st5.type = 'button'; st5.innerHTML = svg(ICO.bars) + '<span>Analytics</span>'; sec.appendChild(st5);
+          var st5 = mk('button', 'zrow'); st5.type = 'button'; st5.innerHTML = svg(ICO.bars) + '<span>Analytics</span>'; own8().appendChild(st5);
           st5.addEventListener('click', function () { chStatsPage(ph); });
         }
         /* Unsubscribe (when subscribed) and Report channel */
@@ -12568,12 +12571,16 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
      Channel posts get a Discuss button; comments live in the channel's linked group (group members only). Everything is checked again on the server. */
   (function () {
     var DCN = {}, DRX = {};
-    function dst(ph) { return DCN[ph] || (DCN[ph] = { linked: false, n: {} }); }
+    function dst(ph) {
+      if (DCN[ph]) return DCN[ph]; var o = null; try { o = JSON.parse(localStorage.getItem('zaply_dc_' + ph) || 'null'); } catch (e) {}
+      return (DCN[ph] = { linked: !!(o && o.linked), n: (o && o.n && typeof o.n === 'object') ? o.n : {} });
+    }
+    function dsave(ph) { try { var s = dst(ph), k = Object.keys(s.n); if (k.length > 250) k.sort(function (a, c) { return a - c; }).slice(0, k.length - 250).forEach(function (x) { delete s.n[x]; }); localStorage.setItem('zaply_dc_' + ph, JSON.stringify(s)); } catch (e) {} }
     var sty = document.createElement('style');
     sty.textContent = [
       '.cdisc{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 0;padding:9px 2px 2px;border:0;border-top:1px solid rgba(127,127,127,.28);background:transparent;color:var(--acc,#21c063);font-size:14px;font-weight:700;text-align:left;cursor:pointer}',
       '.cdisc[hidden]{display:none!important}.cdisc span{flex:1}.cdisc i{font-style:normal;opacity:.7;font-size:18px}',
-      '.chref{min-width:230px;max-width:100%;border-left:3px solid var(--acc,#21c063)!important}.chref .rh{font-weight:700;font-size:13px;color:var(--acc,#21c063);margin-bottom:3px}',
+      '.chref{min-width:230px;max-width:100%;border-left:3px solid var(--acc,#21c063)!important}.rh{display:flex;align-items:center;gap:6px}.chref .rr button{display:inline-flex;align-items:center;gap:6px}.chref .rh{font-weight:700;font-size:13px;color:var(--acc,#21c063);margin-bottom:3px}',
       '.chref .rt{font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
       '.chref .rr{display:flex;gap:8px;margin-top:8px}.chref .rr button,.dgo{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}',
       '.crep{font-size:12.5px;opacity:.8;border-left:2px solid var(--acc,#21c063);padding:1px 0 1px 7px;margin-bottom:4px;cursor:pointer;word-break:break-word}',
@@ -12596,20 +12603,20 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     document.head.appendChild(sty);
 
     function label(n) { return n > 0 ? shortNum(n) + (n === 1 ? ' comment' : ' comments') : 'Discuss'; }
-    var ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
     function paintBtn(b, ph, id) { var s = dst(ph), n = s.n[id] || 0; b.hidden = !s.linked; b.querySelector('span').textContent = label(n); }
     function applyAll(ph) { if (openWith !== ph) return; Array.prototype.forEach.call(document.querySelectorAll('#msgs .cdisc'), function (b) { paintBtn(b, ph, Number(b.getAttribute('data-disc'))); }); }
     /* the Discuss button under a channel post: opens that post's own discussion */
     window.chDiscBtn = function (id) {
-      var ph = openWith, b = mk('button', 'cdisc'); b.type = 'button'; b.setAttribute('data-disc', String(id)); b.innerHTML = ICON + '<span></span><i>\u203A</i>';
-      paintBtn(b, ph, id); b.addEventListener('click', function (ev) { ev.stopPropagation(); openDisc(ph, id); }); return b;
+      var ph = openWith, b = mk('button', 'cdisc'); b.type = 'button'; b.setAttribute('data-disc', String(id)); b.innerHTML = ic(P_CHAT, 18) + '<span></span><i>\u203A</i>';
+      paintBtn(b, ph, id); b.addEventListener('click', function (ev) { ev.stopPropagation(); window.chDiscGo(ph, id); }); return b;
     };
     window.chanDiscMerge = function (ph, res) {
       var s = dst(ph); if (res.dl !== undefined) s.linked = !!res.dl;
       Object.keys(res.dc || {}).forEach(function (k) { s.n[k] = Number(res.dc[k]) || 0; });
-      applyAll(ph);
+      if (res.lk !== undefined) { var cc = CHI[ph]; if (cc) { cc.linked = res.lk ? Object.assign({}, cc.linked || {}, res.lk) : null; chiSave(ph, cc); } }
+      dsave(ph); applyAll(ph);
     };
-    window.chDiscInfo = function (ph, c) { dst(ph).linked = !!(c && c.linked); applyAll(ph); };
+    window.chDiscInfo = function (ph, c) { dst(ph).linked = !!(c && c.linked); dsave(ph); applyAll(ph); };
 
     /* ---- navigation: post -> discussion (button), discussion / group card -> post ---- */
     function goPost(ph, pid) {
@@ -12618,23 +12625,27 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       while (overlays && overlays.length) closeOv();
       setTimeout(function () { openThread(c); setTimeout(function () { if (window.chFeed) window.chFeed.jump(pid); }, 500); }, 250);
     }
-    var KIND = { image: '\uD83D\uDCF7 Photo', video: '\uD83C\uDFA5 Video', file: '\uD83D\uDCCE File', poll: '\uD83D\uDCCA Poll', fwd: '\u21AA Forwarded post' };
+    var KIND = { image: 'Photo', video: 'Video', file: 'File', poll: 'Poll', fwd: 'Forwarded post' };
+    var P_MEGA = 'M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z', P_CHAT = 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6zm8 5H6v-2h8zm4-6H6V6h12z';
+    function ic(d, px) { px = px || 24; return '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="currentColor" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+    function head(t) { var h = mk('div', 'rh'); h.innerHTML = ic(P_MEGA, 16) + '<span></span>'; h.lastChild.textContent = t; return h; }
     /* the reference card the server writes into the group for every channel post */
     window.chRefCard = function (m) {
       var j = parseTail(m.body, 10) || {}, b = mk('div', 'bub chref');
-      b.appendChild(mk('div', 'rh', '\uD83D\uDCE2 ' + (j.n || 'Channel')));
+      b.appendChild(head(j.n || 'Channel'));
       b.appendChild(mk('div', 'rt', j.t || KIND[j.k] || 'Channel post'));
-      var r = mk('div', 'rr'), v = mk('button', '', 'View post'), c = mk('button', '', '\uD83D\uDCAC Comments'); v.type = c.type = 'button';
-      v.addEventListener('click', function (e) { e.stopPropagation(); goPost(j.c, j.p); }); c.addEventListener('click', function (e) { e.stopPropagation(); openDisc(j.c, j.p); });
+      var r = mk('div', 'rr'), v = mk('button', '', 'View post'), c = mk('button', ''); c.innerHTML = ic(P_CHAT, 15) + '<span>Comments</span>'; v.type = c.type = 'button';
+      v.addEventListener('click', function (e) { e.stopPropagation(); goPost(j.c, j.p); }); c.addEventListener('click', function (e) { e.stopPropagation(); window.chDiscGo(j.c, j.p); });
       r.appendChild(v); r.appendChild(c); b.appendChild(r); return b;
     };
     /* a comment shown in the group: what it answers, tap to open the discussion */
     window.chRefReply = function (b, m) {
       if (!m.tp || m.root) return;
       var who = m.rpi && m.rpi.from ? m.rpi.from + ': ' : '', t = m.rpi && m.rpi.t ? previewOf(m.rpi.t) : 'channel post';
-      var q = mk('div', 'crep', '\u21A9 ' + who + String(t).replace(/\s+/g, ' ').slice(0, 70));
-      if (m.ch) q.addEventListener('click', function (e) { e.stopPropagation(); openDisc(m.ch, m.tp); });
+      var q = mk('div', 'crep', 'Reply to ' + who + String(t).replace(/\s+/g, ' ').slice(0, 70));
+      if (m.ch) q.addEventListener('click', function (e) { e.stopPropagation(); window.chDiscGo(m.ch, m.tp); });
       var first = b.firstChild; if (first && first.className === 'gfrom') first = first.nextSibling; b.insertBefore(q, first);
+      if (window.chDiscActs) window.chDiscActs(b, m);
     };
 
     /* ---- the discussion page ---- */
@@ -12649,7 +12660,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     function openDisc(ph, pid) {
       if (!ph || !pid) return;
       var S = { d: null, reply: null, busy: false, sig: '', timer: 0, err: '' }, page, list, foot, ta;
-      function setCount(n) { dst(ph).n[pid] = n; applyAll(ph); }
+      function setCount(n) { dst(ph).n[pid] = n; dsave(ph); applyAll(ph); }
       function react(mid, emoji) {
         var d = S.d.rx[mid] || (S.d.rx[mid] = { c: {}, m: '' }), old = d.m; if (old === emoji) return;
         if (old) d.c[old] = Math.max(0, (d.c[old] || 1) - 1); if (emoji) d.c[emoji] = (d.c[emoji] || 0) + 1; d.m = emoji; S.sig = ''; draw();
@@ -12663,8 +12674,8 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       }
       function commentEl(m, d, byId) {
         var w = mk('div', 'dc' + (m.mine ? ' mine' : '') + (d ? '' : ' top')); w.style.marginLeft = (12 + Math.min(d, 5) * 14) + 'px';
-        w.appendChild(mk('div', 'who', m.mine ? 'You' : (m.from || 'Member') + (d >= 5 && byId[m.rp] ? ' \u21A9 ' + (byId[m.rp].mine ? 'You' : byId[m.rp].from) : '')));
-        if (String(m.body).indexOf('__media__') === 0) { try { w.appendChild(renderMedia({ body: m.body, mine: false, at: m.at })); } catch (e) { w.appendChild(mk('div', 'tx', '\uD83D\uDCCE Attachment')); } }
+        w.appendChild(mk('div', 'who', m.mine ? 'You' : (m.from || 'Member') + (d >= 5 && byId[m.rp] ? ' \u203A ' + (byId[m.rp].mine ? 'You' : byId[m.rp].from) : '')));
+        if (String(m.body).indexOf('__media__') === 0) { try { w.appendChild(renderMedia({ body: m.body, mine: false, at: m.at })); } catch (e) { w.appendChild(mk('div', 'tx', 'Attachment')); } }
         else w.appendChild(mk('div', 'tx', m.body));
         var meta = mk('div', 'meta'); meta.appendChild(mk('span', '', hhmm(m.at)));
         if (S.d.canSend) { var rb = mk('button', '', 'Reply'); rb.type = 'button'; rb.addEventListener('click', function () { S.reply = m; drawFoot(); ta && ta.focus(); }); meta.appendChild(rb); }
@@ -12680,7 +12691,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         if (sig === S.sig) return; S.sig = sig;
         var near = list.scrollHeight - list.scrollTop - list.clientHeight < 140, top0 = list.scrollTop, first = !list.firstChild;
         list.innerHTML = '';
-        var hd = mk('div', 'dhead'); hd.appendChild(mk('div', 'rh', '\uD83D\uDCE2 ' + ((CHI[ph] && CHI[ph].name) || 'Channel post')));
+        var hd = mk('div', 'dhead'); hd.appendChild(head((CHI[ph] && CHI[ph].name) || 'Channel post'));
         hd.appendChild(mk('div', 'rt', (d.post && (d.post.t || KIND[d.post.k])) || 'Channel post'));
         var go = mk('button', 'dgo', 'Go to post'); go.type = 'button'; go.addEventListener('click', function () { goPost(ph, pid); }); hd.appendChild(go); list.appendChild(hd);
         if (!d.member) {
@@ -12689,7 +12700,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           else nt.appendChild(mk('div', '', 'Ask an admin of the group to add you.'));
           list.appendChild(nt); return;
         }
-        var n = d.messages.length; list.appendChild(mk('div', 'dcount', n ? n + (n === 1 ? ' comment' : ' comments') : 'No comments yet. Start the discussion.'));
+        var n = d.messages.length; list.appendChild(mk('div', 'dcount', (n ? n + (n === 1 ? ' comment' : ' comments') : 'No comments yet. Start the discussion.') + (d.group && d.group.members ? ' \u00B7 ' + fullNum(d.group.members) + ' members' : '')));
         var byId = {}; d.messages.forEach(function (m) { byId[m.id] = m; });
         order(d.messages).forEach(function (x) { list.appendChild(commentEl(x.m, x.d, byId)); });
         if (S.err) list.appendChild(mk('div', 'dnote', S.err));
@@ -12741,10 +12752,18 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
           });
         }).catch(function (e) { toast((e && e.message) || 'Could not send that file.'); });
       }
+      function decorate() {
+        try {
+          var g = S.d && S.d.group; if (!g || !g.id) return; var pg = page.closest && page.closest('.zpg'), hd = pg && pg.querySelector('.zpg-h'), hs = hd && hd.querySelector('span'); if (!hs) return;
+          hs.textContent = g.name || 'Discussion';
+          if (!hd.querySelector('.dgav')) { var av = mk('span', 'zav dgav'); av.style.cssText = 'width:34px;height:34px;font-size:15px;flex:none;margin:0 10px 0 2px'; try { setAv(av, { phone: 'g:' + g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; } hs.parentNode.insertBefore(av, hs); }
+          hs.style.cursor = 'pointer'; hs.onclick = function () { if (!S.d.member) return; var gc = chatOf('g:' + g.id) || { phone: 'g:' + g.id, name: g.name, group: true, photo_url: g.photo_url || '' }; while (overlays && overlays.length) closeOv(); setTimeout(function () { openThread(gc); }, 250); };
+        } catch (e) {}
+      }
       function load(silent) {
         return chatCall('disc_thread', { channel: ph, post: pid }).then(function (r) {
           S.err = ''; r.rx = r.rx || {}; var hadFoot = !!(S.d && S.d.member && S.d.canSend);
-          S.d = r; setCount(r.count || 0); draw(); if (hadFoot !== !!(r.member && r.canSend) || !foot.firstChild && r.member) drawFoot();
+          S.d = r; setCount(r.count || 0); draw(); decorate(); if (hadFoot !== !!(r.member && r.canSend) || !foot.firstChild && r.member) drawFoot();
         }).catch(function (e) {
           if (silent && S.d) return;
           S.d = { member: false, canSend: false, messages: [], rx: {}, count: 0, group: {} }; S.sig = ''; list.innerHTML = '';
@@ -12754,32 +12773,52 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       zOpenPage('Discussion', function (b) {
         page = b; b.classList.add('dpg'); list = mk('div', 'dlist'); foot = mk('div', 'dfoot'); b.appendChild(list); b.appendChild(foot);
         list.appendChild(mk('div', 'dnote', 'Loading\u2026'));
-        load().then(function () { drawFoot(); });
+        load().then(function () { drawFoot(); decorate(); });
         S.timer = setInterval(function () { if (!b.isConnected) return clearInterval(S.timer); if (document.visibilityState === 'visible' && !S.busy) load(true); }, 3500);
       }, function () { clearInterval(S.timer); });
     }
     window.chDiscOpen = openDisc;
 
-    /* ---- channel info: Link group (admins only) and Linked group (everyone) ---- */
+    /* ---- channel info: every feature in its own card ---- */
+    var P_LINK = 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+      P_GADD = 'M8 10H5V7H3v3H0v2h3v3h2v-3h3zm10 1c1.66 0 2.99-1.34 2.99-3S19.66 5 18 5c-.32 0-.63.05-.91.14.57.81.9 1.79.9 2.86s-.34 2.04-.9 2.86c.28.09.59.14.91.14zm-5 0c1.66 0 2.99-1.34 2.99-3S14.66 5 13 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm6.62 2.16c.83.73 1.38 1.66 1.38 2.84v2h3v-2c0-1.54-2.37-2.49-4.38-2.84zM13 13c-2 0-6 1-6 3v2h12v-2c0-2-4-3-6-3z',
+      P_OFF = 'M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 3l1.46 1.44C20.88 15.61 22 13.95 22 12c0-2.76-2.24-5-5-5zm-1 4h-2.19l2 2H16zM2 4.27l3.11 3.11C3.29 8.12 2 9.91 2 12c0 2.76 2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1 0-1.59 1.21-2.9 2.76-3.07L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3z';
+    function textRow(host, d, title, sub, fn, red) {
+      var r = mk('button', 'zrow'); r.type = 'button'; r.innerHTML = ic(d) + '<span style="flex:1;min-width:0"></span>';
+      r.lastChild.appendChild(mk('div', '', title)); if (sub) { var z = mk('div', '', sub); z.style.cssText = 'font-size:13px;color:var(--muted);margin-top:2px'; r.lastChild.appendChild(z); }
+      if (red) r.style.color = '#ff5a5f'; r.addEventListener('click', fn); host.appendChild(r); return r;
+    }
+    /* page opened by "Link group": the two ways to get a discussion group */
+    function linkPage(c, ph, done) {
+      zOpenPage('Link group', function (b) {
+        var wrap = mk('div'); wrap.style.padding = '0 14px 20px'; b.appendChild(wrap);
+        var note = mk('div', '', 'Subscribers discuss each post in a linked group. Only members of that group can read and write comments.'); note.style.cssText = 'margin:16px 6px 0;font-size:14px;line-height:1.45;color:var(--muted)'; wrap.appendChild(note);
+        var card = mk('div', 'chsec'); wrap.appendChild(card);
+        textRow(card, P_LINK, 'Link existing group', 'Groups you own or manage as an admin', function () { pickGroup(c, ph, done); });
+        textRow(card, P_GADD, 'Create new group', 'Start a new group and link it automatically', function () { createGroup(c, ph); });
+      });
+    }
     function pickGroup(c, ph, done) {
-      zOpenPage('Link a group', function (b) {
-        var box = mk('div', 'dnote', 'Loading\u2026'); b.appendChild(box);
+      zOpenPage('Link existing group', function (b) {
+        var wrap = mk('div'); wrap.style.padding = '0 14px 20px'; b.appendChild(wrap);
+        var box = mk('div', 'dnote', 'Loading\u2026'); wrap.appendChild(box);
         chatCall('channel_link_groups', { channel: ph }).then(function (r) {
-          b.textContent = '';
-          b.appendChild(Object.assign(mk('div', 'dcount', 'Groups you own or manage as an admin'), { style: 'margin:14px 16px 6px' }));
-          if (!r.groups.length) { var n = mk('div', 'dnote', 'You do not own or manage any group that can be linked.'); var nb = mk('button', '', 'Create new group'); nb.type = 'button'; nb.addEventListener('click', function () { createGroup(c, ph); }); n.appendChild(nb); b.appendChild(n); return; }
+          wrap.textContent = '';
+          if (!r.groups.length) { var n = mk('div', 'dnote', 'You do not own or manage any group that can be linked yet.'); var nb = mk('button', '', 'Create new group'); nb.type = 'button'; nb.addEventListener('click', function () { createGroup(c, ph); }); n.appendChild(nb); wrap.appendChild(n); return; }
+          var lab = mk('div', '', 'Your groups'); lab.style.cssText = 'margin:16px 6px 0;font-size:13px;color:var(--muted)'; wrap.appendChild(lab);
+          var card = mk('div', 'chsec'); wrap.appendChild(card);
           r.groups.forEach(function (g) {
             var row = mk('button', 'zrow'); row.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:42px;height:42px;font-size:18px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
-            var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var t1 = mk('div', '', g.name); t1.style.cssText = 'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; var t2 = mk('div', '', fullNum(g.members) + (g.members === 1 ? ' member' : ' members') + (g.owner ? ' \u00B7 You own it' : ' \u00B7 You are an admin') + (('g:' + r.current) === g.id ? ' \u00B7 Linked now' : '')); t2.style.cssText = 'font-size:13px;color:var(--muted)'; tx.appendChild(t1); tx.appendChild(t2);
+            var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var t1 = mk('div', '', g.name); t1.style.cssText = 'font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; var t2 = mk('div', '', fullNum(g.members) + (g.members === 1 ? ' member' : ' members') + (g.owner ? ' \u00B7 Owner' : ' \u00B7 Admin') + (('g:' + r.current) === g.id ? ' \u00B7 Linked now' : '')); t2.style.cssText = 'font-size:13px;color:var(--muted)'; tx.appendChild(t1); tx.appendChild(t2);
             row.appendChild(av); row.appendChild(tx);
             row.addEventListener('click', function () {
               zsheet('Link \u201C' + g.name + '\u201D to ' + (c.name || 'this channel') + '?', [['Link group', function () {
                 chatCall('channel_link_set', { channel: ph, group: g.id }).then(function (x) {
-                  c.linked = x.linked; CHI[ph] = c; dst(ph).linked = true; applyAll(ph); closeOv(); toast('Group linked. New posts appear in the group.', true); done();
+                  c.linked = x.linked; CHI[ph] = c; dst(ph).linked = true; applyAll(ph); closeOv(); closeOv(); toast('Group linked. New posts appear in the group.', true); done();
                 }).catch(function (e) { toast((e && e.message) || 'Could not link the group.'); });
               }]]);
             });
-            b.appendChild(row);
+            card.appendChild(row);
           });
         }).catch(function (e) { box.textContent = (e && e.message) || 'Could not load your groups.'; });
       });
@@ -12791,7 +12830,12 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     var _ong = window.openNewGroup;
     if (typeof _ong === 'function') { try { openNewGroup = function () { if (!window.__linkFromBtn) window.__linkAfterCreate = null; return _ong.apply(this, arguments); }; } catch (e) {} }
     var _ccL = chatCall;
-    chatCall = function (a) {
+    chatCall = function (a, p) {
+      /* a message typed in the group while a post is being discussed is that post's comment (the server checks membership and rules again) */
+      if (a === 'send' && p && p.disc) {
+        var dd = p.disc;
+        return _ccL.call(this, 'disc_send', { channel: dd.ch, post: dd.post, body: p.body, reply_to: dd.rp || 0 }).then(function (r) { if (r && r.message) { r.message.tp = dd.post; r.message.ch = dd.ch; } return r; });
+      }
       var q = _ccL.apply(this, arguments); if (a !== 'group_create') return q;
       return q.then(function (r) {
         var L = window.__linkAfterCreate;
@@ -12803,31 +12847,198 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         return r;
       });
     };
-    window.chDiscRows = function (sec, c, ph, done) {
-      function row(icon, text, fn, red) { var r = mk('button', 'zrow' + (red ? ' red' : '')); r.type = 'button'; r.innerHTML = icon + '<span></span>'; r.lastChild.textContent = text; if (red) r.style.color = '#ff5a5f'; r.addEventListener('click', fn); sec.appendChild(r); return r; }
-      var IL = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+    /* "w" is the channel info column: each block below is its own card, like Description */
+    window.chDiscRows = function (w, c, ph, done) {
+      function card() { var x = mk('div', 'chsec'); w.appendChild(x); return x; }
       var g = c.linked, canLink = !!(c.mine && c.can && c.can.settings);
-      if (g) {
-        var r = mk('button', 'zrow'); r.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:32px;height:32px;font-size:15px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
-        var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var a1 = mk('div', '', 'Linked group'); a1.style.cssText = 'font-size:12.5px;color:var(--muted)'; var a2 = mk('div', '', g.name + ' \u00B7 ' + fullNum(g.members) + (g.members === 1 ? ' member' : ' members')); a2.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; tx.appendChild(a1); tx.appendChild(a2); r.appendChild(av); r.appendChild(tx);
-        r.addEventListener('click', function () {
-          if (!g.member) return toast('You are not a member of this group. Ask an admin to add you.');
-          var gc = chatOf(g.id) || { phone: g.id, name: g.name, group: true, photo_url: g.photo_url || '' };
-          while (overlays && overlays.length) closeOv(); setTimeout(function () { openThread(gc); }, 250);
-        });
-        sec.appendChild(r);
+      function openGroup() {
+        if (!g.member) return toast('You are not a member of this group. Ask an admin to add you.');
+        var gc = chatOf(g.id) || { phone: g.id, name: g.name, group: true, photo_url: g.photo_url || '' };
+        while (overlays && overlays.length) closeOv(); setTimeout(function () { openThread(gc); }, 250);
       }
-      if (canLink) {
-        row(IL, g ? 'Change linked group' : 'Link group', function () { zsheet('Discussion group', [['Link existing group', function () { pickGroup(c, ph, done); }], ['Create new group', function () { createGroup(c, ph); }]]); });
-        if (g && g.canUnlink) row(IL, 'Unlink group', function () {
-          zsheet('Unlink \u201C' + g.name + '\u201D? Comments stay in the group, but the Discuss buttons go away.', [['Unlink group', function () {
-            chatCall('channel_link_remove', { channel: ph }).then(function () { c.linked = null; CHI[ph] = c; dst(ph).linked = false; applyAll(ph); toast('Group unlinked', true); done(); }).catch(function (e) { toast((e && e.message) || 'Could not unlink.'); });
-          }]]);
-        }, true);
+      function removeGroup() {
+        zsheet('Remove \u201C' + g.name + '\u201D as the discussion group? Comments stay in the group, but the Discuss buttons go away.', [['Remove group', function () {
+          chatCall('channel_link_remove', { channel: ph }).then(function () { c.linked = null; CHI[ph] = c; dst(ph).linked = false; applyAll(ph); toast('Group removed', true); done(); }).catch(function (e) { toast((e && e.message) || 'Could not remove the group.'); });
+        }]]);
+      }
+      if (g) {
+        var r = mk('button', 'zrow'); r.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:40px;height:40px;font-size:17px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
+        var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var a1 = mk('div', '', 'Linked group'); a1.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:2px'; var a2 = mk('div', '', g.name); a2.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; var a3 = mk('div', '', fullNum(g.members) + (g.members === 1 ? ' member' : ' members')); a3.style.cssText = 'font-size:13px;color:var(--muted)'; tx.appendChild(a1); tx.appendChild(a2); tx.appendChild(a3); r.appendChild(av); r.appendChild(tx);
+        /* admins get options (open / remove); everyone else just opens the group */
+        r.addEventListener('click', function () { if (canLink && g.canUnlink) zsheet(g.name, [['Open group', openGroup], ['Remove group', removeGroup]]); else openGroup(); });
+        card().appendChild(r);
+      } else if (canLink) {
+        textRow(card(), P_LINK, 'Link group', 'Let subscribers discuss your posts', function () { linkPage(c, ph, done); });
       }
     };
   })();
 
+
+  /* ---------- Patch 3b: subscriber bar, one set of colours, edit pencil, public channel links ---------- */
+  (function () {
+    var sty = document.createElement('style');
+    sty.textContent = [
+      /* subscribers never get a message box: only owner and admins who may post keep it */
+      '#threadView.chanview.chanro #comp.comp,#threadView.chanview.chanro .comp,#threadView.chanview.chanro #comp,#threadView.chanview.chanro #plusMenu,#threadView.chanview.chanro #emojiBox,#threadView.chanview.chanro #chGift,#threadView.chanview.chanro #chBell{display:none!important}',
+      '#chRO{display:none!important}',
+      '#chSubBar{display:none;margin:8px 12px calc(10px + env(safe-area-inset-bottom,0px));position:relative;z-index:6}#chSubBar.on{display:block}',
+      '#chSubBar button,#chSubBar .ro{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;padding:13px 16px;border-radius:999px;font-size:16px;font-weight:700;font-family:inherit;border:1px solid color-mix(in srgb,var(--acc,#21c063) 45%,var(--border));background:color-mix(in srgb,var(--acc,#21c063) 14%,var(--card));color:var(--acc,#21c063)}',
+      '#chSubBar .ro{font-weight:600}#chSubBar button:active{transform:scale(.98)}#chSubBar button:disabled{opacity:.6}#chSubBar svg{width:20px;height:20px;fill:currentColor;flex:none}',
+      /* Subscribe, Forward, Share, Unsubscribe and the forward circles all share the app colour */
+      '.chshare,#threadView.chanview #msgs .bub.media .mfwd{background:color-mix(in srgb,var(--acc,#21c063) 14%,var(--card))!important;color:var(--acc,#21c063)!important;border-color:color-mix(in srgb,var(--acc,#21c063) 45%,var(--border))!important}',
+      '.chcard .ci,.chcard.out .ci{background:color-mix(in srgb,var(--acc,#21c063) 16%,transparent)!important;color:var(--acc,#21c063)!important}',
+      '.chsm,.chsm:visited{color:var(--acc,#21c063)!important;font-weight:800!important}',
+      /* picture button on the right, edit pencil at the top right of the info page */
+      '.chcam{left:auto!important;right:-2px!important}',
+      '.chedit{position:absolute;top:4px;right:10px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.chedit svg{width:22px;height:22px;fill:currentColor}.chedit:active{transform:scale(.92)}',
+      /* Discuss button under a post */
+      '.cdisc{border:1px solid color-mix(in srgb,var(--acc,#21c063) 40%,var(--border))!important;border-radius:12px!important;background:color-mix(in srgb,var(--acc,#21c063) 10%,transparent)!important;padding:10px 12px!important;margin-top:10px!important}'
+    ].join('\n');
+    document.head.appendChild(sty);
+
+    var P_BELL = 'M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1z', P_INFO = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2zm0-8h-2V7h2z', P_PEN = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z';
+    function svg(d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; }
+    var bar = null, mode = '';
+    function ensureBar() {
+      if (bar && bar.isConnected) return bar; var comp = $('comp'); if (!comp || !comp.parentNode) return null;
+      bar = mk('div'); bar.id = 'chSubBar'; comp.parentNode.insertBefore(bar, comp); mode = ''; return bar;
+    }
+    function drawBar(m, ph, c) {
+      bar.className = m ? 'on' : ''; mode = m; bar.textContent = '';
+      if (m === 'ro') { var ro = mk('div', 'ro'); ro.innerHTML = svg(P_INFO) + '<span>This channel is read-only</span>'; bar.appendChild(ro); }
+      if (m === 'sub') {
+        var b = mk('button'); b.type = 'button'; b.innerHTML = svg(P_BELL) + '<span>Subscribe</span>'; bar.appendChild(b);
+        b.addEventListener('click', function () {
+          b.disabled = true;
+          chatCall('channel_subscribe', { channel: ph, k: CHK[ph] || '' }).then(function (r) {
+            c.subscribed = true; c.subscribers = r.subscribers; CHI[ph] = c; chiSave(ph, c);
+            try { loadChats(); } catch (e) {} try { chanHeadStart(ph, true); } catch (e) {} try { chFooter('You have subscribed'); } catch (e) {} sync();
+          }).catch(function (e) { b.disabled = false; toast((e && e.message) || 'Could not subscribe.'); });
+        });
+      }
+    }
+    function sync() {
+      var tv = $('threadView'); if (!tv) return; var ph = openWith, on = tv.classList.contains('chanview') && /^c:/.test(ph || '');
+      if (!ensureBar()) return;
+      if (!on) { if (mode) { bar.className = ''; mode = ''; } return; }
+      var c = CHI[ph] || chatOf(ph) || {}, m = '';
+      if (tv.classList.contains('chanro')) { if (c.mine || c.subscribed) m = 'ro'; else if (c.subscribed === false) m = 'sub'; }
+      if (m + '|' + ph + '|' + (c.subscribed ? 1 : 0) !== bar.getAttribute('data-k')) { bar.setAttribute('data-k', m + '|' + ph + '|' + (c.subscribed ? 1 : 0)); drawBar(m, ph, c); }
+    }
+    setInterval(sync, 500);
+
+    window.chEditBtn = function (w, c, ph, done, canSet) {
+      if (!canSet) return; w.style.position = 'relative';
+      var b = mk('button', 'chedit'); b.type = 'button'; b.setAttribute('aria-label', 'Edit channel'); b.innerHTML = svg(P_PEN);
+      b.addEventListener('click', function () { chSettings(ph, CHI[ph] || c, function () { done(); }); }); w.appendChild(b);
+    };
+
+    /* public link: /channel/<13 letters> */
+    (function () {
+      var m; try { m = location.pathname.match(/^\/channel\/([A-Za-z]{13})\/?$/); } catch (e) { return; } if (!m) return;
+      var k = ''; try { k = new URLSearchParams(location.search).get('k') || ''; } catch (e) {} var tries = 0;
+      var t = setInterval(function () {
+        if (++tries > 80) return clearInterval(t);
+        var av = $('appView'); if (!(getToken() && av && !av.classList.contains('hidden'))) return; clearInterval(t);
+        try { history.replaceState(null, '', '/'); } catch (e) {}
+        chatCall('channel_resolve', { slug: m[1] }).then(function (r) { openChanLink(r.id, k); }).catch(function (e) { toast((e && e.message) || 'This channel link does not work.'); });
+      }, 500);
+    })();
+  })();
+
+  /* ---------- Patch 3c: Discuss opens the real group chat; its message box then comments on that post ---------- */
+  (function () {
+    var CTX = null, RXS = {}, lastKey = '', bar = null;
+    Object.defineProperty(window, '__discCtx', { get: function () { return CTX; } });
+    var KINDS = { image: 'Photo', video: 'Video', file: 'File', poll: 'Poll', fwd: 'Forwarded post' };
+    var sty = document.createElement('style');
+    sty.textContent = [
+      '#discCtx{display:none;margin:6px 12px 0;padding:8px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc,#21c063) 40%,var(--border));background:color-mix(in srgb,var(--acc,#21c063) 10%,var(--card));font-size:13.5px;position:relative;z-index:6}',
+      '#discCtx.on{display:flex;align-items:center;gap:10px}#discCtx .t{flex:1;min-width:0}#discCtx b{display:block;color:var(--acc,#21c063);font-size:13px}#discCtx .p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}#discCtx button{border:0;background:transparent;color:inherit;font-size:18px;padding:4px 6px}',
+      '.cdact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.cdact button{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;font-family:inherit}.cdact button.on{border-color:var(--acc,#21c063);background:color-mix(in srgb,var(--acc,#21c063) 18%,transparent)}.cdact button.cdr{color:var(--acc,#21c063);border-color:transparent;padding-left:4px;padding-right:6px}',
+      '.dflash{animation:dfl 1.8s ease-out}@keyframes dfl{0%,45%{box-shadow:0 0 0 3px var(--acc,#21c063)}100%{box-shadow:0 0 0 0 transparent}}'
+    ].join('\n');
+    document.head.appendChild(sty);
+
+    function ensureBar() { if (bar && bar.isConnected) return bar; var comp = $('comp'); if (!comp || !comp.parentNode) return null; bar = mk('div'); bar.id = 'discCtx'; comp.parentNode.insertBefore(bar, comp); return bar; }
+    function drawCtx() {
+      if (!ensureBar()) return; bar.textContent = ''; if (!CTX) { bar.className = ''; return; } bar.className = 'on';
+      var t = mk('div', 't'); t.appendChild(mk('b', '', CTX.rp ? 'Replying to ' + CTX.rpName : 'Commenting on a channel post')); t.appendChild(mk('span', 'p', CTX.rp ? CTX.rpText : CTX.label));
+      var x = mk('button', '', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', 'Stop commenting');
+      x.addEventListener('click', function () { if (CTX && CTX.rp) { CTX.rp = 0; } else { CTX = null; } drawCtx(); });
+      bar.appendChild(t); bar.appendChild(x);
+    }
+    window.__discAfterQueue = function () { if (CTX && CTX.rp) { CTX.rp = 0; drawCtx(); } };
+
+    function focusRoot(root) {
+      var tries = 0, t = setInterval(function () {
+        if (!CTX || ++tries > 130) { clearInterval(t); if (CTX && tries > 130) toast('The post card is far back in this group. Keep scrolling up to find it.'); return; }
+        var el = document.querySelector('#msgs .bub[data-id="' + root + '"]');
+        if (!el) { try { fetchMsgs(); } catch (e) {} return; } /* a big group loads 200 messages per request: keep asking until the card has arrived */
+        clearInterval(t);
+        try { el.scrollIntoView({ block: 'center' }); } catch (e) {} el.classList.remove('dflash'); void el.offsetWidth; el.classList.add('dflash'); setTimeout(function () { el.classList.remove('dflash'); }, 1900);
+      }, 300);
+    }
+    /* Discuss / Comments: members land in the linked group chat itself; everyone else gets the join note */
+    window.chDiscGo = function (ph, pid) {
+      if (!ph || !pid) return;
+      chatCall('disc_thread', { channel: ph, post: pid }).then(function (r) {
+        if (!r.member) return window.chDiscOpen(ph, pid);
+        var g = 'g:' + r.group.id, p = r.post || {};
+        CTX = { ch: ph, post: pid, g: g, rp: 0, rpName: '', rpText: '', label: p.t || KINDS[p.k] || 'Channel post', opened: openWith === g };
+        drawCtx(); try { window.chanDiscMerge(ph, { dc: (function () { var o = {}; o[pid] = r.count || 0; return o; })() }); } catch (e) {}
+        if (openWith === g) { focusRoot(r.root); return; }
+        var gc = chatOf(g) || { phone: g, name: r.group.name, group: true, photo_url: r.group.photo_url || '' };
+        while (overlays && overlays.length) closeOv();
+        setTimeout(function () { openThread(gc); setTimeout(function () { drawCtx(); focusRoot(r.root); }, 300); }, 250);
+      }).catch(function (e) { toast((e && e.message) || 'Could not open the discussion.'); });
+    };
+    /* the context ends when you leave the group */
+    setInterval(function () {
+      if (CTX) { if (openWith === CTX.g) CTX.opened = true; else if (CTX.opened) CTX = null; }
+      var k = CTX ? CTX.g + CTX.post + CTX.rp : ''; if (k !== lastKey) { lastKey = k; drawCtx(); }
+    }, 600);
+
+    /* reactions + reply on every comment shown in the group */
+    function paintRx(chips, mid) {
+      var d = RXS[mid] || { c: {}, m: '' }; chips.textContent = '';
+      Object.keys(d.c).forEach(function (e) {
+        if (!d.c[e]) return; var b = mk('button', d.m === e ? 'on' : '', e + ' ' + shortNum(d.c[e])); b.type = 'button';
+        b.addEventListener('click', function () { react(mid, d.m === e ? '' : e); }); chips.appendChild(b);
+      });
+    }
+    function paintAll(mid) { Array.prototype.forEach.call(document.querySelectorAll('.cdrx[data-mid="' + mid + '"]'), function (c) { paintRx(c, mid); }); }
+    function react(mid, emoji) {
+      var d = RXS[mid] || (RXS[mid] = { c: {}, m: '' }), old = d.m; if (old === emoji) return;
+      if (old) d.c[old] = Math.max(0, (d.c[old] || 1) - 1); if (emoji) d.c[emoji] = (d.c[emoji] || 0) + 1; d.m = emoji; paintAll(mid);
+      chatCall('disc_react', { msg: mid, emoji: emoji }).then(function (r) { if (r && r.rx) { RXS[mid] = r.rx; paintAll(mid); } }).catch(function (e) { toast((e && e.message) || 'Could not react.'); });
+    }
+    window.chDiscActs = function (b, m) {
+      RXS[m.id] = m.rx || RXS[m.id] || { c: {}, m: '' };
+      var act = mk('div', 'cdact'), chips = mk('span'); chips.className = 'cdrx'; chips.setAttribute('data-mid', m.id); chips.style.display = 'contents'; act.appendChild(chips); paintRx(chips, m.id);
+      var rb = mk('button', 'cdr', 'React'); rb.type = 'button';
+      rb.addEventListener('click', function (e) { e.stopPropagation(); if (window.chReact && window.chReact.pick) window.chReact.pick(function (em) { react(m.id, em); }); });
+      var pb = mk('button', 'cdr', 'Reply'); pb.type = 'button';
+      pb.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (!CTX || CTX.post !== m.tp) { if (!m.ch) return toast('Open the post\u2019s discussion from the channel to reply.'); CTX = { ch: m.ch, post: m.tp, g: openWith, rp: 0, label: 'Channel post', opened: true }; }
+        CTX.rp = m.id; CTX.rpName = m.mine ? 'yourself' : (m.from || 'member'); CTX.rpText = String(previewOf(m.body) || '').replace(/\s+/g, ' ').slice(0, 70); drawCtx();
+        try { $('msgInput').focus(); } catch (er) {}
+      });
+      act.appendChild(rb); act.appendChild(pb); b.appendChild(act);
+    };
+    /* keep reactions and the count of the post you are discussing fresh: every time the group is refreshed (a push from the server, or the 5 s timer) */
+    var lastRef = 0;
+    function refresh() {
+      if (!CTX || openWith !== CTX.g || document.hidden || Date.now() - lastRef < 900) return; lastRef = Date.now(); var c = CTX;
+      chatCall('disc_thread', { channel: c.ch, post: c.post }).then(function (r) {
+        if (!r.member) return; Object.keys(r.rx || {}).forEach(function (id) { RXS[id] = r.rx[id]; paintAll(id); });
+        var o = {}; o[c.post] = r.count || 0; try { window.chanDiscMerge(c.ch, { dc: o }); } catch (e) {}
+      }).catch(function () {});
+    }
+    setInterval(refresh, 5000);
+    var _fm = window.fetchMsgs; if (typeof _fm === 'function') { try { fetchMsgs = function () { var r = _fm.apply(this, arguments); try { refresh(); } catch (e) {} return r; }; } catch (e) {} }
+  })();
 })();
 
   </script>
