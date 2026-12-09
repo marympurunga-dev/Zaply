@@ -205,6 +205,8 @@ function ensureTable() {
       /* Patch 3: linked discussion groups. A channel links to ONE group. Every channel post gets one "reference" row in that group (root_post) and its comments are
          group messages with tp = the post id; rp = the message being answered (nested replies). Group membership stays the only way into the discussion. */
       await db().query('ALTER TABLE channels ADD COLUMN linked_group INT NULL').catch(() => {});
+      await db().query('ALTER TABLE channels ADD COLUMN slug VARCHAR(13) NULL').catch(() => {});
+      await db().query('ALTER TABLE channels ADD UNIQUE INDEX uq_chslug (slug)').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN tp BIGINT NULL').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN rp BIGINT NULL').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN root_post BIGINT NULL').catch(() => {});
@@ -437,7 +439,7 @@ const isChanId = (x) => typeof x === 'string' && /^c:\d{1,9}$/.test(x);
 const cidOf = (x) => Number(String(x).slice(2));
 const CHAN_EMOJI = ['\u{1F44D}', '\u2764\uFE0F', '\u{1F525}', '\u{1F602}', '\u{1F62E}', '\u{1F622}', '\u{1F64F}'];
 async function chanRow(id) {
-  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at, reacts_off, react_set, invite_epoch, linked_group FROM channels WHERE id = ?', [id]);
+  const [r] = await db().query('SELECT id, owner, name, description, photo_url, subscribers, is_private, created_at, pinned_post, no_fwd, ann_title, ann_body, ann_at, reacts_off, react_set, invite_epoch, linked_group, slug FROM channels WHERE id = ?', [id]);
   return r[0] || null;
 }
 /* any single emoji can be used as a reaction (flags, skin tones and joined emoji included) */
@@ -580,12 +582,26 @@ function chanPostBrief(body) {
   let t = String(body || ''), k = 'text';
   try {
     if (t.indexOf('__fwd__') === 0) { k = 'fwd'; t = String(JSON.parse(t.slice(7)).t || 'Forwarded post'); }
-    else if (t.indexOf('__poll__') === 0) { k = 'poll'; t = '\u{1F4CA} ' + String(JSON.parse(t.slice(8)).q || 'Poll'); }
+    else if (t.indexOf('__poll__') === 0) { k = 'poll'; t = String(JSON.parse(t.slice(8)).q || 'Poll'); }
     else if (t.indexOf('__media__') === 0) { const j = JSON.parse(t.slice(9)); k = j.k === 'image' ? 'image' : j.k === 'video' ? 'video' : 'file'; t = String(j.t || ''); }
     else if (t.indexOf('__album__') === 0) { k = 'image'; t = String(JSON.parse(t.slice(9)).t || ''); }
     else if (/^__[a-z]+__/.test(t)) t = '';
   } catch (e) { t = ''; }
   return { k, t: t.replace(/\s+/g, ' ').trim().slice(0, 300) };
+}
+/* the public link of a channel is /channel/<13 letters, upper and lower case>; older channels get theirs the first time it is needed */
+function newSlug() { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; const b = crypto.randomBytes(13); let o = ''; for (let i = 0; i < 13; i++) o += A[b[i] % 52]; return o; }
+async function chanSlugOf(ch) {
+  if (ch.slug) return ch.slug;
+  for (let i = 0; i < 6; i++) {
+    const sl = newSlug();
+    try {
+      const [u] = await db().query('UPDATE channels SET slug = ? WHERE id = ? AND slug IS NULL', [sl, ch.id]);
+      if (u && u.affectedRows) { ch.slug = sl; return sl; }
+      const [r] = await db().query('SELECT slug FROM channels WHERE id = ?', [ch.id]); if (r[0] && r[0].slug) { ch.slug = r[0].slug; return ch.slug; }
+    } catch (e) { /* the unique key refused a duplicate: try another */ }
+  }
+  return '';
 }
 /* the group this channel is linked to (null when there is none; a link to a deleted group is cleaned up here) */
 async function discLinked(ch) {
@@ -1311,9 +1327,10 @@ module.exports = async (req, res) => {
         const rpIds = Array.from(new Set(gr.map((m) => Number(m.rp)).filter((n) => n > 0))); const rpInfo = {};
         if (rpIds.length) { const [rr] = await db().query('SELECT id, sender, body FROM group_messages WHERE id IN (?)', [rpIds]).catch(() => [[]]); const rn = await displayNames(rr.map((x) => x.sender)).catch(() => ({})); rr.forEach((x) => { rpInfo[Number(x.id)] = { from: /^c:/.test(x.sender) ? '' : (rn[x.sender] || x.sender), t: String(x.body).indexOf(CHPOST) === 0 ? '' : String(x.body).slice(0, 120) }; }); }
         const [lkc] = gr.some((m) => m.tp) ? await db().query('SELECT id FROM channels WHERE linked_group = ? LIMIT 1', [gid(b.with)]).catch(() => [[]]) : [[]];
+        const tpIds = gr.filter((m) => m.tp).map((m) => Number(m.id)), rxm = tpIds.length ? await discReacts(tpIds, me) : {};
         return res.json({ messages: gr.map((m) => {
           const o = { id: m.id, mine: m.sender === me, body: m.body, at: m.created_at, from: /^c:/.test(m.sender) ? '' : (gdn[m.sender] || m.sender) };
-          if (m.tp) { o.tp = Number(m.tp); if (lkc[0]) o.ch = 'c:' + lkc[0].id; if (m.root_post) o.root = 1; if (m.rp) { o.rp = Number(m.rp); o.rpi = rpInfo[Number(m.rp)] || null; } }
+          if (m.tp) { o.tp = Number(m.tp); o.rx = rxm[Number(m.id)] || { c: {}, m: '' }; if (lkc[0]) o.ch = 'c:' + lkc[0].id; if (m.root_post) o.root = 1; if (m.rp) { o.rp = Number(m.rp); o.rpi = rpInfo[Number(m.rp)] || null; } }
           return o; }) });
       }
       if (isChanId(b.with)) {
@@ -1347,7 +1364,8 @@ module.exports = async (req, res) => {
         const lock = (perm) => (au.role === '' || au.role === 'owner') ? [] : (!(au.perms & perm) ? ids.slice() : ((au.perms & CP.moderate) ? [] : others)); /* posts this person may not edit / delete */
         const noedit = lock(CP.edit), nodel = lock(CP.delete);
         const lgH = await discLinked(ch), dc = lgH ? await discCounts(lgH.id, ids) : {};
-        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, dl: lgH ? 1 : 0, dc, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
+        const lkH = lgH ? { id: 'g:' + lgH.id, name: lgH.name, photo_url: lgH.photo_url || '', member: await isMember(lgH.id, me) } : null;
+        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, dl: lgH ? 1 : 0, lk: lkH, dc, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
       }
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       /* the chat is open on my screen, so what they sent me is read (blue ticks for them) */
@@ -2035,6 +2053,7 @@ module.exports = async (req, res) => {
       const url = String(b.photo_url || '');
       const photo = cloudOn() && url.length <= 300 && url.indexOf('https://res.cloudinary.com/' + process.env.CLOUDINARY_CLOUD_NAME + '/' + 'image' + '/upload/') === 0 ? url : '';
       const [c] = await db().query('INSERT INTO channels (owner, name, description, photo_url, is_private) VALUES (?, ?, ?, ?, ?)', [me, name, description, photo, b.is_private ? 1 : 0]);
+      try { const nc = await chanRow(Number(c.insertId)); if (nc) await chanSlugOf(nc); } catch (e) { console.error(e); }
       await db().query('INSERT INTO channel_subs (channel_id, phone) VALUES (?, ?)', [c.insertId, me]);
       return res.json({ channel: { id: c.insertId, name, description, photo_url: photo, subscribers: 1, is_private: b.is_private ? 1 : 0, owner: me } });
     }
@@ -2283,7 +2302,7 @@ module.exports = async (req, res) => {
         const au = await chanAuth(ch, me), mine = au.role !== '';
         let linkedInfo = null;
         { const lg = await discLinked(ch); if (lg) { const [mc] = await db().query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?', [lg.id]).catch(() => [[{ n: 0 }]]); linkedInfo = { id: 'g:' + lg.id, name: lg.name, photo_url: lg.photo_url || '', members: Number(mc[0].n) || 0, member: await isMember(lg.id, me), canUnlink: !!(au.role === 'owner' || (au.perms & CP.settings)) }; } }
-        return res.json({ channel: { role: au.role, can: cpFlags(au.perms), canPost: (au.perms & CP.post) !== 0, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), isOwner: ch.owner === me, isAdmin: isAdm, linked: linkedInfo, noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, muteUntil, noPreview, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && (au.perms & CP.invites)) ? chanKey(cid, ch.invite_epoch) : '' } });
+        return res.json({ channel: { role: au.role, can: cpFlags(au.perms), canPost: (au.perms & CP.post) !== 0, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), isOwner: ch.owner === me, isAdmin: isAdm, linked: linkedInfo, slug: await chanSlugOf(ch), noFwd: !!ch.no_fwd, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), id: ch.id, phone: 'c:' + ch.id, name: ch.name, description: ch.description, photo_url: ch.photo_url, subscribers: Number(ch.subscribers), is_private: !!ch.is_private, owner: ch.owner, mine, subscribed: !!subbed, muted, muteUntil, noPreview, verified: !!((await premInfo(ch.owner).catch(() => ({}))) || {}).active, key: (ch.is_private && (au.perms & CP.invites)) ? chanKey(cid, ch.invite_epoch) : '' } });
       }
       if (b.action === 'channel_subscribe') {
         if (!subbed && (await chanBanned(cid, me))) return res.status(403).json({ error: 'You can no longer join this channel.', banned: true });
@@ -2573,6 +2592,13 @@ module.exports = async (req, res) => {
     }
     /* ---- Patch 3: linked discussion groups. Linking is for the owner and admins who may change channel settings, and only with a group they own or administer.
        Reading and writing comments always needs membership of the linked group: being subscribed to the channel never opens the group. ---- */
+    if (b.action === 'channel_resolve') {
+      const sl = String(b.slug || '');
+      if (!/^[A-Za-z]{13}$/.test(sl)) return res.status(404).json({ error: 'This channel link does not work.' });
+      const [rr] = await db().query('SELECT id FROM channels WHERE slug = ?', [sl]);
+      if (!rr[0]) return res.status(404).json({ error: 'This channel link does not work. The channel may have been deleted.' });
+      return res.json({ id: 'c:' + rr[0].id });
+    }
     if (['channel_link_groups', 'channel_link_set', 'channel_link_remove'].indexOf(b.action) > -1) {
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
       const ch = cid ? await chanRow(cid) : null;
@@ -2618,6 +2644,7 @@ module.exports = async (req, res) => {
           await db().query('INSERT INTO group_msg_reacts (msg_id, phone, emoji) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE emoji = VALUES(emoji)', [mid, me, em]);
         }
         const rx = await discReacts([mid], me);
+        await discSignalGroup(Number(mr[0].group_id), me);
         return res.json({ rx: rx[mid] });
       }
       const cid = isChanId(String(b.channel || '')) ? cidOf(b.channel) : (parseInt(b.channel, 10) || 0);
@@ -2642,7 +2669,8 @@ module.exports = async (req, res) => {
         const root = await discEnsureRoot(ch, lg.id, pid, null);
         const [rows] = await db().query('SELECT id, sender, body, created_at, rp FROM group_messages WHERE group_id = ? AND tp = ? AND root_post IS NULL ORDER BY id ASC LIMIT 1000', [lg.id, pid]);
         const rx = await discReacts(rows.map((x) => Number(x.id)).concat(root ? [root.id] : []), me);
-        return res.json({ linked: true, member: true, group: brief(lg), post: chanPostBrief(pp[0].body), root: root ? root.id : 0, count: counts[pid] || 0, canSend: await groupCanSend(lg.id, me), rx, messages: await shape(rows) });
+        const mcn = await db().query('SELECT COUNT(*) AS n FROM group_members WHERE group_id = ?', [lg.id]).then((x) => Number(x[0][0].n) || 0).catch(() => 0);
+        return res.json({ linked: true, member: true, group: Object.assign(brief(lg), { members: mcn }), post: chanPostBrief(pp[0].body), root: root ? root.id : 0, count: counts[pid] || 0, canSend: await groupCanSend(lg.id, me), rx, messages: await shape(rows) });
       }
       /* disc_send */
       if (!member) return res.status(403).json({ error: 'Join the discussion group to write here.', notMember: true });
@@ -2651,7 +2679,12 @@ module.exports = async (req, res) => {
       let body = String(b.body || '').trim();
       if (!body) return res.status(400).json({ error: 'Write something first.' });
       if (body.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
-      if (/^__[a-z]+__/.test(body)) {
+      if (body.indexOf('__loc__') === 0) {
+        let lj = null; try { lj = JSON.parse(body.slice(7)); } catch (e) {}
+        const la = Number(lj && lj.lat), lo = Number(lj && lj.lng);
+        if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(400).json({ error: 'That location could not be used.' });
+        body = '__loc__' + JSON.stringify({ lat: +la.toFixed(6), lng: +lo.toFixed(6) });
+      } else if (/^__[a-z]+__/.test(body)) {
         if (body.indexOf('__media__') !== 0) return res.status(400).json({ error: 'Bad request.' });
         let mj = null; try { mj = JSON.parse(body.slice(9)); } catch (e) {}
         const mid = Number(mj && mj.id);
