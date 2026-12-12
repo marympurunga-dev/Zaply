@@ -1327,10 +1327,13 @@ module.exports = async (req, res) => {
         const rpIds = Array.from(new Set(gr.map((m) => Number(m.rp)).filter((n) => n > 0))); const rpInfo = {};
         if (rpIds.length) { const [rr] = await db().query('SELECT id, sender, body FROM group_messages WHERE id IN (?)', [rpIds]).catch(() => [[]]); const rn = await displayNames(rr.map((x) => x.sender)).catch(() => ({})); rr.forEach((x) => { rpInfo[Number(x.id)] = { from: /^c:/.test(x.sender) ? '' : (rn[x.sender] || x.sender), t: String(x.body).indexOf(CHPOST) === 0 ? '' : String(x.body).slice(0, 120) }; }); }
         const [lkc] = gr.some((m) => m.tp) ? await db().query('SELECT id FROM channels WHERE linked_group = ? LIMIT 1', [gid(b.with)]).catch(() => [[]]) : [[]];
+        /* what each comment hangs on: the channel name and the post's text, read from the post's reference row, so every comment can show a quote of its post */
+        const pqMap = {}; const pqIds = Array.from(new Set(gr.filter((m) => m.tp && !m.root_post).map((m) => Number(m.tp))));
+        if (pqIds.length) { const [pqr] = await db().query('SELECT root_post, body FROM group_messages WHERE group_id = ? AND root_post IN (?)', [gid(b.with), pqIds]).catch(() => [[]]); pqr.forEach((x) => { try { const j = JSON.parse(String(x.body).slice(CHPOST.length)); pqMap[Number(x.root_post)] = { n: j.n || '', t: j.t || '', k: j.k || '' }; } catch (e) {} }); }
         const tpIds = gr.filter((m) => m.tp).map((m) => Number(m.id)), rxm = tpIds.length ? await discReacts(tpIds, me) : {};
         return res.json({ messages: gr.map((m) => {
           const o = { id: m.id, mine: m.sender === me, body: m.body, at: m.created_at, from: /^c:/.test(m.sender) ? '' : (gdn[m.sender] || m.sender) };
-          if (m.tp) { o.tp = Number(m.tp); o.rx = rxm[Number(m.id)] || { c: {}, m: '' }; if (lkc[0]) o.ch = 'c:' + lkc[0].id; if (m.root_post) o.root = 1; if (m.rp) { o.rp = Number(m.rp); o.rpi = rpInfo[Number(m.rp)] || null; } }
+          if (m.tp) { o.tp = Number(m.tp); o.rx = rxm[Number(m.id)] || { c: {}, m: '' }; if (lkc[0]) o.ch = 'c:' + lkc[0].id; if (m.root_post) o.root = 1; else if (pqMap[Number(m.tp)]) o.pq = pqMap[Number(m.tp)]; if (m.rp) { o.rp = Number(m.rp); o.rpi = rpInfo[Number(m.rp)] || null; } }
           return o; }) });
       }
       if (isChanId(b.with)) {
