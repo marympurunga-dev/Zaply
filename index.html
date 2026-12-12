@@ -6995,7 +6995,7 @@ ZW|Zimbabwe|263`;
             if (ced) { var eb = mk('button', '', 'Edit'); eb.style.cssText = 'background:none;border:0;color:#25d366;font-weight:600;font-size:15px;padding:4px'; eb.addEventListener('click', editDesc); dh.appendChild(eb); }
             dtx.style.cssText = 'line-height:1.45;white-space:pre-wrap;word-break:break-word'; dtx.textContent = cut ? words.slice(0, 13).join(' ') + '... ' : ds;
             if (cut) {
-              var rm = mk('button', '', 'Read more'); rm.style.cssText = 'display:inline;background:none;border:0;color:#25d366;font:inherit;font-weight:600;padding:0';
+              var rm = mk('button', '', 'Read more'); rm.style.cssText = 'display:inline;background:none;border:0;color:#21c063;font:inherit;font-weight:800;padding:0';
               rm.addEventListener('click', function () { zOpenPage('Description', function (b2) { var w2 = mk('div'); w2.style.cssText = 'padding:18px 20px;line-height:1.5;white-space:pre-wrap;word-break:break-word'; w2.textContent = ds; b2.appendChild(w2); }); }); dtx.appendChild(rm);
             }
             dr.appendChild(dh); dr.appendChild(dtx); dc.appendChild(dr);
@@ -12584,6 +12584,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       '.chref .rt{font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}',
       '.chref .rr{display:flex;gap:8px;margin-top:8px}.chref .rr button,.dgo{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}',
       '.crep{font-size:12.5px;opacity:.8;border-left:2px solid var(--acc,#21c063);padding:1px 0 1px 7px;margin-bottom:4px;cursor:pointer;word-break:break-word}',
+      '.cquote{display:block;margin-bottom:6px;padding:6px 10px;border-left:4px solid var(--acc,var(--accent,#21c063));border-radius:8px;background:color-mix(in srgb,currentColor 12%,transparent);cursor:pointer;word-break:break-word;-webkit-tap-highlight-color:transparent}.cquote:active{opacity:.7}.cquote b{display:block;font-size:13.5px;color:var(--acc,var(--accent,#21c063));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cquote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;opacity:.85;white-space:pre-wrap}',
       '.dpg{display:flex;flex-direction:column;overflow:hidden!important;padding:0!important}.dlist{flex:1;overflow-y:auto;padding-bottom:10px}',
       '.dhead{margin:12px;padding:12px 14px;border-radius:14px;background:rgba(127,127,127,.14)}.dhead .rh{font-size:13px;font-weight:700;color:var(--acc,#21c063)}',
       '.dhead .rt{margin-top:4px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word;max-height:7.5em;overflow:hidden}.dhead .dgo{margin-top:10px}',
@@ -12641,9 +12642,12 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     /* a comment shown in the group: what it answers, tap to open the discussion */
     window.chRefReply = function (b, m) {
       if (!m.tp || m.root) return;
-      var who = m.rpi && m.rpi.from ? m.rpi.from + ': ' : '', t = m.rpi && m.rpi.t ? previewOf(m.rpi.t) : 'channel post';
-      var q = mk('div', 'crep', 'Reply to ' + who + String(t).replace(/\s+/g, ' ').slice(0, 70));
-      if (m.ch) q.addEventListener('click', function (e) { e.stopPropagation(); window.chDiscGo(m.ch, m.tp); });
+      /* quote card like a normal reply: channel name on top, the post (or the comment you answered) below; a tap opens that post in the channel */
+      var pq = m.pq || {}, ci = (m.ch && CHI[m.ch]) || {};
+      var name = pq.n || ci.name || 'Channel';
+      var t = (m.rpi && m.rpi.t) ? previewOf(m.rpi.t) : (pq.t || KIND[pq.k] || 'Channel post');
+      var q = mk('div', 'cquote'); q.appendChild(mk('b', '', name)); q.appendChild(mk('span', '', String(t).replace(/\s+/g, ' ').slice(0, 140)));
+      if (m.ch) q.addEventListener('click', function (e) { e.stopPropagation(); goPost(m.ch, m.tp); });
       var first = b.firstChild; if (first && first.className === 'gfrom') first = first.nextSibling; b.insertBefore(q, first);
       if (window.chDiscActs) window.chDiscActs(b, m);
     };
@@ -12834,7 +12838,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       /* a message typed in the group while a post is being discussed is that post's comment (the server checks membership and rules again) */
       if (a === 'send' && p && p.disc) {
         var dd = p.disc;
-        return _ccL.call(this, 'disc_send', { channel: dd.ch, post: dd.post, body: p.body, reply_to: dd.rp || 0 }).then(function (r) { if (r && r.message) { r.message.tp = dd.post; r.message.ch = dd.ch; } return r; });
+        return _ccL.call(this, 'disc_send', { channel: dd.ch, post: dd.post, body: p.body, reply_to: dd.rp || 0 }).then(function (r) { if (r && r.message) { r.message.tp = dd.post; r.message.ch = dd.ch; try { var cx = window.__discCtx; if (cx && cx.post === dd.post) r.message.pq = { n: ((CHI[dd.ch] || chatOf(dd.ch) || {}).name || ''), t: cx.label || '' }; } catch (e) {} } return r; });
       }
       var q = _ccL.apply(this, arguments); if (a !== 'group_create') return q;
       return q.then(function (r) {
@@ -12863,7 +12867,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       }
       if (g) {
         var r = mk('button', 'zrow'); r.type = 'button'; var av = mk('span', 'zav'); av.style.cssText = 'width:40px;height:40px;font-size:17px;flex:none'; try { setAv(av, { phone: g.id, name: g.name, group: true, photo_url: g.photo_url }); } catch (e) { av.textContent = Array.from(g.name || '#')[0]; }
-        var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var a1 = mk('div', '', 'Linked group'); a1.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:2px'; var a2 = mk('div', '', g.name); a2.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; var a3 = mk('div', '', fullNum(g.members) + (g.members === 1 ? ' member' : ' members')); a3.style.cssText = 'font-size:13px;color:var(--muted)'; tx.appendChild(a1); tx.appendChild(a2); tx.appendChild(a3); r.appendChild(av); r.appendChild(tx);
+        var tx = mk('span'); tx.style.cssText = 'flex:1;min-width:0'; var a2 = mk('div', '', g.name); a2.style.cssText = 'font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; tx.appendChild(a2); r.appendChild(av); r.appendChild(tx);
         /* admins get options (open / remove); everyone else just opens the group */
         r.addEventListener('click', function () { if (canLink && g.canUnlink) zsheet(g.name, [['Open group', openGroup], ['Remove group', removeGroup]]); else openGroup(); });
         card().appendChild(r);
@@ -12887,7 +12891,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       /* Subscribe, Forward, Share, Unsubscribe and the forward circles all share the app colour */
       '.chshare,#threadView.chanview #msgs .bub.media .mfwd{background:color-mix(in srgb,var(--acc,#21c063) 14%,var(--card))!important;color:var(--acc,#21c063)!important;border-color:color-mix(in srgb,var(--acc,#21c063) 45%,var(--border))!important}',
       '.chcard .ci,.chcard.out .ci{background:color-mix(in srgb,var(--acc,#21c063) 16%,transparent)!important;color:var(--acc,#21c063)!important}',
-      '.chsm,.chsm:visited{color:var(--acc,#21c063)!important;font-weight:800!important}',
+      '.chsm,.chsm:visited{color:#21c063!important;font-weight:800!important}:root[data-theme="light"] .chsm,:root[data-theme="light"] .chsm:visited{color:#0f9d4f!important}',
       /* picture button on the right, edit pencil at the top right of the info page */
       '.chcam{left:auto!important;right:-2px!important}',
       '.chedit{position:absolute;top:4px;right:10px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0;z-index:2}.chedit svg{width:22px;height:22px;fill:currentColor}.chedit:active{transform:scale(.92)}',
@@ -12953,7 +12957,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     var KINDS = { image: 'Photo', video: 'Video', file: 'File', poll: 'Poll', fwd: 'Forwarded post' };
     var sty = document.createElement('style');
     sty.textContent = [
-      '#discCtx{display:none;margin:6px 12px 0;padding:8px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--acc,#21c063) 40%,var(--border));background:color-mix(in srgb,var(--acc,#21c063) 10%,var(--card));font-size:13.5px;position:relative;z-index:6}',
+      '#discCtx{display:none;margin:6px 10px 0;padding:8px 10px 8px 12px;border-radius:14px;border:0;border-left:4px solid var(--acc,var(--accent,#21c063));background:var(--card);color:var(--text);font-size:13.5px;position:relative;z-index:7;transform:translateY(calc(-1*var(--dockH,0px)));box-shadow:0 1px 5px color-mix(in srgb,var(--text) 22%,transparent)}',
       '#discCtx.on{display:flex;align-items:center;gap:10px}#discCtx .t{flex:1;min-width:0}#discCtx b{display:block;color:var(--acc,#21c063);font-size:13px}#discCtx .p{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.85}#discCtx button{border:0;background:transparent;color:inherit;font-size:18px;padding:4px 6px}',
       '.cdact{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.cdact button{border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;font-family:inherit}.cdact button.on{border-color:var(--acc,#21c063);background:color-mix(in srgb,var(--acc,#21c063) 18%,transparent)}.cdact button.cdr{color:var(--acc,#21c063);border-color:transparent;padding-left:4px;padding-right:6px}',
       '.dflash{animation:dfl 1.8s ease-out}@keyframes dfl{0%,45%{box-shadow:0 0 0 3px var(--acc,#21c063)}100%{box-shadow:0 0 0 0 transparent}}'
@@ -12961,9 +12965,10 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     document.head.appendChild(sty);
 
     function ensureBar() { if (bar && bar.isConnected) return bar; var comp = $('comp'); if (!comp || !comp.parentNode) return null; bar = mk('div'); bar.id = 'discCtx'; comp.parentNode.insertBefore(bar, comp); return bar; }
+    function chName(ph) { var n = ''; try { n = ((typeof CHI !== 'undefined' && CHI[ph]) || chatOf('c:' + ph) || chatOf(ph) || {}).name || ''; } catch (e) {} return n || 'Channel'; }
     function drawCtx() {
       if (!ensureBar()) return; bar.textContent = ''; if (!CTX) { bar.className = ''; return; } bar.className = 'on';
-      var t = mk('div', 't'); t.appendChild(mk('b', '', CTX.rp ? 'Replying to ' + CTX.rpName : 'Commenting on a channel post')); t.appendChild(mk('span', 'p', CTX.rp ? CTX.rpText : CTX.label));
+      var t = mk('div', 't'); t.appendChild(mk('b', '', chName(CTX.ch))); t.appendChild(mk('span', 'p', CTX.rp ? CTX.rpText : CTX.label));
       var x = mk('button', '', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', 'Stop commenting');
       x.addEventListener('click', function () { if (CTX && CTX.rp) { CTX.rp = 0; } else { CTX = null; } drawCtx(); });
       bar.appendChild(t); bar.appendChild(x);
@@ -15488,7 +15493,7 @@ html.islight #zdd button.dng{color:#d93a3a!important}
 .chshare svg,.mfwd svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important}
 .chshare:active,.mfwd:active{transform:scale(.9)}
 .chbody.chclamp,.mcap.chclamp{overflow:hidden}
-.chsm{display:inline-block;margin:6px 0 0;padding:4px 0;border:none;background:none;color:var(--acc,#21c063);font-weight:700;font-size:15px}
+.chsm{display:inline-block;margin:6px 0 0;padding:4px 0;border:none;background:none;color:#21c063;font-weight:800;font-size:15px}
 #zpm{position:fixed;z-index:100003;min-width:230px;max-width:calc(100vw - 16px);overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:6px;transform-origin:top right;animation:zpmIn .16s ease-out}
 @keyframes zpmIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 #zpm button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:none;background:none;color:inherit;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px}
