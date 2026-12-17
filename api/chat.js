@@ -2686,7 +2686,9 @@ module.exports = async (req, res) => {
         let lj = null; try { lj = JSON.parse(body.slice(7)); } catch (e) {}
         const la = Number(lj && lj.lat), lo = Number(lj && lj.lng);
         if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) return res.status(400).json({ error: 'That location could not be used.' });
-        body = '__loc__' + JSON.stringify({ lat: +la.toFixed(6), lng: +lo.toFixed(6) });
+        const lcl = { lat: +la.toFixed(6), lng: +lo.toFixed(6) };
+        if (typeof lj.t === 'string' && lj.t.trim()) lcl.t = lj.t.trim().slice(0, 600); /* the caption stays inside the same message, like media captions */
+        body = '__loc__' + JSON.stringify(lcl);
       } else if (/^__[a-z]+__/.test(body)) {
         if (body.indexOf('__media__') !== 0) return res.status(400).json({ error: 'Bad request.' });
         let mj = null; try { mj = JSON.parse(body.slice(9)); } catch (e) {}
