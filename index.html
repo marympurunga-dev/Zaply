@@ -1059,6 +1059,14 @@
 #zmbar button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--text,#fff);font-size:12px;padding:8px 14px}
 #zmbar button svg{color:#25d366}
 #msgs .zmsel{outline:2px solid rgba(37,211,102,.7);outline-offset:2px}
+#msgs .bub{-webkit-touch-callout:none}#msgs .bub img,#msgs .bub video{-webkit-touch-callout:none;-webkit-user-drag:none}
+#zcm{position:fixed;z-index:96;background:#10171b;color:#fff;border-radius:14px;min-width:220px;max-width:calc(100vw - 16px);padding:6px 0;box-shadow:0 8px 30px rgba(0,0,0,.5);overflow-y:auto;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#zcm button{display:flex;align-items:center;gap:14px;width:100%;min-height:44px;text-align:left;background:none;border:0;color:inherit;font-size:16px;font-weight:600;padding:10px 20px;border-radius:0;cursor:pointer}
+#zcm button svg{flex:none;opacity:.85}
+#zcm button:hover,#zcm button:focus-visible{background:rgba(127,127,127,.2);outline:0}
+#zcm button.dng{color:#ff6b6b}
+html.islight #zcm{background:#fff;color:#111b21;box-shadow:0 8px 28px rgba(0,0,0,.2)}
+html.islight #zcm button.dng{color:#d93025}
 </style>
 <style id="v3">
 #fChan{flex:none}
@@ -1735,7 +1743,7 @@ html body .zsheet-t{padding:8px 14px!important;font-size:15px!important}
       </div>
       <div id="emojiBox" class="emojibox hidden"></div>
       <div id="camEd" class="hidden"><div class="ced-top"><button id="cedX" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div style="display:flex;gap:6px"><button id="cedSave" aria-label="Save"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg></button><button id="cedHD" aria-label="HD quality">HD</button><button id="cedBri" aria-label="Brighten">☀</button><button id="cedRot" aria-label="Crop and rotate"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg></button><button id="cedEmo" aria-label="Stickers"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6l8-8z"/><path d="M20 12h-4a2 2 0 0 0-2 2v4"/><path d="M8.5 9.5h.01M14.5 9.5h.01"/></svg></button><button id="cedTxt" aria-label="Text">Aa</button><button id="cedDraw" aria-label="Draw"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/></svg></button></div></div><div class="ced-stage"><div class="ced-wrap" id="cedWrap"><canvas id="cedBase"></canvas><canvas id="cedInk"></canvas><div id="cedItems"></div></div></div><div id="cedTools"><div id="cedT_draw"><button class="ced-sw on" data-c="#ffffff" style="background:#ffffff"></button><button class="ced-sw" data-c="#ff3b30" style="background:#ff3b30"></button><button class="ced-sw" data-c="#ffcc00" style="background:#ffcc00"></button><button class="ced-sw" data-c="#34c759" style="background:#34c759"></button><button class="ced-sw" data-c="#0a84ff" style="background:#0a84ff"></button><button class="ced-sw" data-c="#bf5af2" style="background:#bf5af2"></button><button class="ced-sw" data-c="#000000" style="background:#000000"></button><button class="ced-b" id="cedUndo" style="background:#444">Undo</button></div><div id="cedT_txt"><input id="cedTxtIn" maxlength="80" placeholder="Type text"><button class="ced-b" id="cedTxtAdd">Add</button></div><div id="cedT_emo"><button class="ced-e">😀</button><button class="ced-e">😂</button><button class="ced-e">😍</button><button class="ced-e">🥰</button><button class="ced-e">😎</button><button class="ced-e">🤩</button><button class="ced-e">😭</button><button class="ced-e">😡</button><button class="ced-e">👍</button><button class="ced-e">🙏</button><button class="ced-e">👏</button><button class="ced-e">🔥</button><button class="ced-e">❤️</button><button class="ced-e">💯</button><button class="ced-e">🎉</button><button class="ced-e">✨</button><button class="ced-e">😅</button><button class="ced-e">🤣</button><button class="ced-e">😘</button><button class="ced-e">🥺</button><button class="ced-e">🙌</button><button class="ced-e">💪</button><button class="ced-e">🌹</button><button class="ced-e">🎂</button><button class="ced-e">🎁</button><button class="ced-e">⭐</button><button class="ced-e">😴</button><button class="ced-e">🤔</button><button class="ced-e">😜</button><button class="ced-e">💔</button></div></div><div class="ced-cap"><input id="cedCap" maxlength="300" placeholder="Add a caption..."><button id="cedVO" aria-label="View once">1</button></div><div class="ced-bot"><div class="ced-chip" id="cedTo"></div><button id="cedSend" aria-label="Send"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M3 20.5v-6.8l11-1.7-11-1.7V3.5L22 12z"/></svg></button></div><div id="cedTxtOv" class="hidden"><div class="cto-top"><button id="ctoDone" class="cto-t">Done</button><div style="display:flex;gap:8px"><button id="ctoAl" aria-label="Align"></button><button id="ctoBg" aria-label="Background">A</button></div></div><div class="cto-mid"><textarea id="ctoIn" rows="1" placeholder="Add text" maxlength="120"></textarea></div><div class="cto-bot"><input type="range" id="ctoHue" min="0" max="100" value="0" aria-label="Colour"><div id="ctoFonts"></div></div></div><div id="cedStk" class="hidden"><div class="stk-sheet"><div class="stk-h"></div><div class="stk-tabs"><button data-t="e">&#128578;</button><button data-t="s">Stickers</button><button data-t="p">&#11088; Premium</button></div><div class="stk-body" id="stkBody"></div></div></div><div id="cedCrop" class="hidden"><div id="ccStage"><div id="ccWrap"><canvas id="ccCv"></canvas><div id="ccBox"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div></div></div><div class="cc-bar"><button id="ccCancel">Cancel</button><button id="ccRot" aria-label="Rotate"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5"/></svg></button><button id="ccDone">Done</button></div></div></div>
-      <input id="fileImg" type="file" accept="image/*,video/*" multiple hidden><input id="fileCam" type="file" accept="image/*" capture="environment" hidden><input id="fileAny" type="file" hidden><input id="fileAudio" type="file" hidden>
+      <input id="fileImg" type="file" accept="image/*,video/*" multiple hidden><input id="fileCam" type="file" accept="image/*" capture="environment" hidden><input id="fileAny" type="file" multiple hidden><input id="fileAudio" type="file" hidden>
       <div id="recBar" class="recbar hidden"><button id="recCancel" aria-label="Cancel recording"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button><span class="recdot"></span><span id="recT">0:00</span><span style="flex:1;opacity:.7;font-size:13px">Recording&hellip;</span><button id="recSend" aria-label="Send voice message"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>
       <div id="blockBar" class="blockbar hidden"><span id="blockBarT"></span><button id="blockBarBtn">Unblock</button></div>
       <div class="comp" id="comp">
@@ -5826,11 +5834,10 @@ ZW|Zimbabwe|263`;
     function zpBubble(m) { return document.querySelector('#msgs .bub[data-id="' + m.id + '"]'); }
     function zpResult(el, txt) { var o = el.querySelector('.zp-res') || el.appendChild(mk('div', 'zp-res')); o.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.25);font-size:14px'; o.textContent = txt; }
     window.zpTranslate = function (m, text) {
-      if (window.zPremGate('To translate messages you need to subscribe to Zanply Premium')) return;
-      zsheet('Translate to', ['English', 'Swahili', 'French', 'Spanish', 'Arabic', 'Portuguese', 'Hindi', 'German'].map(function (l) { return [l, function () {
+      window.zLangPick(function (l) {
         var el = zpBubble(m); if (el) zpResult(el, 'Translating\u2026');
         chatCall('ai_translate', { text: text, lang: l }).then(function (r) { if (el) zpResult(el, r.text); }, function (e) { if (el) zpResult(el, (e && e.message) || 'Translation is not available yet.'); });
-      }]; }));
+      });
     };
     window.zpTranscribe = function (m, aud) {
       if (window.zPremGate('To transcribe voice notes you need to subscribe to Zanply Premium')) return;
@@ -6566,21 +6573,47 @@ ZW|Zimbabwe|263`;
       var el = document.querySelector('.bub[data-t="' + it.t + '"]'); if (el) el.remove();
       try { renderChats(); } catch (e) {}
     }
+    function linkedBlock() { try { return !!(localStorage.getItem('zaply_linked_dev') && localStorage.getItem('zaply_linked_dev') === getToken()); } catch (e) { return false; } }
+    var LINKED_MSG = 'Sending from a linked browser is not available yet. Use your phone.';
+    /* builds one outbox entry. With defer = true the one-shot flags (discussion "reply to" context, silent channel post) are only used up once the message is really delivered */
+    function mkOutItem(to, body, defer) {
+      var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: to, body: body }, post = [];
+      try { var dx = window.__discCtx; if (dx && dx.g === to && isGroupId(to) && (body.indexOf('__') !== 0 || body.indexOf('__media__') === 0 || body.indexOf('__loc__') === 0)) { it.disc = { ch: dx.ch, post: dx.post, rp: dx.rp || 0 }; post.push(function () { window.__discAfterQueue(); }); } } catch (e) {}
+      if (window.__chSilentNext && /^c:\d+$/.test(to)) { it.silent = 1; post.push(function () { window.__chSilentNext = false; try { document.dispatchEvent(new Event('chsilent')); } catch (e) {} }); }
+      if (defer) it.post = post; else post.forEach(function (f) { try { f(); } catch (e) {} });
+      return it;
+    }
     function queueMsg(to, body) {
-      try { if (localStorage.getItem('zaply_linked_dev') && localStorage.getItem('zaply_linked_dev') === getToken()) return toast('Sending from a linked browser is not available yet. Use your phone.'); } catch (e) {}
-      var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: to, body: body };
-      try { var dx = window.__discCtx; if (dx && dx.g === to && isGroupId(to) && (body.indexOf('__') !== 0 || body.indexOf('__media__') === 0 || body.indexOf('__loc__') === 0)) { it.disc = { ch: dx.ch, post: dx.post, rp: dx.rp || 0 }; window.__discAfterQueue(); } } catch (e) {}
-      if (window.__chSilentNext && /^c:\d+$/.test(to)) { it.silent = 1; window.__chSilentNext = false; try { document.dispatchEvent(new Event('chsilent')); } catch (e) {} }
+      if (linkedBlock()) return toast(LINKED_MSG);
+      var it = mkOutItem(to, body, false);
       var a = outbox(); a.push(it); setOutbox(a); pendBubble(it); try { renderChats(); } catch (e) {} flushOutbox();
+    }
+    /* encrypt (one-to-one chats) and send one outbox entry; resolves with the server's answer */
+    function deliverItem(it) {
+      var plainBody = it.body;
+      var prep = (isGroupId(it.to) || isCallMsg(plainBody)) ? Promise.resolve(plainBody) : E2E.encrypt(it.to, plainBody);
+      return prep.then(function (wire) { return chatCall('send', Object.assign(it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }, it.disc ? { disc: it.disc } : {})); }).then(function (res) { return { res: res, plainBody: plainBody }; });
+    }
+    function afterDelivered(it, res, plainBody) {
+      try { outgoingFx(); } catch (e) {}
+      try { loadChats(); } catch (e) {}
+      if (it.to === openWith) { addMsg(Object.assign({}, res.message, { body: plainBody })); saveThread(openWith); $('msgs').scrollTop = $('msgs').scrollHeight; }
+    }
+    /* like queueMsg, but nothing is queued or retried in the background: the promise resolves only after the server has accepted the message and rejects if it has not */
+    function sendNow(to, body) {
+      if (linkedBlock()) return Promise.reject(new Error(LINKED_MSG));
+      var it = mkOutItem(to, body, true);
+      return deliverItem(it).then(function (r) {
+        try { afterDelivered(it, r.res, r.plainBody); } catch (e) { try { console.error(e); } catch (x) {} }   /* the message is delivered: a display problem must never look like a failed send */
+        (it.post || []).forEach(function (f) { try { f(); } catch (e) {} });
+        return r.res;
+      });
     }
     function flushOutbox() {
       if (flushing) return; var a = outbox(); if (!a.length) return;
-      flushing = true; var it = a[0], plainBody = it.body;
-      var prep = (isGroupId(it.to) || isCallMsg(plainBody)) ? Promise.resolve(plainBody) : E2E.encrypt(it.to, plainBody);
-      prep.then(function (wire) { return chatCall('send', Object.assign(it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }, it.disc ? { disc: it.disc } : {})); }).then(function (res) {
-        dropPending(it); try { outgoingFx(); } catch (e) {}
-        try { loadChats(); } catch (e) {}
-        if (it.to === openWith) { addMsg(Object.assign({}, res.message, { body: plainBody })); saveThread(openWith); $('msgs').scrollTop = $('msgs').scrollHeight; }
+      flushing = true; var it = a[0];
+      deliverItem(it).then(function (r) {
+        dropPending(it); afterDelivered(it, r.res, r.plainBody);
         flushing = false; flushOutbox();
       }).catch(function (e) {
         flushing = false;
@@ -7176,7 +7209,7 @@ ZW|Zimbabwe|263`;
     function previewOf(b, pending) {
       if (typeof b !== 'string') return '';
       if (b.indexOf('__call__') === 0) return '\ud83d\udcde Call';
-      if (b.indexOf('__loc__') === 0) return '\ud83d\udccd Location';
+      if (b.indexOf('__loc__') === 0) { var lc0 = parseTail(b, 7); return '\ud83d\udccd ' + ((lc0 && lc0.t) ? String(lc0.t).replace(/\s+/g, ' ').slice(0, 60) : 'Location'); }
       if (b.indexOf('__fwd__') === 0) { var fw0 = parseTail(b, 7) || {}; return '\u21AA ' + String(fw0.t || 'Forwarded post').replace(/\s+/g, ' ').slice(0, 60); }
       if (b.indexOf('__chpost__') === 0) { var cp0 = parseTail(b, 10) || {}; return '\ud83d\udce2 ' + String(cp0.t || 'Channel post').replace(/\s+/g, ' ').slice(0, 60); }
       if (b.indexOf('__game__') === 0) return '\ud83c\udfae Tic-Tac-Toe';
@@ -7217,13 +7250,23 @@ ZW|Zimbabwe|263`;
       var a = mout(); a.forEach(function (x) { if (x.t === t) x.st = 'p'; }); setMout(a); paintPending();
       if (navigator.onLine === false) toast('No internet. It will send when you are back online.'); flushMedia();
     }
-    function uploadMedia(chat, blob) {
+    function uploadMedia(chat, blob, onProgress) {
       var group = isGroupId(chat);
       return blob.arrayBuffer().then(function (ab) { var u8 = new Uint8Array(ab); return group ? u8 : E2E.encryptBytes(chat, u8); }).then(function (out) {
         return chatCall('media_sign', { to: chat, size: out.length }).then(function (sg) {
           var fd = new FormData(); fd.append('file', new Blob([out]));
           fd.append('api_key', sg.api_key); fd.append('timestamp', sg.timestamp); fd.append('signature', sg.signature); fd.append('public_id', sg.public_id); fd.append('type', sg.type);
-          return fetch('https://api.cloudinary.com/v1_1/' + sg.cloud_name + '/raw/upload', { method: 'POST', body: fd }).then(function (up) { if (!up.ok) throw new Error('Upload failed. Try again.'); return { id: sg.id }; });
+          var upUrl = 'https://api.cloudinary.com/v1_1/' + sg.cloud_name + '/raw/upload';
+          if (onProgress && window.XMLHttpRequest) {   /* fetch cannot report upload progress, so a caller that wants it gets the same request through XMLHttpRequest */
+            return new Promise(function (resolve, reject) {
+              var xh = new XMLHttpRequest(); xh.open('POST', upUrl);
+              xh.upload.onprogress = function (ev) { if (ev && ev.lengthComputable && ev.total) { try { onProgress(Math.min(0.99, ev.loaded / ev.total)); } catch (e) {} } };
+              xh.onload = function () { if (xh.status >= 200 && xh.status < 300) { try { onProgress(1); } catch (e) {} resolve({ id: sg.id }); } else reject(new Error('Upload failed. Try again.')); };
+              xh.onerror = xh.ontimeout = xh.onabort = function () { reject(new Error('Could not reach the file server. Check your internet.')); };
+              xh.send(fd);
+            });
+          }
+          return fetch(upUrl, { method: 'POST', body: fd }).then(function (up) { if (!up.ok) throw new Error('Upload failed. Try again.'); return { id: sg.id }; });
         });
       });
     }
@@ -7244,15 +7287,35 @@ ZW|Zimbabwe|263`;
         mflush = false;
         if (e && e.gone) { dropMedia(it); return flushMedia(); }
         if (e && e.blocked) { curBlocked = true; setBlockedUI(); dropMedia(it); return toast((e && e.message) || 'You blocked this contact.'); }
-        var a = mout(); a.forEach(function (y) { if (y.t === it.t) y.st = 'f'; }); setMout(a); paintPending();
-        toast('Could not send. Tap Retry.'); flushMedia();
+        var why = (e && e.message) ? String(e.message) : ''; if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'Could not reach the file server. Check your internet.'; try { console.error('media send failed', e); } catch (x) {}
+        var a = mout(); a.forEach(function (y) { if (y.t === it.t) { y.st = 'f'; y.why = why; } }); setMout(a); paintPending();
+        toast(why ? 'Could not send: ' + why : 'Could not send. Tap Retry.'); flushMedia();
       });
     }
     window.addEventListener('online', function () { var a = mout(); a.forEach(function (x) { if (x.st === 'f') x.st = 'p'; }); setMout(a); paintPending(); flushMedia(); });
     setInterval(flushMedia, 6000);
+    /* size limit (30 MB, 150 MB with Premium). Returns true when the file is blocked; onCut receives the shortened file if the person chooses "Cut file to 30 MB" */
+    function mediaTooBig(blob, onCut) {
+      var zpCap = (window.zIsPremium && window.zIsPremium() ? 150 : 30) * 1048576; if (blob.size <= zpCap) return false;
+      if (window.zPremGate && !window.zIsPremium()) window.zPremGate('To send a file above 30 MB you have to subscribe to Zanply Premium', { label: 'Cut file to 30 MB', fn: function () { window.zCutTo30(blob, onCut); } });
+      else toast('That file is too big. The limit is 150 MB.');
+      return true;
+    }
+    /* upload + send as ONE message (the caption, if any, is meta.t). Resolves only after the server accepted it; rejects otherwise so the caller can keep the draft.
+       holder remembers the finished upload, so a retry does not upload the file again. */
+    function sendMediaNow(chat, kind, blob, meta, onCut, holder, onProgress) {
+      if (!chat) return Promise.reject(new Error('Open a chat first.'));
+      if (mediaTooBig(blob, onCut)) { var eg = new Error('That file is too big to send.'); eg.handled = true; return Promise.reject(eg); }
+      var group = isGroupId(chat);
+      var up = holder && holder.id ? (onProgress && onProgress(1), Promise.resolve({ id: holder.id })) : uploadMedia(chat, blob, onProgress).then(function (r) { if (holder) holder.id = r.id; return r; });
+      return up.then(function (r) {
+        mediaCache[r.id] = Promise.resolve(new Blob([blob], { type: (meta && meta.m) || blob.type }));
+        return sendNow(chat, '__media__' + JSON.stringify(Object.assign({ id: r.id, c: 1, k: kind, e: group ? 0 : 1 }, meta || {}))).catch(function (e) { delete mediaCache[r.id]; throw e; });
+      });
+    }
     function sendMedia(chat, kind, blob, meta) {
       if (!chat) return Promise.resolve();
-      { var zpCap = (window.zIsPremium && window.zIsPremium() ? 150 : 30) * 1048576; if (blob.size > zpCap) { if (window.zPremGate && !window.zIsPremium()) window.zPremGate('To send a file above 30 MB you have to subscribe to Zanply Premium', { label: 'Cut file to 30 MB', fn: function () { window.zCutTo30(blob, function (f) { sendMedia(chat, kind, f, Object.assign({}, meta || {}, { m: f.type || (meta && meta.m), n: f.name || (meta && meta.n), s: f.size })); }); } }); else toast('That file is too big. The limit is 150 MB.'); return Promise.resolve(); } }
+      if (mediaTooBig(blob, function (f) { sendMedia(chat, kind, f, Object.assign({}, meta || {}, { m: f.type || (meta && meta.m), n: f.name || (meta && meta.n), s: f.size })); })) return Promise.resolve();
       var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: chat, kind: kind, meta: meta || {}, st: 'p' };
       return moPut(it.t, blob).then(function () {
         var a = mout(); a.push(it); setMout(a);
@@ -7654,7 +7717,7 @@ ZW|Zimbabwe|263`;
         if (m.mine || autoDl('photos')) load(); else { box.classList.add('err'); box.textContent = 'Tap to download photo'; box.onclick = load; }
         addFwd();
       } else if (meta.k === 'video') {
-        b.classList.add('ovt');
+        if (!meta.t || isCh(chat)) b.classList.add('ovt');   /* the time sits on the picture only when there is no caption under it */
         var vx = mk('div', 'mvx'), ar = (meta.w && meta.h) ? Math.min(Math.max(meta.w / meta.h, 0.56), 1.78) : 0.5625;
         vx.style.aspectRatio = String(ar); var vinfo = mk('div', 'mvi'), vpl = mk('button', 'mvpl'); vpl.setAttribute('aria-label', 'Play'); vpl.innerHTML = PLAY_SVG;
         vx.appendChild(vpl); vx.appendChild(vinfo); b.appendChild(vx);
@@ -7707,6 +7770,7 @@ ZW|Zimbabwe|263`;
         });
       }
       if (isCh(chat)) chMediaExtras(b, meta, chat);
+      else if (meta.t && meta.k !== 'image' && meta.k !== 'audio') b.appendChild(mk('div', 'mcap', meta.t));   /* videos and documents show their caption in every chat (channels do it in chMediaExtras) */
       return b;
     }
 
@@ -7898,7 +7962,9 @@ ZW|Zimbabwe|263`;
       b.appendChild(mk('div', 'locs', (+l.lat).toFixed(5) + ', ' + (+l.lng).toFixed(5)));
       var o = mk('button', 'locb', 'Open in Maps');
       o.addEventListener('click', function () { window.open('https://www.google.com/maps?q=' + (+l.lat) + ',' + (+l.lng), '_blank', 'noopener'); });
-      b.appendChild(o); return b;
+      b.appendChild(o);
+      if (l.t) b.appendChild(mk('div', 'mcap', String(l.t)));
+      return b;
     }
     function sendLocation() {
       var chat = openWith; if (!chat) return;
@@ -8257,13 +8323,40 @@ ZW|Zimbabwe|263`;
       }]]);
     }
     (function () {
-      var tm = 0, sx = 0, sy = 0, armed = null, box = $('msgs');
+      /* Patch 5: press and hold (touch) or right-click (mouse) opens the message menu. Scrolling never opens it. */
+      var tm = 0, sx = 0, sy = 0, armed = null, box = $('msgs'), lastScroll = 0, touching = false, touchUntil = 0, moved = false, lastOpen = 0;
       function bub(e) { return e.target.closest && e.target.closest('.bub[data-id]'); }
-      box.addEventListener('touchstart', function (e) { armed = null; var b = bub(e); if (!b) return; var t = e.touches[0]; sx = t.clientX; sy = t.clientY; clearTimeout(tm); tm = setTimeout(function () { armed = b; if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} } }, 550); }, { passive: true });
-      box.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 8 || Math.abs(t.clientY - sy) > 8) { clearTimeout(tm); armed = null; } }, { passive: true });
-      box.addEventListener('touchend', function (e) { clearTimeout(tm); if (armed) { e.preventDefault(); var b = armed; armed = null; msgBar(b); } });
-      box.addEventListener('touchcancel', function () { clearTimeout(tm); armed = null; });
-      box.addEventListener('contextmenu', function (e) { var b = bub(e); if (b) { e.preventDefault(); msgBar(b); } });
+      function field(e) { return !!(e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"]')); }
+      function cancel() { clearTimeout(tm); armed = null; }
+      function buzz() { if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} } }
+      function selOf(b) { try { var q = window.getSelection(); if (q && !q.isCollapsed && b.contains(q.anchorNode) && b.contains(q.focusNode)) return String(q).trim(); } catch (x) {} return ''; }
+      function open(b, ev) {
+        cancel(); lastOpen = Date.now();
+        if (ev.touch) { try { var q = window.getSelection(); if (q && q.removeAllRanges) q.removeAllRanges(); } catch (x) {} }
+        msgBar(b, ev);
+      }
+      box.addEventListener('touchstart', function (e) {
+        cancel(); moved = false; touching = true;
+        var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+        var b = bub(e); if (!b || field(e) || e.touches.length > 1) return;
+        if (Date.now() - lastScroll < 150) return; /* the finger landed while the list was still scrolling */
+        tm = setTimeout(function () { armed = b; buzz(); }, 550);
+      }, { passive: true });
+      box.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10 || e.touches.length > 1) { moved = true; cancel(); } }, { passive: true });
+      box.addEventListener('scroll', function () { lastScroll = Date.now(); cancel(); }, { passive: true });
+      box.addEventListener('touchend', function (e) {
+        touching = false; touchUntil = Date.now() + 700; clearTimeout(tm);
+        if (armed) { e.preventDefault(); var b = armed; armed = null; open(b, { touch: true }); }
+        else if (Date.now() - lastOpen < 800) e.preventDefault(); /* no tap after the menu opened */
+      });
+      box.addEventListener('touchcancel', function () { touching = false; touchUntil = Date.now() + 700; cancel(); });
+      box.addEventListener('contextmenu', function (e) {
+        var b = bub(e); if (!b || field(e)) return;
+        var now = Date.now(), touch = e.pointerType === 'touch' || (!e.pointerType && (touching || now < touchUntil));
+        e.preventDefault();
+        if (touch) { if (moved || now - lastScroll < 250 || now - lastOpen < 700) return; buzz(); open(b, { touch: true }); return; }
+        open(b, { mouse: true, x: e.clientX, y: e.clientY, sel: selOf(b) });
+      });
       box.addEventListener('copy', function (e) { if (openWith && acpOn(openWith)) e.preventDefault(); });
     })();
     function openKept() {
@@ -12310,12 +12403,19 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   /* ---------- composer: camera sheet (Gallery / Camera / Files), + menu only AI image + Location ---------- */
   /* live camera: opens the in-app viewfinder instead of the phone's file picker */
   function chatCamera() {
-    if (!(window.zOpenCamera && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $('fileCam').click(); return; }
     camChat = openWith;
-    window.zOpenCamera(function (f) {
-      try { var dt = new DataTransfer(); dt.items.add(f); $('fileCam').files = dt.files; $('fileCam').dispatchEvent(new Event('change')); }
-      catch (e) { toast('Could not use the photo'); }
-    }, 'environment');
+    function native() { camChat = openWith; $('fileCam').click(); }   /* the phone's own camera app (or a file chooser on a computer) */
+    function live() {
+      window.zOpenCamera(function (f) {
+        try { var dt = new DataTransfer(); dt.items.add(f); $('fileCam').files = dt.files; $('fileCam').dispatchEvent(new Event('change')); }
+        catch (e) { toast('Could not use the photo'); }
+      }, 'environment');
+    }
+    if (!(window.zOpenCamera && navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { native(); return; }
+    /* if the in-app camera cannot work (permission blocked, or no camera on this computer) use the native picker instead of a dead screen */
+    var blocked = (navigator.permissions && navigator.permissions.query) ? navigator.permissions.query({ name: 'camera' }).then(function (s) { return s.state === 'denied'; }, function () { return false; }) : Promise.resolve(false);
+    var hasCam = navigator.mediaDevices.enumerateDevices ? navigator.mediaDevices.enumerateDevices().then(function (d) { return d.some(function (x) { return x.kind === 'videoinput'; }); }, function () { return true; }) : Promise.resolve(true);
+    Promise.all([blocked, hasCam]).then(function (r) { if (r[0] || !r[1]) native(); else live(); }, live);
   }
   Array.prototype.forEach.call($('plusMenu').querySelectorAll('button'), function (b) { var a = b.getAttribute('data-a'); if (a !== 'ai' && a !== 'loc') b.remove(); });
   $('btnCamera').addEventListener('click', function (e) {
@@ -12327,23 +12427,35 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
       }); d.appendChild(pill);
     });
   }, true);
-  $('btnPlus').addEventListener('click', function (e) {
-    e.stopImmediatePropagation(); if (!openWith) return; camChat = openWith; $('plusMenu').classList.add('hidden'); $('emojiBox').classList.add('hidden');
+  /* paperclip: Gallery / Camera / Files / Location. All four feed the existing attachment tray above the composer. */
+  function openAttachSheet() {
+    if (!openWith || document.querySelector('.v3sheet > .attsheet')) return;
+    camChat = openWith; $('plusMenu').classList.add('hidden'); $('emojiBox').classList.add('hidden');
     var PIN = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
     sheet(function (d, close) {
-      d.className = 'attsheet'; d.appendChild(mk('div', 'ath'));
+      d.className = 'attsheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Attach');
+      d.appendChild(mk('div', 'ath')); d.appendChild(mk('div', 'att-title', 'Attach'));
       var g = mk('div', 'attgrid');
       function add(label, icon, color, fn) {
-        var b = mk('button'); b.innerHTML = '<span class="atic" style="background:' + color + '">' + icon + '</span><span class="atl">' + label + '</span>';
+        var b = mk('button'); b.type = 'button'; b.setAttribute('aria-label', label);
+        b.innerHTML = '<span class="atic" style="background:' + color + '">' + icon + '</span><span class="atl">' + label + '</span>';
         b.addEventListener('click', function () { close(); camChat = openWith; fn(); }); g.appendChild(b);
       }
-      add('Camera', ico(P.cam), '#ef5a3c', function () { chatCamera(); });
       add('Gallery', ico(P.img), '#7b5cf0', function () { $('fileImg').click(); });
+      add('Camera', ico(P.cam), '#ef5a3c', function () { chatCamera(); });
       add('Files', ico(P.file), '#2f8cf0', function () { $('fileAny').click(); });
-      add('Location', PIN, '#1fa855', function () { var src = $('plusMenu').querySelector('button[data-a="loc"]'); if (src) src.click(); });
+      add('Location', PIN, '#1fa855', function () {
+        if (window.sendLocation) return window.sendLocation();
+        var src = $('plusMenu').querySelector('button[data-a="loc"]'); if (src) src.click();
+      });
       d.appendChild(g);
+      var onKey = function (e) { if (!document.body.contains(d)) { document.removeEventListener('keydown', onKey); return; } if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); close(); } };
+      document.addEventListener('keydown', onKey);
+      setTimeout(function () { try { g.firstChild.focus({ preventScroll: true }); } catch (x) {} }, 30);
     });
-  }, true);
+  }
+  window.zOpenAttach = openAttachSheet;
+  $('btnPlus').addEventListener('click', function (e) { e.stopImmediatePropagation(); openAttachSheet(); }, true);
 
   /* ---------- Info page ---------- */
   function contactText() { return (savedName(openUser.phone) || openUser.name || '') + ' ' + openUser.phone; }
@@ -12461,10 +12573,18 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     var ph = openWith, km = ph ? keptMap(ph) : {}, all = msSel.length && msSel.every(function (i) { return km[i]; });
     $('msStar').innerHTML = ico(all ? 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' : P.star);
     var md = document.getElementById('msMenu'); if (md && !on) md.remove();
+    if (!on) { try { closeCtx(); } catch (e) {} }
   }
   function msClear() { msSel = []; msPaint(); }
   function msToggle(id) { var i = msSel.indexOf(id); if (i > -1) msSel.splice(i, 1); else msSel.push(id); msPaint(); }
-  msgBar = function (el) { closeMsgBar(); var id = +el.getAttribute('data-id'); if (!id) return; if (msSel.indexOf(id) < 0) msSel.push(id); msPaint(); };
+  msgBar = function (el, ev) {
+    closeMsgBar(); var id = +el.getAttribute('data-id'); if (!id) return;
+    var had = msSel.length > 0;
+    if (msSel.indexOf(id) < 0) msSel.push(id); msPaint();
+    if (ev && ev.touch) swallowClick(600);
+    /* the menu opens on the first press, and on every right-click; a press while several messages are already selected only adds one */
+    if (ev && (!had || ev.mouse)) msCtx(el, ev);
+  };
   $('msgs').addEventListener('click', function (e) { if (!msSel.length) return; var b = e.target.closest && e.target.closest('.bub[data-id]'); e.stopPropagation(); e.preventDefault(); if (b) msToggle(+b.getAttribute('data-id')); }, true);
   $('msBack').addEventListener('click', msClear);
   /* reply */
@@ -12487,17 +12607,97 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     }, 'Delete');
   });
   $('msFwd').addEventListener('click', function () { var t = msMsgs().map(msTxt).filter(Boolean).join('\n'); msClear(); openForward(t); });
+  /* ---------- Patch 5: one list of message actions for the long-press / right-click menu and the More menu.
+     Every row calls a handler that already exists (Reply, Forward, Star and Delete click their own buttons in the selection bar). ---------- */
+  var IC_COPY = 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
+    IC_INFO = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z',
+    IC_SEL = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+    IC_TR = 'M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v1.99h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z';
+  /* the text a person can copy: a normal message, or the caption of a photo, video, file or album. Pictures, videos and files themselves have no text. */
+  function msCopyText(m) {
+    var b = m && m.body; if (typeof b !== 'string') return '';
+    if (b.indexOf('__') !== 0) return b;
+    if (b.indexOf('__media__') === 0 || b.indexOf('__album__') === 0) { try { var j = JSON.parse(b.slice(b.indexOf('__', 2) + 2)); return (j && typeof j.t === 'string') ? j.t.trim() : ''; } catch (e) { return ''; } }
+    return '';
+  }
+  /* Reply needs the right to send here: a group where only admins can send, or a blocked chat, has none */
+  function msCanSend() {
+    try { var cp = $('comp'); if (cp && cp.dataset && cp.dataset.zhid) return false; } catch (e) {}
+    try { if (typeof curBlocked !== 'undefined' && curBlocked) return false; } catch (e) {}
+    return true;
+  }
+  function msItems(full, selTxt) {
+    var ms = msMsgs(), ph = openWith, out = []; if (!ms.length || !ph) return out;
+    var one = ms.length === 1 ? ms[0] : null, priv = acpOn(ph), km = keptMap(ph), starred = ms.every(function (m) { return km[m.id]; });
+    function add(key, label, icon, fn, danger) { out.push({ key: key, label: label, icon: icon, fn: fn, danger: !!danger }); }
+    if (full && one && msCanSend()) add('reply', 'Reply', P.reply, function () { $('msReply').click(); });
+    var ct = (selTxt && one) ? selTxt : ms.map(msCopyText).filter(Boolean).join('\n');
+    if (ct && !priv) add('copy', 'Copy', IC_COPY, function () { msClear(); copyText(ct, 'Copied'); });
+    if (full) add('fwd', 'Forward', P.fwd, function () { $('msFwd').click(); });
+    if (one && !/^__(call|game)__/.test(String(one.body || ''))) {
+      var pm = lsGet('zaply_pm_' + ph, null), isP = !!(pm && pm.id === one.id);
+      add('pin', isP ? 'Unpin' : 'Pin', P.pin, function () {
+        var m = one; msClear();
+        if (isP) lsSet('zaply_pm_' + ph, null); else lsSet('zaply_pm_' + ph, { id: m.id, txt: msTxt(m).replace(/\s+/g, ' ').slice(0, 80) });
+        pinBarUpdate(); toast(isP ? 'Unpinned' : 'Pinned', true);
+      });
+    }
+    if (full) add('star', starred ? 'Unstar' : 'Star', P.star, function () { $('msStar').click(); });
+    if (one) add('info', 'Message info', IC_INFO, function () { var m = one; msClear(); zsheet('Message info', [['Sent: ' + new Date(m.at).toLocaleString(), function () {}], ['Status: ' + (m.mine ? (m.st >= 3 ? 'Read' : m.st === 2 ? 'Delivered' : 'Sent') : 'Received'), function () {}]]); });
+    if (one) {
+      var vel = document.querySelector('#msgs .bub[data-id="' + one.id + '"] audio');
+      if (vel) add('tr', 'Transcribe', IC_TR, function () { var m = one; msClear(); window.zpTranscribe(m, vel); });
+      else if (msTxt(one) && msCopyText(one)) add('tr', 'Translate', IC_TR, function () { var m = one, t = msCopyText(m); msClear(); window.zpTranslate(m, t); });
+    }
+    if (full) add('select', 'Select', IC_SEL, function () {});
+    if (full) add('del', 'Delete', P.del, function () { $('msDel').click(); }, true);
+    if (!full) { var ord = ['info', 'copy', 'tr', 'pin']; out = out.filter(function (x) { return ord.indexOf(x.key) > -1; }).sort(function (x, y) { return ord.indexOf(x.key) - ord.indexOf(y.key); }); }
+    return out;
+  }
+  var ctxEl = null, ctxOff = [];
+  function closeCtx() { if (ctxEl) { ctxEl.remove(); ctxEl = null; } ctxOff.forEach(function (f) { try { f(); } catch (e) {} }); ctxOff = []; }
+  function swallowClick(ms) {
+    var until = Date.now() + ms;
+    function h(e) { if (Date.now() > until) { document.removeEventListener('click', h, true); return; } if (!e.isTrusted || (ctxEl && ctxEl.contains(e.target))) return; /* only the tap that follows the long-press; the app's own clicks go through */ e.stopPropagation(); e.preventDefault(); }
+    document.addEventListener('click', h, true); setTimeout(function () { document.removeEventListener('click', h, true); }, ms + 50);
+  }
+  /* the floating menu: next to the pointer for a mouse, next to the message for a finger */
+  function msCtx(el, ev) {
+    closeCtx(); var old = document.getElementById('msMenu'); if (old) old.remove();
+    var ms = msMsgs(); if (!ms.length || ms.length !== msSel.length) return false; /* channel posts and other views keep the selection bar only */
+    var items = msItems(true, ev && ev.sel); if (!items.length) return false;
+    var d = document.createElement('div'); d.id = 'zcm'; d.setAttribute('role', 'menu');
+    items.forEach(function (it) {
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); if (it.danger) b.className = 'dng';
+      b.innerHTML = ico(it.icon, 20) + '<span></span>'; b.lastChild.textContent = it.label;
+      b.addEventListener('click', function (e) { e.stopPropagation(); closeCtx(); it.fn(); }); d.appendChild(b);
+    });
+    d.style.visibility = 'hidden'; document.body.appendChild(d); ctxEl = d;
+    var vw = window.innerWidth, vh = window.innerHeight, w = d.offsetWidth, h = d.offsetHeight, r = el.getBoundingClientRect(), left, top;
+    if (ev && ev.mouse && (ev.x || ev.y)) { left = ev.x; top = ev.y; if (top + h > vh - 8) top = ev.y - h; }
+    else { left = r.left + r.width / 2 - w / 2; top = r.top - h - 8; if (top < 70) top = r.bottom + 8; if (top + h > vh - 8) top = vh - h - 8; }
+    left = Math.max(8, Math.min(left, vw - w - 8)); top = Math.max(8, top);
+    d.style.left = left + 'px'; d.style.top = top + 'px'; d.style.maxHeight = (vh - 16) + 'px'; d.style.visibility = '';
+    if (ev && ev.mouse) { var f0 = d.querySelector('button'); if (f0) try { f0.focus({ preventScroll: true }); } catch (e) {} }
+    function outside(e) { if (ctxEl && !ctxEl.contains(e.target)) closeCtx(); }
+    function key(e) {
+      if (!ctxEl) return;
+      if (e.key === 'Escape') { e.preventDefault(); closeCtx(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        var bs = Array.prototype.slice.call(ctxEl.querySelectorAll('button')), i = bs.indexOf(document.activeElement); e.preventDefault();
+        i = e.key === 'ArrowDown' ? (i + 1) % bs.length : (i <= 0 ? bs.length - 1 : i - 1); bs[i].focus();
+      }
+    }
+    var box = $('msgs'), t1 = setTimeout(function () { document.addEventListener('pointerdown', outside, true); document.addEventListener('keydown', key, true); window.addEventListener('resize', closeCtx); }, 0);
+    var t2 = setTimeout(function () { box.addEventListener('scroll', closeCtx, { passive: true }); }, 300);
+    ctxOff.push(function () { clearTimeout(t1); clearTimeout(t2); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', closeCtx); box.removeEventListener('scroll', closeCtx); });
+    return true;
+  }
   $('msMore').addEventListener('click', function (e) {
-    e.stopPropagation(); var old = document.getElementById('msMenu'); if (old) return old.remove();
-    var d = mk('div', ''), one = msSel.length === 1 ? msMsgs()[0] : null; d.id = 'msMenu';
-    function it(l, fn) { var b = mk('button', '', l); b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); fn(); }); d.appendChild(b); }
-    it('Verify security code', function () { msClear(); if (isGroupId(openWith)) return toast('Groups don\u2019t have a security code'); $('sEnc').click(); });
-    if (one) it('Info', function () { var m = one; msClear(); zsheet('Message info', [['Sent: ' + new Date(m.at).toLocaleString(), function () {}], ['Status: ' + (m.mine ? (m.st >= 3 ? 'Read' : m.st === 2 ? 'Delivered' : 'Sent') : 'Received'), function () {}]]); });
-    it('Copy', function () { var t = msMsgs().map(msTxt).join('\n'); if (acpOn(openWith)) return toast('Copying is off in this chat'); msClear(); copyText(t, 'Copied'); });
-    if (one) { var zvel = document.querySelector('#msgs .bub[data-id="' + one.id + '"] audio'); if (zvel) it('Transcribe', function () { var m = one; msClear(); window.zpTranscribe(m, zvel); }); else if (msTxt(one)) it('Translate', function () { var m = one, t = msTxt(m); msClear(); window.zpTranslate(m, t); }); }
-    var pm = lsGet('zaply_pm_' + openWith, null);
-    if (one) it(pm && pm.id === one.id ? 'Unpin' : 'Pin', function () { var m = one; msClear(); if (pm && pm.id === m.id) lsSet('zaply_pm_' + openWith, null); else lsSet('zaply_pm_' + openWith, { id: m.id, txt: msTxt(m).replace(/\s+/g, ' ').slice(0, 80) }); pinBarUpdate(); toast(pm && pm.id === m.id ? 'Unpinned' : 'Pinned', true); });
-    document.body.appendChild(d);
+    e.stopPropagation(); closeCtx(); var old = document.getElementById('msMenu'); if (old) return old.remove();
+    var d = mk('div', ''); d.id = 'msMenu';
+    msItems(false).forEach(function (it) { var b = mk('button', '', it.label); b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it.fn(); }); d.appendChild(b); });
+    if (d.firstChild) document.body.appendChild(d);
   });
   document.addEventListener('click', function (e) { var d = document.getElementById('msMenu'); if (d && !e.target.closest('#msMenu,#msMore')) d.remove(); });
   var pinBar = document.createElement('div'); pinBar.id = 'pinMsgBar'; pinBar.innerHTML = ico(P.pin, 18) + '<span></span>';
@@ -12850,6 +13050,29 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
         }
         return r;
       });
+    };
+    /* Patch 4: the channel post menu uses these. Same server actions as the channel info page; the server checks the "settings" permission again. */
+    window.chPostLink = {
+      can: function (ph) { var c = CHI[ph]; return !!(c && c.mine && c.can && c.can.settings); },
+      linked: function (ph) { var c = CHI[ph]; return c ? !!c.linked : !!dst(ph).linked; },
+      canUnlink: function (ph) { var c = CHI[ph]; return !!(c && c.linked && c.linked.canUnlink !== false && c.mine && c.can && c.can.settings); },
+      add: function (ph) {
+        var c = CHI[ph];
+        if (!c || !(c.mine && c.can && c.can.settings)) { toast('Only the channel owner and admins who can change settings can link a discussion group.'); return; }
+        if (c.linked) { toast('This channel already has a discussion group.'); return; }
+        linkPage(c, ph, function () {});
+      },
+      remove: function (ph) {
+        var c = CHI[ph], g = c && c.linked;
+        if (!g) return;
+        if (!window.chPostLink.canUnlink(ph)) { toast('Only the channel owner and admins who can change settings can remove the discussion group.'); return; }
+        zsheet('Remove \u201C' + g.name + '\u201D as the discussion group? The group and its messages are not deleted. Only the Discuss buttons go away.', [['Remove group', function () {
+          chatCall('channel_link_remove', { channel: ph }).then(function () {
+            c.linked = null; CHI[ph] = c; try { chiSave(ph, c); } catch (e) {}
+            dst(ph).linked = false; dsave(ph); applyAll(ph); toast('Group removed', true);
+          }).catch(function (e) { toast((e && e.message) || 'Could not remove the group.'); });
+        }]]);
+      }
     };
     /* "w" is the channel info column: each block below is its own card, like Description */
     window.chDiscRows = function (w, c, ph, done) {
@@ -15094,7 +15317,9 @@ ZFAQ.push(["Safety, rules and contact",[
     pin: '<path d="M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z"/>',
     copy: '<path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>',
     ann: '<path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1zm13.5 2A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/>',
-    del: '<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>'
+    del: '<path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>',
+    link: '<path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/>',
+    unlink: '<path d="M17 7h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1 0 1.43-.98 2.63-2.31 3l1.46 1.44C20.88 15.61 22 13.95 22 12c0-2.76-2.24-5-5-5zm-1 4h-2.19l2 2H16zM2 4.27l3.11 3.11C3.29 8.12 2 9.91 2 12c0 2.76 2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1 0-1.59 1.21-2.9 2.76-3.07L8.73 11H8v2h2.73L13 15.27V17h1.73l4.01 4L20 19.74 3.27 3z"/>'
   };
   function popItem(c, icon, label, fn, danger) {
     var x = document.createElement('button'); x.type = 'button'; if (danger) x.className = 'dng';
@@ -15130,18 +15355,30 @@ ZFAQ.push(["Safety, rules and contact",[
     try { window.chPatch2.annSet(ph, title, body.slice(0, 1000)); } catch (e) { window.chanUI.toast('Could not post the announcement.'); }
   }
   function delPost(b, id) {
-    if (!confirm('Delete this post for everyone? It is also removed from the server and cannot be undone.')) return;
-    window.chanUI.api('channel_post_delete', { post: Number(id) }).then(function () { b.remove(); if (String(window.__chPinId) === String(id)) { window.__chPinId = 0; try { window.chPatch2.pinned(window.__chPh, 0); } catch (e) {} } kick(); }).catch(function (e) { alert((e && e.message) || 'Could not delete.'); });
+    sheet(function (c, close) {
+      var t = document.createElement('div'); t.className = 'chnt'; t.textContent = 'Delete this post?'; c.appendChild(t);
+      var n = document.createElement('div'); n.className = 'chns'; n.textContent = 'It is deleted for everyone and removed from the server, together with its reactions, views, votes, pictures, files and its discussion thread. This cannot be undone.'; c.appendChild(n);
+      item(c, 'Delete for everyone', function () { close(); doDelPost(b, id); }); c.lastChild.style.color = '#ff5a5f';
+      item(c, 'Cancel', close);
+    });
   }
-  /* post menu (admins only): Edit post, Pin post, Copy text, Post as announcement, Delete post */
+  function doDelPost(b, id) {
+    window.chanUI.api('channel_post_delete', { post: Number(id) }).then(function () { b.remove(); if (String(window.__chPinId) === String(id)) { window.__chPinId = 0; try { window.chPatch2.pinned(window.__chPh, 0); } catch (e) {} } kick(); }).catch(function (e) { window.chanUI.toast((e && e.message) || 'Could not delete.'); });
+  }
+  /* post menu (admins only; each row only when this admin may do it): Edit post, Pin / Unpin post, Copy text, Post as announcement, Add / Remove discussion group, Delete post */
   function postMenu(b, S, anchor) {
-    var id = b.getAttribute('data-id'), pinned = String(window.__chPinId) === String(id), noEd = !!(window.__chNoEdit && window.__chNoEdit[id]), noDl = !!(window.__chNoDel && window.__chNoDel[id]), cn = (S && S.can) || {}, ph = window.__chPh;
+    var id = b.getAttribute('data-id'), pinned = String(window.__chPinId) === String(id), noEd = !!(window.__chNoEdit && window.__chNoEdit[id]), noDl = !!(window.__chNoDel && window.__chNoDel[id]), cn = (S && S.can) || {}, ph = window.__chPh, PL = window.chPostLink, canLink = false, isLinked = false, rawB = '';
     if (!(S && S.mine)) return;
+    try { canLink = !!(PL && PL.can(ph)); isLinked = !!(PL && PL.linked(ph)); } catch (e) {}
+    try { rawB = window.chPostBody ? String(window.chPostBody(id) || '') : ''; } catch (e) {}
+    var fixed = /^__(poll|fwd|game|loc)__/.test(rawB);
     popMenu(anchor || b.querySelector('.chmore') || b, function (c, close) {
-      if (cn.edit && !noEd && !b.querySelector('.chpoll')) popItem(c, 'edit', 'Edit post', function () { close(); editPost(b, id); });
+      if (cn.edit && !noEd && !fixed && !b.querySelector('.chpoll')) popItem(c, 'edit', 'Edit post', function () { close(); editPost(b, id); });
       if (cn.pin) popItem(c, 'pin', pinned ? 'Unpin post' : 'Pin post', function () { close(); window.chanUI.api('channel_post_pin', { post: Number(id), pin: !pinned }).then(function (r) { window.__chPinId = r.pin || 0; if (banner) banner.classList.remove('off'); try { window.chPatch2.pinned(window.__chPh, r.pin || 0, b); } catch (e) {} kick(); }).catch(function (e) { alert((e && e.message) || 'Could not pin.'); }); });
-      popItem(c, 'copy', 'Copy text', function () { close(); copyOut(postText(b)); });
+      if (postText(b).trim()) popItem(c, 'copy', 'Copy text', function () { close(); copyOut(postText(b)); });
       if (cn.announce) popItem(c, 'ann', 'Post as announcement', function () { close(); postAsAnn(b, ph); });
+      if (canLink && !isLinked) popItem(c, 'link', 'Add discussion group', function () { close(); PL.add(ph); });
+      if (canLink && isLinked && PL.canUnlink(ph)) popItem(c, 'unlink', 'Remove discussion group', function () { close(); PL.remove(ph); });
       if (cn.delete && !noDl) popItem(c, 'del', 'Delete post', function () { close(); delPost(b, id); }, true);
     });
   }
@@ -15633,5 +15870,352 @@ html body .th-head .pgback svg,html body .th-head #crBack svg,html body #infoVie
 .p8note{padding:6px 4px 12px;font-size:13px;color:var(--muted);line-height:1.4}
 .p8h{padding:16px 4px 6px;font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
 </style>
+<style id="patchOneCss">
+/* ===== PATCH ONE: attachment tray above the composer ===== */
+#zTray{display:none;position:relative;z-index:7;margin:6px 10px 0;padding:8px;border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 1px 6px color-mix(in srgb,var(--text) 22%,transparent);transform:translateY(calc(-1*var(--dockH,0px)))}
+#zTray.on{display:block}
+#zTray .zt-row{display:flex;gap:8px;overflow-x:auto;padding:2px;-webkit-overflow-scrolling:touch}
+#zTray .zt-i{position:relative;flex:none;width:92px;height:92px;border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--text) 10%,transparent);display:flex;align-items:center;justify-content:center}
+#zTray.one .zt-i.zt-img{width:100%;height:auto;min-height:120px;max-height:38vh}
+#zTray .zt-i img,#zTray .zt-i video{width:100%;height:100%;object-fit:cover;display:block}
+#zTray.one .zt-i.zt-img img,#zTray.one .zt-i.zt-img video{object-fit:contain;max-height:38vh}
+#zTray .zt-x,#zTray .zt-ed{position:absolute;top:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(0,0,0,.58);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
+#zTray .zt-x{right:6px}#zTray .zt-ed{right:42px}
+#zTray .zt-f{padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;width:100%;box-sizing:border-box;font-size:12px}
+#zTray .zt-f b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+#zTray .zt-f span{opacity:.65}
+#zTray .zt-play{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.58);color:#fff;border-radius:99px;font-size:11px;padding:2px 7px}
+#zTray .zt-meta{font-size:12.5px;opacity:.7;padding:6px 4px 0}
+#zTray.zt-wide .zt-i.zt-file,#zTray.zt-wide .zt-i.zt-loc{width:100%;height:auto;min-height:84px}
+#comp.ztray #btnSendMsg,#threadView #comp.ztray #btnSendMsg{display:flex!important}
+#comp.ztray #btnMic,#comp.ztray #btnLike,#threadView #comp.ztray #btnMic,#threadView #comp.ztray #btnLike{display:none!important}
+/* ===== PATCH 1: attachment menu polish ===== */
+.v3sheet>div.attsheet{animation:zAttUp .18s ease-out;max-width:520px}
+@keyframes zAttUp{from{transform:translateY(26px);opacity:0}to{transform:none;opacity:1}}
+.attsheet .ath{margin-bottom:10px}
+.attsheet .att-title{font-size:16px;font-weight:700;text-align:center;margin:0 0 14px;letter-spacing:.2px}
+.attsheet .attgrid button{min-height:88px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s,transform .12s}
+.attsheet .attgrid button:active{background:rgba(255,255,255,.09);transform:scale(.95)}
+.attsheet .attgrid button:focus-visible{outline:2px solid #4d9bff;outline-offset:2px}
+.attsheet .atic{box-shadow:0 2px 8px rgba(0,0,0,.25)}
+html.islight .attsheet .attgrid button:active{background:rgba(0,0,0,.07)}
+@media (hover:hover){.attsheet .attgrid button:hover{background:rgba(255,255,255,.07)}html.islight .attsheet .attgrid button:hover{background:rgba(0,0,0,.05)}}
+@media (max-width:340px){.attsheet .atic{width:50px;height:50px}.attsheet .atl{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.v3sheet>div.attsheet{animation:none}.attsheet .attgrid button{transition:none}}
+#zTray .zt-meta{display:flex;align-items:center;gap:12px;opacity:1}
+#zTray .zt-mt{flex:1;min-width:0;opacity:.7}
+#zTray .zt-more,#zTray .zt-clr{flex:none;border:0;background:none;font:inherit;font-weight:700;color:var(--acc,#21c063);padding:6px 4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#zTray .zt-clr{color:inherit;opacity:.7;font-weight:600}
+#zTray .zt-more:focus-visible,#zTray .zt-clr:focus-visible,#zTray .zt-x:focus-visible,#zTray .zt-ed:focus-visible{outline:2px solid #4d9bff;outline-offset:2px}
+/* ===== PATCH 3: multiple attachments ===== */
+#zTray .zt-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.3)}
+#zTray .zt-bar b{display:block;height:100%;width:0;background:#21c063;transition:width .15s linear}
+#zTray .zt-i.zt-capt::after{content:'';position:absolute;inset:0;border-radius:12px;box-shadow:inset 0 0 0 3px #21c063;pointer-events:none}
+#zTray .zt-play,#zTray .zt-st{white-space:nowrap}
+/* ===== PATCH 2: sending state ===== */
+#zTray .zt-st{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.62);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px}
+#zTray .zt-st.failed{background:#d93025}
+#zTray.busy .zt-x,#zTray.busy .zt-ed{display:none}
+#zTray .zt-meta.err .zt-mt{color:#ff6b5e;opacity:1}
+#comp.zbusy #btnSendMsg{opacity:.55;pointer-events:none}
+/* ===== PATCH ONE: selection header + menu, language list ===== */
+#msBar button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#msBar button:active{background:rgba(255,255,255,.14)}
+html.islight #msBar button:active{background:rgba(0,0,0,.08)}
+#msMenu{border-radius:16px!important;padding:6px!important;box-shadow:0 8px 28px rgba(0,0,0,.35)!important;min-width:200px}
+#msMenu button{display:flex!important;align-items:center;gap:12px;width:100%;padding:11px 14px!important;border-radius:10px;text-align:left}
+#msMenu button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.zlp{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.zlp>div{width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:var(--card);color:var(--text);border-radius:20px 20px 0 0;padding:14px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.zlp h3{margin:2px 6px 10px;font-size:17px}
+.zlp input{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:11px 12px;margin-bottom:8px}
+.zlp .zl-list{overflow:auto;-webkit-overflow-scrolling:touch}
+.zlp .zl-list button{display:block;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:16px;padding:12px 8px;border-radius:10px}
+.zlp .zl-list button:active{background:color-mix(in srgb,var(--text) 12%,transparent)}
+.zlp .zl-h{font-size:12.5px;opacity:.6;padding:8px 8px 2px}
+</style>
+<script id="patchOne">
+(function () {
+  'use strict';
+  function g(n) { try { return window[n]; } catch (e) { return undefined; } }
+  var SV = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; };
+  var IC = {
+    back: '<path d="M15 5l-7 7 7 7"/>', reply: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/>',
+    del: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    fwd: '<path d="M15 4l5 5-5 5"/><path d="M20 9H10a6 6 0 0 0-6 6v3"/>',
+    more: '<circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    tr: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    wave: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>',
+    pin: '<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    pinloc: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+  };
+
+  /* ---------- selection header: clean, matching icons ---------- */
+  function skinMsBar() {
+    var map = { msBack: 'back', msReply: 'reply', msStar: 'star', msDel: 'del', msFwd: 'fwd', msMore: 'more' };
+    Object.keys(map).forEach(function (id) { var b = document.getElementById(id); if (b && !b.getAttribute('data-p1')) { b.innerHTML = SV(IC[map[id]]); if (id === 'msMore') b.querySelector('svg').style.fill = 'currentColor'; b.setAttribute('data-p1', '1'); } });
+  }
+  skinMsBar();
+  new MutationObserver(function (list) {
+    list.forEach(function (r) {
+      r.addedNodes.forEach(function (n) {
+        if (n.nodeType !== 1 || n.id !== 'msMenu') return;
+        var key = [[/^info/i, 'info'], [/^copy/i, 'copy'], [/translate/i, 'tr'], [/transcribe/i, 'wave'], [/pin/i, 'pin'], [/star/i, 'star'], [/delete/i, 'del']];
+        Array.prototype.forEach.call(n.querySelectorAll('button'), function (b) {
+          if (b.querySelector('svg')) return; var t = b.textContent, k = 'info';
+          for (var i = 0; i < key.length; i++) if (key[i][0].test(t)) { k = key[i][1]; break; }
+          b.insertAdjacentHTML('afterbegin', SV(IC[k])); var sp = document.createElement('span'); sp.textContent = t; Array.prototype.slice.call(b.childNodes).forEach(function (c) { if (c.nodeType === 3) b.removeChild(c); }); b.appendChild(sp);
+        });
+      });
+    });
+  }).observe(document.body, { childList: true });
+
+  /* ---------- translate: any language, free for everyone ---------- */
+  var LANGS = 'Afrikaans,Akan,Albanian,Amharic,Arabic,Armenian,Assamese,Aymara,Azerbaijani,Bambara,Basque,Belarusian,Bengali,Bhojpuri,Bosnian,Breton,Bulgarian,Burmese,Catalan,Cebuano,Chichewa,Chinese (Simplified),Chinese (Traditional),Corsican,Croatian,Czech,Danish,Dutch,English,Esperanto,Estonian,Ewe,Fijian,Filipino,Finnish,French,Frisian,Fula,Galician,Ganda (Luganda),Georgian,German,Greek,Guarani,Gujarati,Haitian Creole,Hausa,Hawaiian,Hebrew,Hindi,Hmong,Hungarian,Icelandic,Igbo,Ilocano,Indonesian,Irish,Italian,Japanese,Javanese,Kalenjin,Kamba,Kannada,Kazakh,Khmer,Kikuyu,Kinyarwanda,Kirundi,Kisii,Konkani,Korean,Krio,Kurdish (Kurmanji),Kurdish (Sorani),Kyrgyz,Lao,Latin,Latvian,Lingala,Lithuanian,Luhya,Luo,Luxembourgish,Macedonian,Maithili,Malagasy,Malay,Malayalam,Maltese,Maori,Marathi,Meru,Mizo,Mongolian,Nepali,Northern Sotho,Norwegian,Oromo,Odia,Pashto,Persian,Polish,Portuguese,Punjabi,Quechua,Romanian,Russian,Samoan,Sanskrit,Scots Gaelic,Serbian,Sesotho,Shona,Sindhi,Sinhala,Slovak,Slovenian,Somali,Spanish,Sundanese,Swahili,Swati,Swedish,Tajik,Tamil,Tatar,Telugu,Thai,Tigrinya,Tsonga,Tswana,Turkish,Turkmen,Twi,Ukrainian,Urdu,Uyghur,Uzbek,Venda,Vietnamese,Welsh,Wolof,Xhosa,Yiddish,Yoruba,Zarma,Zulu'.split(',');
+  window.zLangCount = LANGS.length;
+  window.zLangPick = function (cb) {
+    var o = document.createElement('div'); o.className = 'zlp'; var box = document.createElement('div'); o.appendChild(box);
+    var h = document.createElement('h3'); h.textContent = 'Translate to'; var q = document.createElement('input'); q.type = 'search'; q.placeholder = 'Search ' + LANGS.length + ' languages';
+    var list = document.createElement('div'); list.className = 'zl-list'; box.appendChild(h); box.appendChild(q); box.appendChild(list);
+    var rec = []; try { rec = JSON.parse(localStorage.getItem('zaply_tr_recent') || '[]'); } catch (e) {}
+    function pick(l) { try { rec = [l].concat(rec.filter(function (x) { return x !== l; })).slice(0, 4); localStorage.setItem('zaply_tr_recent', JSON.stringify(rec)); } catch (e) {} o.remove(); cb(l); }
+    function draw() {
+      var t = q.value.trim().toLowerCase(); list.innerHTML = '';
+      function add(l) { var b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.onclick = function () { pick(l); }; list.appendChild(b); }
+      if (!t && rec.length) { var rh = document.createElement('div'); rh.className = 'zl-h'; rh.textContent = 'Recent'; list.appendChild(rh); rec.forEach(add); var ah = document.createElement('div'); ah.className = 'zl-h'; ah.textContent = 'All languages'; list.appendChild(ah); }
+      var hit = LANGS.filter(function (l) { return !t || l.toLowerCase().indexOf(t) > -1; }); hit.forEach(add);
+      if (!hit.length) { var n = document.createElement('div'); n.className = 'zl-h'; n.textContent = 'No language found'; list.appendChild(n); }
+    }
+    q.oninput = draw; draw(); o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); document.body.appendChild(o);
+  };
+
+  /* ---------- attachment tray: photos, videos, files and location sit above the composer, the caption is typed in the composer ---------- */
+  var tray = { chat: null, items: [] }, el, row, meta, origPh = '', TRAY_MAX = 10;
+  var inp = function () { return document.getElementById('msgInput'); };
+  function ensure() {
+    if (el) return el;
+    el = document.createElement('div'); el.id = 'zTray'; row = document.createElement('div'); row.className = 'zt-row'; meta = document.createElement('div'); meta.className = 'zt-meta';
+    el.appendChild(row); el.appendChild(meta); var c = document.getElementById('comp'); c.parentNode.insertBefore(el, c); inp().addEventListener('input', onCapInput); return el;
+  }
+  function kindOf(f) {
+    if (/^image\//.test(f.type || '') || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp)$/i.test(f.name || '')) return 'image';
+    if (g('isVidF') && isVidF(f)) return 'video';
+    if (/^audio\//.test(f.type || '')) return 'audio';
+    return 'file';
+  }
+  /* which attachment carries the caption: the first one (in a channel, the photo album comes first) */
+  function capTarget() {
+    var its = tray.items; if (!its.length) return null;
+    var imgs = its.filter(function (x) { return x.kind === 'image'; });
+    return (g('isCh') && isCh(tray.chat) && imgs.length > 1) ? imgs[0] : its[0];
+  }
+  function hasCap() { return (inp().value || '').trim().length > 0; }
+  function markCap() { var t = capTarget(), show = tray.items.length > 1 && hasCap(); tray.items.forEach(function (y) { if (y.el) y.el.classList.toggle('zt-capt', show && y === t); }); }
+  function metaLabel() {
+    var its = tray.items, n = its.length; if (!n) return '';
+    var bad = its.filter(function (y) { return y.st === 'failed'; })[0];
+    if (tray.busy) return tray.msg || 'Sending\u2026';
+    if (bad) return (bad.err || 'Could not send.') + ' \u00b7 tap send to retry';
+    if (n === 1) return (its[0].kind === 'loc' ? 'Location' : its[0].kind === 'image' ? 'Photo' : its[0].kind === 'video' ? 'Video' : 'File') + ' \u00b7 add a caption';
+    return n + ' items \u00b7 ' + (hasCap() ? 'caption goes with the first' : 'add a caption');
+  }
+  function onCapInput() { if (!tray.items.length) return; markCap(); var m = meta && meta.querySelector('.zt-mt'); if (m && !tray.busy) m.textContent = metaLabel(); }
+  /* upload progress: only the few nodes that show it are touched (a full render would reload every preview) */
+  function setProg(it, f) {
+    it.pr = f; var pct = Math.round(f * 100);
+    if (it.sb && it.st === 'sending') it.sb.textContent = (f > 0 && f < 1) ? pct + '%' : 'Sending\u2026';
+    if (it.bar) it.bar.style.width = pct + '%';
+  }
+  function freeUrls() { tray.items.forEach(function (it) { if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} } }); }
+  function clear() {
+    freeUrls(); tray.items = []; tray.chat = null; tray.busy = null; render();
+  }
+  function render() {
+    ensure(); row.innerHTML = '';
+    var n = tray.items.length, on = n > 0, c = document.getElementById('comp'), i = inp();
+    el.classList.toggle('on', on); c.classList.toggle('ztray', on); el.classList.toggle('busy', !!tray.busy); c.classList.toggle('zbusy', !!tray.busy);
+    if (on) { if (!origPh) origPh = i.placeholder || 'Message'; i.placeholder = 'Add a caption'; } else if (origPh) { i.placeholder = origPh; origPh = ''; }
+    var one = n === 1; el.classList.toggle('one', one && (tray.items[0].kind === 'image' || tray.items[0].kind === 'video')); el.classList.toggle('zt-wide', one);
+    tray.items.forEach(function (it) {
+      var d = document.createElement('div'); d.className = 'zt-i zt-' + (it.kind === 'image' || it.kind === 'video' ? 'img' : it.kind === 'loc' ? 'loc' : 'file'); it.el = d;
+      if (it.kind === 'image') { var im = document.createElement('img'); im.src = it.url; im.alt = ''; d.appendChild(im); }
+      else if (it.kind === 'video') { var v = document.createElement('video'); v.src = it.url + '#t=0.1'; v.muted = true; v.preload = 'metadata'; v.setAttribute('playsinline', ''); d.appendChild(v); var pl = document.createElement('span'); pl.className = 'zt-play'; pl.textContent = '\u25B6 ' + (g('fmtSize') && it.file.size ? fmtSize(it.file.size) : 'Video'); d.appendChild(pl); }
+      else if (it.kind === 'loc') { var lf = document.createElement('div'); lf.className = 'zt-f'; lf.innerHTML = SV(IC.pinloc).replace('<svg', '<svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"') + '<b>Your location</b><span></span>'; lf.querySelector('span').textContent = it.loc.lat.toFixed(5) + ', ' + it.loc.lng.toFixed(5); d.appendChild(lf); }
+      else { var ff = document.createElement('div'); ff.className = 'zt-f'; ff.innerHTML = SV(IC.file).replace('<svg', '<svg width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"') + '<b></b><span></span>'; ff.querySelector('b').textContent = it.file.name || 'file'; ff.querySelector('span').textContent = (g('fmtSize') && it.file.size ? fmtSize(it.file.size) : '') + (it.kind === 'audio' ? ' \u00b7 audio' : ''); d.appendChild(ff); }
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'zt-x'; x.setAttribute('aria-label', 'Remove'); x.innerHTML = SV(IC.x).replace('<svg', '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"');
+      x.onclick = function () { if (tray.busy) return; if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} } tray.items = tray.items.filter(function (y) { return y !== it; }); if (!tray.items.length) tray.chat = null; render(); };
+      d.appendChild(x);
+      if (it.kind === 'image' && g('openEditor')) {
+        var ed = document.createElement('button'); ed.type = 'button'; ed.className = 'zt-ed'; ed.setAttribute('aria-label', 'Edit photo'); ed.innerHTML = SV(IC.edit).replace('<svg', '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"');
+        ed.onclick = function () { if (tray.busy) return; var f = it.file, chat = tray.chat, cap = inp().value; x.onclick(); try { openEditor(f, chat, function () {}); setTimeout(function () { var cc = document.getElementById('cedCap'); if (cc && cap) cc.value = cap; }, 80); } catch (e) {} };
+        d.appendChild(ed);
+      }
+      it.sb = null; it.bar = null;
+      if (it.st) {
+        var sb = document.createElement('span'); sb.className = 'zt-st ' + it.st; sb.textContent = it.st === 'sending' ? ((it.pr > 0 && it.pr < 1) ? Math.round(it.pr * 100) + '%' : 'Sending\u2026') : 'Not sent'; d.appendChild(sb); it.sb = sb;
+        if (it.st === 'sending' && it.kind !== 'loc') { var br = document.createElement('i'); br.className = 'zt-bar'; var bb = document.createElement('b'); bb.style.width = Math.round((it.pr || 0) * 100) + '%'; br.appendChild(bb); d.appendChild(br); it.bar = bb; }
+      }
+      row.appendChild(d);
+    });
+    var label = metaLabel(); markCap();
+    var bad = tray.items.filter(function (y) { return y.st === 'failed'; })[0];
+    meta.classList.toggle('err', !!bad && !tray.busy);
+    meta.innerHTML = ''; var mtx = document.createElement('span'); mtx.className = 'zt-mt'; mtx.textContent = label; meta.appendChild(mtx);
+    if (on && !tray.busy) {
+      var maxN = TRAY_MAX;
+      if (n < maxN) { var ad = document.createElement('button'); ad.type = 'button'; ad.className = 'zt-more'; ad.textContent = '+ Add'; ad.setAttribute('aria-label', 'Add another attachment'); ad.onclick = function () { if (window.zOpenAttach) window.zOpenAttach(); }; meta.appendChild(ad); }
+      if (n > 1) { var cl = document.createElement('button'); cl.type = 'button'; cl.className = 'zt-clr'; cl.textContent = 'Clear all'; cl.setAttribute('aria-label', 'Remove all attachments'); cl.onclick = clear; meta.appendChild(cl); }
+    }
+    meta.style.display = on ? '' : 'none';
+  }
+  function addFiles(files) {
+    var chat = g('openWith'); if (!chat) { if (g('toast')) toast('Open a chat first'); return; }
+    if (tray.chat && tray.chat !== chat) clear();
+    tray.chat = chat; var max = TRAY_MAX, skipped = 0, dup = 0;
+    files.forEach(function (f) {
+      var key = [f.name, f.size, f.lastModified, f.type].join('|');
+      if (tray.items.some(function (x) { return x.key === key; })) { dup++; return; }   /* the same file picked twice is only added once */
+      if (tray.items.length >= max) { skipped++; return; }
+      var k = kindOf(f);
+      tray.items.push({ kind: k, file: f, key: key, url: (k === 'image' || k === 'video') ? URL.createObjectURL(f) : '' });
+    });
+    if (g('toast')) { if (skipped) toast('Up to ' + max + ' items at a time'); else if (dup) toast(dup === 1 ? 'That file is already added' : dup + ' files were already added'); }
+    render(); try { inp().focus(); } catch (e) {}
+  }
+  function mt(o, cap) { if (cap) o.t = cap; return o; }
+  function whyMsg(e) {
+    var m = e && e.message ? String(e.message) : '';
+    if (!m) return 'Could not send. Try again.';
+    if (/^(failed to fetch|load failed|network request failed)|networkerror/i.test(m)) return 'Could not reach the server. Check your internet.';
+    return m;
+  }
+  function freeItem(it) { if (it.url) { try { URL.revokeObjectURL(it.url); } catch (e) {} it.url = ''; } }
+  /* the shortened file from "Cut file to 30 MB" replaces the big one in the tray */
+  function replaceFile(it, f) {
+    freeItem(it); it.file = f; it.kind = kindOf(f); it.url = (it.kind === 'image' || it.kind === 'video') ? URL.createObjectURL(f) : '';
+    it.prep = null; it.up = null; it.st = ''; it.err = ''; render();
+  }
+  /* what exactly gets uploaded for one tray item (worked out once, a retry reuses it) */
+  function prepItem(chat, it) {
+    if (it.prep) return it.prep;
+    var f = it.file, p;
+    if (it.kind === 'image') {
+      var uq = upQ();
+      p = prepImage(f, uq.side, uq.q).then(function (r) { return { kind: 'image', blob: r.blob, meta: { m: 'image/jpeg', w: r.w, h: r.h, n: 'photo.jpg' } }; }, function () {
+        if (f.size <= MEDIA_MAX) return { kind: 'image', blob: f, meta: { m: f.type || 'image/jpeg', n: f.name || 'photo' } };
+        throw new Error('Could not read that photo.');
+      });
+    } else if (it.kind === 'video') {
+      p = videoInfo(f).then(function (vi) { var o = { m: f.type || 'video/mp4', n: f.name || 'video.mp4', s: f.size }; if (vi) { if (vi.d) o.d = Math.round(vi.d); if (vi.w) { o.w = vi.w; o.h = vi.h; } } return { kind: 'video', blob: f, meta: o }; });
+    } else if (it.kind === 'audio' && isCh(chat)) {
+      p = audioInfo(f).then(function (d) { var o = { m: f.type || 'audio/mpeg', n: f.name || 'audio', s: f.size }; if (d) o.d = d; return { kind: 'audio', blob: f, meta: o }; });
+    } else p = Promise.resolve({ kind: 'file', blob: f, meta: { m: f.type || 'application/octet-stream', n: f.name || 'file', s: f.size } });
+    it.prep = p; p.catch(function () { if (it.prep === p) it.prep = null; });
+    return p;
+  }
+  /* ONE message per attachment: the caption travels inside the same message (media: meta.t, location: t). Resolves only when the server accepted it. */
+  function sendOne(chat, it, cap, onProg) {
+    if (it.kind === 'loc') return sendNow(chat, '__loc__' + JSON.stringify(mt({ lat: it.loc.lat, lng: it.loc.lng }, cap)));
+    return prepItem(chat, it).then(function (p) {
+      return sendMediaNow(chat, p.kind, p.blob, mt(Object.assign({}, p.meta), cap), function (f) { replaceFile(it, f); toast('The file was made smaller. Tap send to try again.'); }, it.up || (it.up = {}), function (f) { setProg(it, f); if (onProg) onProg(f); });
+    });
+  }
+  /* channel photo album (2+ photos in one post). Photos that are already uploaded are not uploaded again on a retry; rejects on any failure so nothing is cleared. */
+  function sendAlbum(chat, list, cap, onProg) {
+    var prog = document.createElement('div'); prog.className = 'zlp'; var pb = document.createElement('div'); pb.style.cssText = 'border-radius:16px;margin:auto;padding:22px;max-width:300px'; var pt = document.createElement('div'); pb.appendChild(pt); prog.appendChild(pb); document.body.appendChild(prog);
+    var uq = upQ(), total = list.length, doneN = 0;
+    return list.reduce(function (p, it, i) {
+      return p.then(function () {
+        it.up = it.up || {};
+        if (it.up.id) { setProg(it, 1); doneN++; if (onProg) onProg(doneN / total); return; }
+        pt.textContent = 'Uploading ' + (i + 1) + ' of ' + total + '\u2026';
+        return prepImage(it.file, uq.side, uq.q).catch(function () { return null; }).then(function (r) {
+          if (!r && it.file.size > MEDIA_MAX) throw new Error('One of the photos could not be read.');
+          return uploadMedia(chat, r ? r.blob : it.file, function (f) { setProg(it, f); pt.textContent = 'Uploading ' + (i + 1) + ' of ' + total + ' \u00b7 ' + Math.round(f * 100) + '%'; if (onProg) onProg((doneN + f) / total); })
+            .then(function (u) { it.up.id = u.id; it.up.w = r ? r.w : 0; it.up.h = r ? r.h : 0; doneN++; });
+        });
+      });
+    }, Promise.resolve()).then(function () { pt.textContent = 'Posting\u2026'; return sendNow(chat, '__album__' + JSON.stringify({ t: cap, i: list.map(function (it) { return { id: it.up.id, w: it.up.w, h: it.up.h }; }) })); })
+      .then(function () { prog.remove(); toast('Posted', true); }, function (e) { prog.remove(); throw e; });
+  }
+  function doSend() {
+    if (tray.busy) return;
+    var chat = tray.chat, i = inp(); if (!chat || !tray.items.length) return; if (chat !== g('openWith')) { clear(); return; }
+    var cap = (i.value || '').trim();
+    if (cap.length > 600) { if (g('toast')) toast('A caption can have up to 600 characters.'); return; }
+    var run = {}, units = [], rest = tray.items.slice(), imgs = rest.filter(function (x) { return x.kind === 'image'; });
+    if (isCh(chat) && imgs.length > 1) { units.push({ album: imgs }); rest = rest.filter(function (x) { return x.kind !== 'image'; }); }
+    rest.forEach(function (it) { units.push({ item: it }); });
+    tray.busy = run; tray.msg = ''; tray.items.forEach(function (x) { x.st = ''; x.err = ''; }); render(); try { i.readOnly = true; } catch (e) {}
+    function say(idx, f) {
+      tray.msg = (units.length > 1 ? 'Sending ' + (idx + 1) + ' of ' + units.length : 'Sending') + (f > 0 && f < 1 ? ' \u00b7 ' + Math.round(f * 100) + '%' : '') + '\u2026';
+      var m = meta && meta.querySelector('.zt-mt'); if (m && tray.busy === run) m.textContent = tray.msg;
+    }
+    var chain = Promise.resolve();
+    units.forEach(function (u, idx) {
+      chain = chain.then(function () {
+        var list = u.album || [u.item], c = idx === 0 ? cap : '';   /* the caption goes with the first attachment only, inside that same message */
+        list.forEach(function (x) { x.st = 'sending'; x.pr = (x.up && x.up.id) ? 1 : 0; }); say(idx, 0); render();
+        return (u.album ? sendAlbum(chat, u.album, c, function (f) { say(idx, f); }) : sendOne(chat, u.item, c, function (f) { say(idx, f); })).then(function () {
+          list.forEach(freeItem); tray.items = tray.items.filter(function (x) { return list.indexOf(x) < 0; });
+          if (idx === 0 && cap && g('openWith') === chat) { i.value = ''; try { i.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {} }   /* the caption is only used up once its message is delivered */
+          if (!tray.items.length) tray.chat = null; render();
+        }, function (e) { list.forEach(function (x) { x.st = 'failed'; x.err = whyMsg(e); }); throw e; });
+      });
+    });
+    chain.catch(function (e) { if (!(e && e.handled) && g('toast')) toast(whyMsg(e)); }).then(function () {
+      try { i.readOnly = false; } catch (e) {}
+      if (tray.busy === run) tray.busy = null; tray.msg = ''; render();
+    });
+  }
+
+  /* pickers: gallery, camera and files all fill the tray instead of sending or opening a pop-up (the pencil on a tray photo still opens the photo editor) */
+  window.addEventListener('change', function (e) {
+    var t = e.target; if (!t || (t.id !== 'fileImg' && t.id !== 'fileAny' && t.id !== 'fileCam')) return;
+    e.stopImmediatePropagation(); var fs = Array.prototype.slice.call(t.files || []); t.value = ''; if (fs.length) addFiles(fs);
+  }, true);
+  document.addEventListener('click', function (e) {
+    if (!tray.items.length) return; var b = e.target.closest && e.target.closest('#btnSendMsg'); if (!b) return;
+    e.stopImmediatePropagation(); e.preventDefault(); doSend();
+  }, true);
+  window.addEventListener('keydown', function (e) {
+    if (!tray.items.length || e.target !== inp() || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    var es = false; try { es = !!chatSet().enterSend; } catch (x) {} if (!es) return; e.preventDefault(); e.stopImmediatePropagation(); doSend();
+  }, true);
+  setInterval(function () { if (tray.items.length && tray.chat !== g('openWith')) clear(); }, 400);
+  new MutationObserver(function () { var i = inp(); if (tray.items.length && i && i.placeholder !== 'Add a caption') { if (!origPh) origPh = i.placeholder || 'Message'; i.placeholder = 'Add a caption'; } }).observe(inp(), { attributes: true, attributeFilter: ['placeholder'] });
+
+  /* ---------- location: ask properly, explain when it is blocked ---------- */
+  function locHelp(why) {
+    var o = document.createElement('div'); o.className = 'zlp'; var b = document.createElement('div'); o.appendChild(b);
+    var h = document.createElement('h3'); h.textContent = why === 'blocked' ? 'Location is turned off for Zanply' : why === 'insecure' ? 'Location needs a secure page' : 'Could not find your location';
+    var p = document.createElement('div'); p.style.cssText = 'font-size:15px;line-height:1.5;padding:0 6px 10px;opacity:.9';
+    p.innerHTML = why === 'blocked' ? '<b>On Android:</b><br>1. Open your phone <b>Settings \u2192 Apps</b> and choose <b>Zanply</b> (or <b>Chrome</b> if you use it in the browser).<br>2. Tap <b>Permissions \u2192 Location</b> and choose <b>Allow while using the app</b>.<br>3. In Chrome you can also tap the lock icon in the address bar \u2192 <b>Permissions \u2192 Location \u2192 Allow</b>.<br><br>Then come back and tap <b>Try again</b>.' : why === 'insecure' ? 'Open Zanply from its https:// address to share your location.' : 'Switch on your phone\u2019s <b>Location</b> (GPS) in the quick settings, move to where the signal is better and try again.';
+    var go = document.createElement('button'); go.type = 'button'; go.textContent = 'Try again'; go.style.cssText = 'border:0;border-radius:999px;background:var(--acc,#21c063);color:#06140c;font:inherit;font-weight:700;padding:13px;margin-bottom:6px'; go.onclick = function () { o.remove(); window.sendLocation(); };
+    var cx = document.createElement('button'); cx.type = 'button'; cx.textContent = 'Close'; cx.style.cssText = 'border:0;background:none;color:inherit;font:inherit;padding:11px'; cx.onclick = function () { o.remove(); };
+    b.appendChild(h); b.appendChild(p); b.appendChild(go); b.appendChild(cx); o.addEventListener('click', function (e) { if (e.target === o) o.remove(); }); document.body.appendChild(o);
+  }
+  window.sendLocation = function () {
+    var chat = g('openWith'); if (!chat) return;
+    if (!navigator.geolocation) return toast('This phone or browser can\u2019t share location');
+    if (window.isSecureContext === false) return locHelp('insecure');
+    function go() {
+      toast('Getting your location\u2026');
+      navigator.geolocation.getCurrentPosition(function (p) {
+        if (tray.chat && tray.chat !== chat) clear(); tray.chat = chat;
+        tray.items = tray.items.filter(function (x) { return x.kind !== 'loc'; });
+        tray.items.push({ kind: 'loc', loc: { lat: +p.coords.latitude.toFixed(6), lng: +p.coords.longitude.toFixed(6) } }); render();
+      }, function (e) { locHelp(e && e.code === 1 ? 'blocked' : 'failed'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    }
+    if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: 'geolocation' }).then(function (st) { if (st.state === 'denied') locHelp('blocked'); else go(); }, go); else go();
+  };
+})();
+</script>
+
 </body>
 </html>
