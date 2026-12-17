@@ -1661,7 +1661,7 @@ html body .zsheet-t{padding:8px 14px!important;font-size:15px!important}
         <button id="tabCalls"><span class="ni"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></span><span class="nl">Calls</span></button>
         <button id="tabExplore"><span class="ni"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z" fill="currentColor"/></svg></span><span class="nl">Explore</span></button>
       </nav>
-      <div id="paneStatus" class="hidden"><div class="empty">Loading…</div></div>
+      <div id="paneStatus" class="hidden"><div class="empty zload">Loading…</div></div>
       <div id="paneNotifications" class="hidden"><div class="empty">No notifications yet.</div></div>
       <div id="paneCalls" class="hidden">
         <nav class="tabs4" id="callFilter"><button id="cfAll" class="active">All</button><button id="cfMissed">Missed</button></nav>
@@ -5254,8 +5254,8 @@ ZW|Zimbabwe|263`;
         'Schedule a message to send later, at the time you choose.', 'Type a message, long press Send, then tap Schedule.', 'Never forget birthdays or important messages.', 'Not available', 'Scheduled messages'],
       ['backup', 'Cloud Backup + Priority Support', 'Unlimited cloud backup and replies in under 1 hour.', '#5f7fb8', 'backup',
         'Without Premium, backup is limited. With Premium, you get unlimited cloud backup for chats, photos and videos, so you never lose chats. Plus priority support: we reply in under 1 hour.', 'Settings > Backup > turn ON Unlimited Cloud Backup. For support, your ticket goes to the front.', 'Change phone without losing anything. Get help fast.', 'Limited backup', 'Unlimited backup and priority support'],
-      ['translate', 'Voice-to-Text & AI Translation', 'Turn voice notes into text and translate in one tap.', '#4f8fa0', 'translate',
-        'Convert voice notes to text automatically. Translate any chat to your language with one tap using AI.', 'Long press a voice note > Transcribe. Long press a message > Translate.', 'For long voice notes and chatting with people from other countries.', 'Not available', 'Voice-to-text and one-tap translation'],
+      ['translate', 'Voice-to-Text', 'Turn voice notes into text in one tap.', '#4f8fa0', 'translate',
+        'Convert voice notes to text automatically.', 'Long press a voice note > Transcribe.', 'For long voice notes and chatting with people from other countries.', 'Not available', 'Voice-to-text'],
       ['live', 'Live Wallpapers + Camera Live Wallpapers', 'Animated wallpapers in chats and in the Camera.', '#c06a4a', 'live',
         'Without Premium, only static wallpapers. With Premium, use Live Wallpapers: animated, moving wallpapers in chats and in the Camera. Set a live video as your chat wallpaper or as your Camera background for Status. The other person also sees your live wallpaper in your chat with them.', 'Go to Chat Wallpaper > Live Wallpapers and choose a video or animated wallpaper. For Camera, open Camera > Live Wallpaper.', 'Makes chats look alive, beautiful and premium, not boring.', 'Static wallpapers only', 'Live wallpapers in chats and Camera']
     ];
@@ -5830,15 +5830,40 @@ ZW|Zimbabwe|263`;
       var api = window.zpChatApi, text = api && api.text().trim(), to = api && api.cur(); if (!text || !to) return toast('Type a message first');
       zpSchedDialog({ to: to, body: text, at: 0 }, function (it) { zpSchedPut(it).then(function () { api.clear(); toast('Scheduled \u23F0 ' + new Date(it.at).toLocaleString(), true); }, zpAIErr); });
     }, 600); }, true); ['pointerup', 'pointermove', 'pointercancel'].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(t); }, true); }); })();
-    /* 12: Translate / Transcribe (Premium) */
+    /* 12: Translate (free) / Transcribe (Premium) */
     function zpBubble(m) { return document.querySelector('#msgs .bub[data-id="' + m.id + '"]'); }
     function zpResult(el, txt) { var o = el.querySelector('.zp-res') || el.appendChild(mk('div', 'zp-res')); o.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.25);font-size:14px'; o.textContent = txt; }
+    var zpTr = {};
+    function zpTrKey(id) { var a = window.zpChatApi; return (a && a.cur()) + ':' + id; }
+    function zpTrCopy(t) {
+      function old() { var a = document.createElement('textarea'), ok = false; a.value = t; document.body.appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); toast(ok ? 'Translation copied' : 'Could not copy', ok); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { toast('Translation copied', true); }, old); else old();
+    }
+    function zpTrPaint(el) {
+      var k = zpTrKey(el.getAttribute('data-id')), s = zpTr[k], o = el.querySelector('.zp-tr');
+      if (!s) { if (o) o.remove(); return; }
+      if (o && o.zs === s && o.zv === s.state) return;
+      if (!o) { o = el.appendChild(mk('div', 'zp-tr')); o.style.cssText = 'margin-top:6px;padding-top:6px;border-top:1px solid rgba(128,128,128,.4);font-size:14px'; ['pointerdown', 'mousedown', 'touchstart', 'click', 'contextmenu'].forEach(function (n) { o.addEventListener(n, function (e) { e.stopPropagation(); }); }); }
+      o.zs = s; o.zv = s.state; o.innerHTML = '';
+      var head = mk('div', '', (s.state === 'loading' ? 'Translating to ' : s.state === 'error' ? 'Not translated to ' : 'AI translation: ') + s.lang + (s.state === 'loading' ? '\u2026' : '')); head.style.cssText = 'font-size:11px;opacity:.7'; o.appendChild(head);
+      if (s.state !== 'loading') { var body = mk('div', '', s.text); body.dir = 'auto'; body.style.whiteSpace = 'pre-wrap'; o.appendChild(body); }
+      function btn(label, fn) { var b = mk('button', '', label); b.type = 'button'; b.style.cssText = 'width:auto;margin:4px 8px 0 0;padding:4px 10px;font-size:12px;background:none;border:1px solid rgba(128,128,128,.5);border-radius:12px;color:inherit'; b.onclick = fn; o.appendChild(b); }
+      if (s.state === 'done') btn('Copy', function () { zpTrCopy(s.text); });
+      if (s.state === 'error') btn('Retry', function () { zpTrRun(k, el.getAttribute('data-id'), s.src, s.lang); });
+      if (s.state !== 'loading') btn('Hide', function () { delete zpTr[k]; o.remove(); });
+    }
+    function zpTrRefresh(id) { var el = zpBubble({ id: id }); if (el) zpTrPaint(el); }
+    function zpTrRun(k, id, src, lang) {
+      var s = zpTr[k] = { src: src, lang: lang, state: 'loading', text: '' }; zpTrRefresh(id);
+      function end(state, t) { if (zpTr[k] !== s) return; s.state = state; s.text = t; if (zpTrKey(id) === k) zpTrRefresh(id); }
+      chatCall('ai_translate', { text: src, lang: lang }).then(function (r) { end('done', r.text); }, function (e) { end('error', (e && e.message) || 'Translation failed. Check your internet.'); });
+    }
     window.zpTranslate = function (m, text) {
-      window.zLangPick(function (l) {
-        var el = zpBubble(m); if (el) zpResult(el, 'Translating\u2026');
-        chatCall('ai_translate', { text: text, lang: l }).then(function (r) { if (el) zpResult(el, r.text); }, function (e) { if (el) zpResult(el, (e && e.message) || 'Translation is not available yet.'); });
-      });
+      var k = zpTrKey(m.id);
+      window.zLangPick(function (l) { zpTrRun(k, m.id, text, l); });
     };
+    /* the chat redraws its bubbles, so put translations back */
+    new MutationObserver(function () { Array.prototype.forEach.call(document.querySelectorAll('#msgs .bub[data-id]'), zpTrPaint); }).observe(document.getElementById('msgs'), { childList: true, subtree: true });
     window.zpTranscribe = function (m, aud) {
       if (window.zPremGate('To transcribe voice notes you need to subscribe to Zanply Premium')) return;
       var el = zpBubble(m); if (el) zpResult(el, 'Transcribing\u2026');
@@ -6061,7 +6086,7 @@ ZW|Zimbabwe|263`;
       });
       var box = $('chatList'), cb = $('contactList'); box.innerHTML = ''; cb.innerHTML = '';
       var emptyMsg = q ? 'No results.' : /^f:/.test(filt) ? 'No chats in this folder yet.' : filt === 'unread' ? 'No unread messages.' : filt === 'fav' ? 'No favourites yet. Tap \u2606 on a chat to add it.' : filt === 'channels' ? 'No channels yet. Tap + then New channel.' : filt === 'groups' ? 'No groups yet. Tap + then Create group.' : 'No chats yet. Tap + and enter a friend\u2019s phone number. They must be registered on Zanply.';
-      if (!allChats.length && !listLoaded && !loadErr && filt === 'all' && !q) box.innerHTML = '<div class="empty">Loading\u2026</div>';
+      if (!allChats.length && !listLoaded && !loadErr && filt === 'all' && !q) box.innerHTML = '<div class="empty zload">Loading\u2026</div>';
       else if (!allChats.length && filt === 'all' && !q) box.innerHTML = '<div class="start"><svg viewBox="0 0 120 100" width="170"><circle cx="60" cy="52" r="30" fill="#25d366"/><path d="M30 52h60M60 22v60M38 36q22 10 44 0M38 68q22-10 44 0" stroke="#0b141a" fill="none" stroke-width="2"/><path d="M12 70 40 28l-6 24z" fill="#fff"/><rect x="80" y="20" width="34" height="26" rx="10" fill="#e8e8e8"/></svg><h3>' + (loadErr ? 'Couldn\u2019t load chats' : 'Start chatting') + '</h3><p>' + (loadErr ? loadErr + '. Check your internet and try again.' : 'Zanply is better with friends. Use the button below to invite your contacts.') + '</p><button id="' + (loadErr ? 'btnRetry' : 'btnInvite') + '" class="inv">' + (loadErr ? 'Try again' : 'Invite a friend') + '</button></div>';
       else if (!shown.length) box.appendChild(mk('div', 'empty', emptyMsg));
       if (!base.length) cb.appendChild(mk('div', 'empty', q ? 'No results.' : 'No contacts yet.'));
@@ -14069,7 +14094,7 @@ ZFAQ.push(["Chats and messages",[
 ["Can I send messages later?","Yes, with **Scheduled messages** in Premium. Choose the time and Zanply sends it for you."],
 ["How do I schedule a message?","Write your message, **hold the send button** and choose Schedule, then pick the date and time (Premium)."],
 ["Can I turn voice notes into text?","Yes, with **Voice-to-Text** in Premium. Tap the voice note and choose the text option."],
-["Can I translate a message?","Yes. **AI Translation** in Premium translates a message in one tap."],
+["Can I translate a message?","Yes, free. Choose **Translate** in the message menu and pick a language."],
 ["How do I change the chat font size?","Go to **Settings › Chats › Font size** and choose Small, Medium or Large."],
 ["How do I change a chat wallpaper?","Open **Settings › Appearance › Wallpaper** and choose from gallery, a colour or create one with AI."],
 ["How do I change the bubble colour?","Open **Settings › Appearance › Chat bubble** and choose a colour. More colours come with Premium."],
@@ -14697,7 +14722,7 @@ ZFAQ.push(["Zanply Premium",[
 ["What are Premium Stickers and Themes?","**500+ animated stickers**, chat themes and bubble colours."],
 ["What are Scheduled Messages?","Choose a **time to send** a message later."],
 ["What is Cloud Backup + Priority Support?","**Unlimited cloud backup** and replies from support in **under 1 hour**."],
-["What is Voice-to-Text and AI Translation?","Turn **voice notes into text** and translate messages in one tap."],
+["What is Voice-to-Text?","It turns **voice notes into text**. Translating messages is free for everyone."],
 ["What are Live Wallpapers?","**Animated wallpapers** in chats and the camera."],
 ["How do I use a Premium feature?","Open the feature page. If you have Premium it works. If locked, **subscribe**."],
 ["Why do I see a gold lock?","The **gold lock marks a Premium feature**."],
@@ -14731,7 +14756,7 @@ ZFAQ.push(["Zanply Premium",[
 ["How do I turn a Premium theme on?","Open **Appearance › Premium Themes** and pick one."],
 ["Why does a Premium feature ask me to subscribe?","Your account does not have **active Premium**. Subscribe to unlock it."],
 ["How do I send big files with Premium?","Attach as normal. **Files up to 150 MB** upload faster."],
-["How do I use AI Translation?","Tap a message and choose **Translate** (Premium)."],
+["How do I use AI Translation?","Long press a message, choose **Translate** and pick a language. It is free."],
 ["How do I use Voice-to-Text?","Tap a voice note and choose **Text** (Premium)."],
 ["How do I use Priority Support?","Open **Help centre › Contact us** with Premium active."]
 ]]);
@@ -14993,7 +15018,7 @@ ZFAQ.push(["Troubleshooting",[
 ["Premium didn’t unlock.","Reopen the app, wait a minute, then **contact us** with the payment reference."],
 ["Business switch fails.","Check your internet and tap **Try again**."],
 ["Auto messages not sending.","Turn on **Greeting or Away**, save settings and remember away messages send only while you are offline."],
-["Translation doesn’t work.","Check Premium and **internet**."],
+["Translation doesn’t work.","Check your **internet** and tap **Retry**."],
 ["AI is not responding.","Check internet and your **daily limit**."],
 ["My account was suspended.","Contact us through **Help centre** to ask for a review."],
 ["I was logged out suddenly.","A device may have been removed or a security check happened. **Log in again** and review Devices."],
@@ -15035,7 +15060,7 @@ ZFAQ.push(["Accessibility and language",[
 ["Can I use Zanply with one hand?","Chat tabs and buttons are at the **bottom** for easy reach."],
 ["Are there colour-blind friendly settings?","Use **Increase contrast** and a simple theme. More options may arrive."],
 ["How do I reduce motion?","Turn off live wallpapers and **limit animations**."],
-["Can I translate messages?","Yes, with **AI Translation** in Premium."],
+["Can I translate messages?","Yes, free. Choose **Translate** in the message menu."],
 ["Can I hear voice messages louder?","Raise your phone volume or use the speaker."],
 ["How do I use captions?","Captions in calls depend on your version. **Update Zanply** for the latest."],
 ["How do I ask for an accessibility feature?","Open **Send feedback** and tell us what you need."],
@@ -16217,5 +16242,32 @@ html.islight #msBar button:active{background:rgba(0,0,0,.08)}
 })();
 </script>
 
+<style id="zp7">
+/* Patch 7: menu, touch target and state polish */
+html body :is(#zdd,#msMenu,#zpm,#menuBox){max-width:calc(100vw - 16px)!important;max-height:calc(100vh - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 80px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;border-radius:16px!important}
+html body :is(#zdd,#msMenu,#zpm,#menuBox) button{display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:10px 16px!important;font-size:15px!important;font-weight:500!important;text-align:left;border-radius:10px}
+html body :is(#zdd,#msMenu,#zpm) button svg{width:22px;height:22px;flex:none}
+html body #zmbar{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow-y:auto;border-radius:16px}
+html body #zmbar button{min-width:64px;min-height:56px;justify-content:center;padding:6px 8px}
+html body #plusMenu{max-height:70vh;max-height:70dvh;overflow-y:auto;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media (min-width:700px){html body #plusMenu{max-width:460px;margin:0 auto;border-radius:24px 24px 0 0!important}}
+html body .zsheet{max-height:85vh;max-height:85dvh;overflow-y:auto;box-sizing:border-box;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
+html body .zsheet-i{min-height:48px}
+html body .chmore{min-width:40px;min-height:36px;margin:-6px -4px -6px 4px}
+html body .zp-tr button{min-height:36px}
+#msgs .bub{overflow-wrap:anywhere;line-height:1.4}
+#msgs .bub.mine + .bub:not(.mine),#msgs .bub:not(.mine) + .bub.mine{margin-top:8px}
+html body :is(.empty:not(.zv),.chempty,.zempty){line-height:1.5;text-wrap:balance}
+html body :is(.chempty,.zempty){max-width:300px;margin-left:auto;margin-right:auto;text-align:center}
+.zload::before{content:"";display:block;width:26px;height:26px;margin:0 auto 10px;border-radius:50%;border:3px solid rgba(37,211,102,.25);border-top-color:#25d366;animation:zp7spin .8s linear infinite}
+@keyframes zp7spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.zload::before{animation:none}#zdd,#zpm{animation:none!important}}
+:is(#zdd,#msMenu,#zpm,#zmbar,#plusMenu,.zsheet) button:focus-visible{outline:2px solid #25d366;outline-offset:-2px}
+/* Patch 8: the menus the app actually opens */
+html body #zcm{border-radius:16px}
+html body #zcm button{min-height:48px}
+html body .attsheet{max-height:85vh;max-height:85dvh;overflow-y:auto;box-sizing:border-box}
+html body .attgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+</style>
 </body>
 </html>
