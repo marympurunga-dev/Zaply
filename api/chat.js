@@ -207,6 +207,7 @@ function ensureTable() {
       await db().query('ALTER TABLE channels ADD COLUMN linked_group INT NULL').catch(() => {});
       await db().query('ALTER TABLE channels ADD COLUMN slug VARCHAR(13) NULL').catch(() => {});
       await db().query('ALTER TABLE channels ADD UNIQUE INDEX uq_chslug (slug)').catch(() => {});
+      await db().query('ALTER TABLE channel_posts ADD COLUMN no_disc TINYINT NOT NULL DEFAULT 0').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN tp BIGINT NULL').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN rp BIGINT NULL').catch(() => {});
       await db().query('ALTER TABLE group_messages ADD COLUMN root_post BIGINT NULL').catch(() => {});
@@ -579,15 +580,17 @@ async function runChanScheduled() {
 const CHPOST = '__chpost__';
 /* a short, safe description of a post for its reference card in the group (never the whole media body) */
 function chanPostBrief(body) {
-  let t = String(body || ''), k = 'text';
+  let t = String(body || ''), k = 'text', th = null;
+  /* th: which picture or video the composer preview may show as a thumbnail (a file id only, never a link) */
+  const mkTh = (x, kind) => { const id = Number(x && x.id); return Number.isInteger(id) && id > 0 ? { id, c: x.c ? 1 : 0, k: kind, m: typeof x.m === 'string' ? x.m.slice(0, 100) : '' } : null; };
   try {
     if (t.indexOf('__fwd__') === 0) { k = 'fwd'; t = String(JSON.parse(t.slice(7)).t || 'Forwarded post'); }
     else if (t.indexOf('__poll__') === 0) { k = 'poll'; t = String(JSON.parse(t.slice(8)).q || 'Poll'); }
-    else if (t.indexOf('__media__') === 0) { const j = JSON.parse(t.slice(9)); k = j.k === 'image' ? 'image' : j.k === 'video' ? 'video' : 'file'; t = String(j.t || ''); }
-    else if (t.indexOf('__album__') === 0) { k = 'image'; t = String(JSON.parse(t.slice(9)).t || ''); }
+    else if (t.indexOf('__media__') === 0) { const j = JSON.parse(t.slice(9)); k = j.k === 'image' ? 'image' : j.k === 'video' ? 'video' : 'file'; t = String(j.t || ''); if (k !== 'file') th = mkTh(j, k); }
+    else if (t.indexOf('__album__') === 0) { k = 'image'; const aj = JSON.parse(t.slice(9)); t = String(aj.t || ''); th = mkTh(Array.isArray(aj.i) ? aj.i[0] : null, 'image'); }
     else if (/^__[a-z]+__/.test(t)) t = '';
   } catch (e) { t = ''; }
-  return { k, t: t.replace(/\s+/g, ' ').trim().slice(0, 300) };
+  return { k, t: t.replace(/\s+/g, ' ').trim().slice(0, 300), th };
 }
 /* the public link of a channel is /channel/<13 letters, upper and lower case>; older channels get theirs the first time it is needed */
 function newSlug() { const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; const b = crypto.randomBytes(13); let o = ''; for (let i = 0; i < 13; i++) o += A[b[i] % 52]; return o; }
@@ -1368,8 +1371,8 @@ module.exports = async (req, res) => {
         const ids = Array.from(new Set(pr.map((m) => Number(m.id)).concat(track)));
         const rx = await chanReacts(ids, me);
         /* every post of this channel that is on this person's screen counts as seen (checked against this channel only) */
-        let seen = [], upd = {}, others = [];
-        if (ids.length) { const [own] = await db().query('SELECT id, body, edited, author FROM channel_posts WHERE channel_id = ? AND id IN (?)', [cid, ids]).catch(() => [[]]); seen = own.map((x) => Number(x.id)); own.forEach((x) => { upd[Number(x.id)] = { body: x.body, edited: !!x.edited }; if (x.author && x.author !== me) others.push(Number(x.id)); }); }
+        let seen = [], upd = {}, others = [], dn = {};
+        if (ids.length) { const [own] = await db().query('SELECT id, body, edited, author, no_disc FROM channel_posts WHERE channel_id = ? AND id IN (?)', [cid, ids]).catch(() => [[]]); seen = own.map((x) => Number(x.id)); own.forEach((x) => { dn[Number(x.id)] = Number(x.no_disc) ? 1 : 0; }); own.forEach((x) => { upd[Number(x.id)] = { body: x.body, edited: !!x.edited }; if (x.author && x.author !== me) others.push(Number(x.id)); }); }
         const gone = track.filter((id) => seen.indexOf(id) < 0);
         const au = await chanAuth(ch, me), canP = au.role !== '';
         const vw = await chanViews(ids, me, ch.owner, []);
@@ -1378,7 +1381,7 @@ module.exports = async (req, res) => {
         const noedit = lock(CP.edit), nodel = lock(CP.delete);
         const lgH = await discLinked(ch), dc = lgH ? await discCounts(lgH.id, ids) : {};
         const lkH = lgH ? { id: 'g:' + lgH.id, name: lgH.name, photo_url: lgH.photo_url || '', member: await isMember(lgH.id, me) } : null;
-        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, dl: lgH ? 1 : 0, lk: lkH, dc, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
+        return res.json({ rx, vw, pv, upd, noedit, nodel, can: cpFlags(au.perms), role: au.role, reactsOff: !!ch.reacts_off, reactSet: chanReactSet(ch), gone, dn, pin: Number(ch.pinned_post) || 0, pinInfo: await chanPinInfo(ch), ann: chanAnn(ch), hasMore, reset, older: !!bef, dl: lgH ? 1 : 0, lk: lkH, dc, messages: pr.map((m) => ({ id: Number(m.id), mine: canP, body: m.body, at: m.created_at, from: '', views: vw[Number(m.id)] || 0, edited: !!(upd[Number(m.id)] && upd[Number(m.id)].edited) })) });
       }
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       /* the chat is open on my screen, so what they sent me is read (blue ticks for them) */
@@ -2142,14 +2145,14 @@ module.exports = async (req, res) => {
       return res.json({ pv: pv[pid] });
     }
     /* ---- channel posts: edit, delete, pin. Each needs its own permission; changing somebody else's post also needs "moderate". ---- */
-    if (['channel_post_edit', 'channel_post_delete', 'channel_post_pin'].indexOf(b.action) > -1) {
+    if (['channel_post_edit', 'channel_post_delete', 'channel_post_pin', 'channel_post_comments'].indexOf(b.action) > -1) {
       const pid = Number(b.post) || 0;
       const [pp] = await db().query('SELECT channel_id, author FROM channel_posts WHERE id = ?', [pid]);
       if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
       const ch = await chanRow(pp[0].channel_id);
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
       const au = await chanAuth(ch, me);
-      const need = b.action === 'channel_post_edit' ? 'edit' : b.action === 'channel_post_delete' ? 'delete' : 'pin';
+      const need = (b.action === 'channel_post_edit' || b.action === 'channel_post_comments') ? 'edit' : b.action === 'channel_post_delete' ? 'delete' : 'pin';
       if (!au.role || !(au.perms & CP[need])) return res.status(403).json({ error: 'You do not have permission to ' + need + ' posts in this channel.' });
       if (need !== 'pin' && !chanCanModifyPost(au, me, pp[0].author, CP[need])) return res.status(403).json({ error: 'You can only ' + need + ' posts you published. The owner can give you permission to manage other admins\u2019 posts.' });
       if (b.action === 'channel_post_edit') {
@@ -2207,6 +2210,13 @@ module.exports = async (req, res) => {
         await destroyCloudMedia(mediaIdsOf(gone[0] && gone[0].body));
         await chanPing(ch.id, me);
         return res.json({ ok: true });
+      }
+      if (b.action === 'channel_post_comments') {
+        /* only this post: its Discuss button goes away and new comments are refused. The channel's discussion group and the comments already written stay. */
+        const off = b.off === true || b.off === 1;
+        await db().query('UPDATE channel_posts SET no_disc = ? WHERE id = ?', [off ? 1 : 0, pid]);
+        await chanPing(ch.id, me);
+        return res.json({ ok: true, off });
       }
       const on = b.pin !== false;
       await db().query('UPDATE channels SET pinned_post = ? WHERE id = ?', [on ? pid : null, ch.id]);
@@ -2672,8 +2682,9 @@ module.exports = async (req, res) => {
       const pid = Number(b.post) || 0;
       const ch = cid ? await chanRow(cid) : null;
       if (!ch) return res.status(404).json({ error: 'This channel no longer exists.', gone: true });
-      const [pp] = await db().query('SELECT id, author, body FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, cid]);
+      const [pp] = await db().query('SELECT id, author, body, no_disc FROM channel_posts WHERE id = ? AND channel_id = ?', [pid, cid]);
       if (!pp[0]) return res.status(404).json({ error: 'That post is gone.' });
+      if (Number(pp[0].no_disc)) return res.status(403).json({ error: 'Comments are turned off for this post.', off: true });
       const lg = await discLinked(ch);
       if (!lg) return res.status(404).json({ error: 'This channel has no discussion group.', unlinked: true });
       const member = await isMember(lg.id, me);
