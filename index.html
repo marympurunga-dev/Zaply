@@ -11,6 +11,8 @@
   <title>Zanply</title>
   <script>try{var __t=localStorage.getItem('zaply_apptheme');if(__t==='light'||__t==='dark')document.documentElement.setAttribute('data-theme',__t);var __d=__t==='dark'||(__t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.classList.add(__d?'isdark':'islight');}catch(e){}</script>
   <script src="/chats.js?v=1"></script>
+  <script src="/group.js?v=3"></script>
+  <script src="/status.js?v=1"></script>
   <style>
     :root {
       --bg: #f6f7fb; --card: #ffffff; --text: #1a1d29; --muted: #6b7280;
@@ -673,14 +675,7 @@
 #searchBox{position:relative;margin-bottom:14px}
 #searchBox input{border:1.5px solid var(--border)!important;border-radius:26px!important;background:var(--card)!important;padding:18px 56px 18px 56px!important;margin:0!important}
 #searchBox .si{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--text);pointer-events:none}
-#storyStrip{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}#storyStrip.hidden{display:none}
-.st-add{flex:none;width:76px;height:106px;border-radius:20px;border:1px solid var(--border);background:var(--card);color:var(--text);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600;line-height:1.2}
-.st-add .plus{width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--muted);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:400}
-.st-scroll{flex:1;display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;min-width:0}.st-scroll::-webkit-scrollbar{display:none}
-.st-it{flex:none;width:74px;border:none;background:transparent;padding:0;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:6px}
-.st-ring{width:74px;height:74px;border-radius:50%;border:3px solid #25d366;padding:3px;display:block;box-shadow:0 0 12px rgba(37,211,102,.45)}.st-ring .av{width:100%!important;height:100%!important}
-.st-n{font-size:15px;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st-next{flex:none;align-self:center;width:46px;height:46px;border-radius:50%;border:1.5px solid #1e7d46;background:rgba(37,211,102,.08);color:var(--text);font-size:26px;padding:0;line-height:1}
+</style><script>zStatusCss(0)</script><style>
 #filterNav{gap:10px!important;margin-bottom:14px}
 #filterNav button{display:flex;align-items:center;gap:8px;border-radius:999px!important;border:1.5px solid var(--border)!important;background:var(--card)!important;color:var(--text)!important;padding:13px 18px!important;font-size:16px!important;font-weight:600}
 #filterNav button svg{color:#25d366;flex:none}
@@ -753,7 +748,7 @@
 .premium{border-color:#5b4a1e;background:transparent}
 #filterNav button{box-shadow:none!important}
 #filterNav button.active{background:rgba(37,211,102,.14)!important;border-color:rgba(37,211,102,.5)!important}
-.st-ring{box-shadow:none!important}.st-next{border-color:var(--border)!important;background:var(--card)!important}
+</style><script>zStatusCss(1)</script><style>
 .row.pinned{box-shadow:none!important;border-color:rgba(37,211,102,.4)!important;background:var(--card)!important}.pintag{border-color:rgba(37,211,102,.4)}
 .fabr{box-shadow:0 4px 14px rgba(0,0,0,.45)!important;border:none!important;background:#1fa95b!important}
 #bottomNav{box-shadow:none!important;border:1px solid var(--border)!important;background:var(--card)!important}
@@ -798,10 +793,7 @@
 #bottomNav .ni svg{width:22px;height:22px}
 #bottomNav .aib{flex:0 0 68px!important;width:68px!important}
 .aic{width:58px!important;height:58px!important;font-size:22px!important}
-.st-add{width:62px!important;height:92px!important;border-radius:18px!important}.st-add span:last-child{font-size:13px}
-.st-scroll{gap:8px!important}.st-it{width:62px!important}.st-ring{width:60px!important;height:60px!important;border-width:2.5px!important}.st-n{font-size:13px!important;max-width:62px!important}
-.st-next{width:36px!important;height:36px!important;font-size:20px!important}
-#storyStrip{gap:8px!important}
+</style><script>zStatusCss(2)</script><style>
 .swrap .row{padding:11px 14px!important;gap:12px!important;border-radius:20px!important}
 .swrap .row .av{width:56px!important;height:56px!important}
 .swrap .row .mid b{font-size:18px!important}.swrap .row .mid span{font-size:15px!important}
@@ -848,8 +840,7 @@
 #filterNav .cnt2{min-width:20px;height:20px;line-height:20px;font-size:11px;border-radius:10px;padding:0 4px}
 .brand{flex:1 1 auto;min-width:0}.brand h1{font-size:25px!important}.brand small{font-size:11px!important;overflow:hidden;text-overflow:ellipsis}
 .premium{padding:7px 9px!important;font-size:13px!important;flex:none}
-#storyStrip{margin-bottom:12px}
-</style><script>zChatsCss(31)</script>
+</style><script>zStatusCss(3)</script><script>zChatsCss(31)</script>
 <style id="mockfit7">
 .brand small{display:none!important}
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .premium{color:#000!important}}
@@ -865,8 +856,7 @@
 .swrap.selrow>.row,.swrap.selrow>div:not(.sacts){background:rgba(37,211,102,.20)!important}
 .swrap.selrow::after{content:'\2713';position:absolute;left:52px;top:46px;width:22px;height:22px;border-radius:50%;background:#25d366;color:#04160b;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #050906;z-index:2}
 
-.st-scroll{display:flex;overflow-x:auto;scrollbar-width:none}.st-scroll::-webkit-scrollbar{display:none}
-</style>
+</style><script>zStatusCss(4)</script>
 
 
 <script>zChatsCss(32)</script><style id="zfix1">#zdd{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));right:10px;min-width:220px;background:#1b2429;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:6px 0;z-index:95;box-shadow:0 12px 34px rgba(0,0,0,.6)}
@@ -884,7 +874,6 @@ html.islight #zcm{background:#fff;color:#111b21;box-shadow:0 8px 28px rgba(0,0,0
 html.islight #zcm button.dng{color:#d93025}
 </style>
 <style id="v3">
-#fChan{flex:none}
 .row .pinic{display:inline-flex;align-items:center;justify-content:center;margin-left:6px;opacity:.9}
 .row .pinic svg{width:16px;height:16px;fill:currentColor;transform:rotate(35deg)}
 .row .side{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
@@ -928,9 +917,6 @@ html.islight #zcm button.dng{color:#d93025}
 #pinMsgBar.on{display:flex}#pinMsgBar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
 #replyBar{display:none;align-items:center;gap:8px;padding:8px 14px;border-left:4px solid #25d366;background:rgba(127,127,127,.15);margin:0 10px 4px;border-radius:10px;font-size:14px}
 #replyBar.on{display:flex}#replyBar span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#replyBar button{border:0;background:none;color:inherit;font-size:18px;padding:0 6px}
-#chanBar{display:none;align-items:center;justify-content:center;gap:10px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));color:var(--muted);background:var(--card);border-top:1px solid var(--border);font-size:16px}
-#chanBar svg{width:22px;height:22px;fill:currentColor}
-#threadView.chanro #chanBar{display:flex}#threadView.chanro .comp,#threadView.chanro #plusMenu{display:none!important}
 .v3row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
 .v3row input{width:22px;height:22px;margin:0;accent-color:#25d366}
 .v3fwdsend{position:sticky;bottom:0;padding:12px 16px;background:var(--bg)}
@@ -1077,10 +1063,7 @@ html.islight .abtn{background:#fff!important;color:#111b21;border:1px solid #e1e
 html.islight .soc,html.islight .sic{color:#111b21}
 html.islight .mgrid .mt{background:#e9edef}
 html.islight #inCover{background-color:#e9edef}
-/* Add status: small profile picture with a + badge, no text */
-.st-add{width:50px!important;height:50px!important;min-width:0!important;border-radius:50%!important;border:none!important;background:transparent!important;padding:0!important;gap:0!important;position:relative;overflow:visible!important;margin-top:5px}
-.st-add .av{width:50px!important;height:50px!important;font-size:20px!important}
-.st-add .st-plus{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#21c063;color:#fff;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;line-height:1}
+</style><script>zStatusCss(5)</script><style>
 /* Contact profile page: smaller, and readable in light mode */
 #infoView::before{height:270px!important}
 #inAv{width:104px!important;height:104px!important;font-size:42px!important;margin-top:6px!important;padding:4px!important}
@@ -1174,34 +1157,7 @@ html.noanim-msg #msgs *,html.noanim-msg .zpg,html.noanim-msg .zpg *,html.noanim-
 </style><script>zChatsCss(52)</script><style>html.noanim-emoji #emojiBox,html.noanim-emoji #emojiBox *,html.noanim-emoji #plusMenu,html.noanim-emoji #plusMenu *,html.noanim-emoji #msgs .bub.emo,html.noanim-emoji [class*="react"] *{animation:none!important;transition:none!important}
 html.noanim-stk .stkbar,html.noanim-stk .stkbar *,html.noanim-stk #msgs .bub.stk,html.noanim-stk #msgs .bub.stk *{animation:none!important;transition:none!important}
 
-/* ---- group info page ---- */
-#ginfoView{background:#030604;z-index:10}
-#ginfoView .th-head{background:transparent!important;border:none!important;box-shadow:none!important;justify-content:flex-start;padding-top:calc(14px + env(safe-area-inset-top,0px))}
-#ginfoView .th-head button{background:transparent;border:0;color:var(--text);padding:8px 10px}
-#ginfoView .itl{color:var(--text)}
-#ginfoView .sset{flex:1;overflow-y:auto;padding:0 16px 40px}
-#ginfoView .zcard{margin:0 0 14px}
-#ginfoView .gi-top{text-align:center;padding:4px 0 4px}
-#ginfoView .gi-top .zav{width:112px;height:112px;font-size:46px;margin:0 auto 12px}
-#ginfoView .gi-name{font-size:24px;font-weight:700;word-break:break-word;color:#fff;padding:0 8px}
-#ginfoView .gi-count{color:var(--muted);font-size:16px;margin-top:4px}
-#ginfoView .gi-desc{margin:10px 10px 0;opacity:.8;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-#ginfoView .gi-t{margin:12px 0 4px;font-size:15px;font-weight:700;color:var(--muted)}
-#ginfoView .gi-wait{padding:14px 0;color:var(--muted)}
-#ginfoView .gi-more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.09);padding:16px 0;color:#25d366;font:inherit;font-size:18px;font-weight:600;cursor:pointer}
-#ginfoView .gi-th{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 0 14px}
-#ginfoView .gi-tt{aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#10171b}
-#ginfoView .gi-tt img{width:100%;height:100%;object-fit:cover;display:block}
-#ginfoView .zcard .rt{font-size:19px!important}
-#ginfoView .zcard .rt small{font-size:14px!important}
-#ginfoView .zpick{color:#fff}
-html.islight #ginfoView{background:#f0f2f5!important}
-html.islight #ginfoView .gi-name,html.islight #ginfoView .zpick{color:#111b21}
-html.islight #ginfoView .zcard{background:#fff!important;border:1px solid #e1e5e8!important}
-html.islight #ginfoView .zcard:not(.redlist) .rt,html.islight #ginfoView .zcard .chev{color:#111b21}
-html.islight #ginfoView .zcard:not(.redlist) .srow i{color:#54656f}
-html.islight #ginfoView .gi-more{border-top-color:#e1e5e8;color:#1fa855}
-</style>
+</style><script>zGroupCss()</script>
 <style id="zsmall">
 html body #zdd{min-width:min(46vw,200px)!important;border-radius:12px!important;padding:4px 0!important}
 html body #zdd button{font-size:15px!important;padding:10px 16px!important;font-weight:500!important}
@@ -1520,7 +1476,6 @@ html body .zsheet-t{padding:8px 14px!important;font-size:15px!important}
   <div id="netBanner" class="netb hidden"><span>No internet connection</span><button id="netRetry">Try again</button></div>
 
   <script src="https://cdn.ably.com/lib/ably.min-1.js" async onerror="window.__ablyFail=(window.__ablyFail||'')+'cdn.ably.com ';var s=document.createElement('script');s.async=true;s.src='https://cdn.jsdelivr.net/npm/ably@1.2.50/build/ably.min-1.js';s.onerror=function(){window.__ablyFail+='jsdelivr ';var t=document.createElement('script');t.async=true;t.src='https://unpkg.com/ably@1.2.50/build/ably.min-1.js';t.onerror=function(){window.__ablyFail+='unpkg'};document.head.appendChild(t)};document.head.appendChild(s)"></script>
-  <script src="/group.js?v=2"></script>
   <script>
     var API = 'https://zaply-gamma.vercel.app/api';
     /* try this site's own /api first (works on any domain, e.g. zucket.me), then the old address */
@@ -6891,16 +6846,6 @@ ZW|Zimbabwe|263`;
       $('fGroups').innerHTML = chipHtml('M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z', 'Groups', 0);
       $('fFav').innerHTML = chipHtml('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z', 'Favorites', 0);
     };
-    function renderStories() {
-      var box = $('storyStrip'); if (!box) return; box.innerHTML = '';
-      var add = mk('button', 'st-add'); add.setAttribute('aria-label', 'Add status'); add.appendChild(window.zMyStoryAv ? window.zMyStoryAv() : avatar({ phone: myPhone, name: 'Me' })); add.appendChild(mk('span', 'st-plus', '+')); add.addEventListener('click', function () { showTab('status'); }); box.appendChild(add);
-      var sc = mk('div', 'st-scroll'); box.appendChild(sc);
-      allChats.filter(function (c) { return !isArchived(c) && !isLocked(c.phone) && !isHidden(c); }).slice(0, 10).forEach(function (c) {
-        var it = mk('button', 'st-it'), ring = mk('span', 'st-ring'); ring.appendChild(avatar(c)); it.appendChild(ring); it.appendChild(mk('span', 'st-n', shortUser(labelOf(c)).split(' ')[0]));
-        it.addEventListener('click', function () { openThread({ phone: c.phone, name: c.name, group: !!c.group }); }); sc.appendChild(it);
-      });
-      var nx = mk('button', 'st-next', '\u203A'); nx.addEventListener('click', function () { sc.scrollBy({ left: 220, behavior: 'smooth' }); }); box.appendChild(nx);
-    }
     var _rc = renderChats; renderChats = function () { try { _rc(); } catch (e) { chatSig = null; try { console.error(e); if (window.zDiag) window.zDiag('Chat list error: ' + ((e && e.message) || e)); } catch (x) {} } try { renderStories(); } catch (e) {} };
     var _st2 = showTab; showTab = function (t) { _st2(t); $('storyStrip').classList.toggle('hidden', t !== 'chats'); };
     $('btnBell').addEventListener('click', function () { showTab('notifications'); });
@@ -6969,24 +6914,6 @@ ZW|Zimbabwe|263`;
     });
     /* cleared chats: hide messages older than the clear time */
     var _am2 = addMsg; addMsg = function (m) { try { if (openUser && m) { var t = (lsGet('zaply_cleared', {}) || {})[openUser.phone]; var at = new Date(m.at || m.created_at || 0).getTime(); if (t && at && at <= t) return null; } } catch (e) {} return _am2(m); };
-    /* my small avatar for Add status: profile photo, or the first letter of my name (never a "+" from a phone number) */
-    window.zMyStoryAv = function () {
-      var P = {}; try { P = JSON.parse(localStorage.getItem('zaply_myprof') || 'null') || {}; } catch (e) {}
-      var raw = String(P.name || P.display_name || (typeof curUser !== 'undefined' && curUser && (curUser.name || curUser.username)) || P.username || '').trim();
-      var nm = /^[\d\s+()\-]*$/.test(raw) ? '' : raw.replace(/^[^A-Za-z0-9\u00C0-\uFFFF]+/, '');
-      var a = avatar({ phone: myPhone, name: nm || 'Me' });
-      try { if (P.photo_url && !(PH && PH[myPhone])) { a.style.backgroundImage = 'url("' + P.photo_url + '")'; a.style.backgroundSize = 'cover'; a.style.backgroundPosition = 'center'; a.textContent = ''; } } catch (e) {}
-      return a;
-    };
-    /* stories: only people who posted a status, "Add story" scrolls with them, arrow only when more than 4 */
-    renderStories = function () {
-      var box = $('storyStrip'); if (!box) return; box.innerHTML = '';
-      var sc = mk('div', 'st-scroll'); box.appendChild(sc);
-      var add = mk('button', 'st-add'); add.setAttribute('aria-label', 'Add status'); add.appendChild(window.zMyStoryAv ? window.zMyStoryAv() : avatar({ phone: myPhone, name: 'Me' })); add.appendChild(mk('span', 'st-plus', '+')); add.addEventListener('click', function () { showTab('status'); }); sc.appendChild(add);
-      var users = lsGet('zaply_status_users', []); users = Array.isArray(users) ? users : [];
-      users.forEach(function (c) { var it = mk('button', 'st-it'), ring = mk('span', 'st-ring'); ring.appendChild(avatar(c)); it.appendChild(ring); it.appendChild(mk('span', 'st-n', shortUser(labelOf(c)).split(' ')[0])); sc.appendChild(it); });
-      if (users.length > 5) { var nx = mk('button', 'st-next', '\u203A'); nx.addEventListener('click', function () { sc.scrollBy({ left: 220, behavior: 'smooth' }); }); box.appendChild(nx); }
-    };
     /* bottom bar: Status tab becomes Starred messages */
     (function () { var t = $('tabStatus'); if (!t) return; var n = t.cloneNode(false); n.id = 'tabStatus'; n.innerHTML = '<span class="ni"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></span><span class="nl">Starred</span>'; t.parentNode.replaceChild(n, t); n.addEventListener('click', function () { openKept(); }); })();
     try { renderChats(); } catch (e) {}
@@ -9484,195 +9411,19 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
 })();
 
   </script>
-<script src="/channel.js?v=1"></script>
+<script src="/channel.js?v=2"></script>
+<script>zStatusCss(6)</script>
+<script>zStatusCss(7)</script>
 <style>
-#paneStatus{padding:4px 0 96px}
-.zst-sec{font-size:13px;color:var(--muted);font-weight:600;margin:16px 16px 6px}
-.zst-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 16px;color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.zst-avw{position:relative;flex:none;width:52px;height:52px}
-.zst-avw .av{width:52px;height:52px;font-size:20px}
-.zst-avw i{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:#21c063;color:#fff;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font:700 15px/1 system-ui;font-style:normal}
-.zst-ring{flex:none;width:56px;height:56px;border-radius:50%;border:2.5px solid #21c063;padding:3px;display:block}
-.zst-ring.seen,.st-ring.seen{border-color:#8a949c;filter:grayscale(.4);opacity:.8}
-.zst-ring .av{width:100%;height:100%}
-.zst-txt{flex:1;min-width:0}
-.zst-txt b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.zst-txt small{color:var(--muted);font-size:13px}
-.zst-acts{display:flex;gap:10px}
-.zst-ic{width:42px;height:42px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--border);color:var(--text)}
-.zst-msg{margin:28px 24px;text-align:center;color:var(--muted);font-size:14px}
-.zst-msg button{margin-top:12px}
-.zst-ov{position:fixed;inset:0;z-index:70;background:#000;color:#fff;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
-.zst-bars{display:flex;gap:4px;padding:10px 10px 6px}
-.zst-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
-.zst-bars b{display:block;height:100%;width:0;background:#fff}
-.zst-bars i.done b{width:100%}
-.zst-bars i.cur b{animation:zstfill linear forwards}
-@keyframes zstfill{from{width:0}to{width:100%}}
-.zst-hd{display:flex;align-items:center;gap:10px;padding:4px 12px 8px}
-.zst-hd .av{width:38px;height:38px;font-size:16px;flex:none}
-.zst-hd div{flex:1;min-width:0}
-.zst-hd b{display:block;font-size:15px}.zst-hd small{opacity:.75;font-size:12px}
-.zst-hd button,.zst-ft button,.zst-top button{background:transparent;border:none;color:#fff;padding:8px;border-radius:50%;display:flex;align-items:center;gap:6px;font:inherit;font-size:14px}
-.zst-body{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.zst-body.t{padding:24px;text-align:center;font-size:28px;font-weight:600;line-height:1.3;word-break:break-word;white-space:pre-wrap}
-.zst-body img{max-width:100%;max-height:100%;object-fit:contain}
-.zst-cap{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:linear-gradient(transparent,rgba(0,0,0,.65));text-align:center;font-size:16px;word-break:break-word}
-.zst-ft{display:flex;align-items:center;justify-content:center;gap:18px;min-height:54px;padding:6px 12px}
-.zst-ft button.on svg{fill:#ff4d6d}
-.zst-top{display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
-.zst-cmp textarea{width:100%;height:100%;background:transparent;border:none;color:#fff;font:inherit;font-size:28px;font-weight:600;text-align:center;resize:none;outline:none;padding:20px 0;line-height:1.3}
-.zst-cmp .zst-body.t{align-items:stretch}
-.zst-bot{display:flex;align-items:center;gap:10px;padding:10px 14px}
-.zst-bot input{flex:1;margin:0;background:rgba(255,255,255,.14);border:none;border-radius:999px;color:#fff;font-size:16px;padding:12px 16px}
-.zst-send{width:52px;height:52px;border-radius:50%;border:none;background:#21c063;color:#06140c;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
-.zst-send:disabled{opacity:.5}
-</style>
-<style>
-.zst-fabs{position:fixed;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:7;display:flex;flex-direction:column;align-items:center;gap:14px}
-.zst-fab{width:48px;height:48px;border-radius:16px;background:#1f272d;color:#e9edef;border:none;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
-.zst-fab.main{width:60px;height:60px;border-radius:20px;background:#21c063;color:#06140c}
-html.islight .zst-fab:not(.main){background:#e9edef;color:#111b21}
-.zst-avw.has>:first-child,.st-add.has>:first-child{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px #21c063;border-radius:50%}
-.zst-how{display:block;margin:22px auto;border:none;color:var(--muted);font-size:13px;text-decoration:underline}
-.zsh-bd{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.55);opacity:0;transition:opacity .25s}.zsh-bd.in{opacity:1}
-.zsh{position:fixed;left:0;right:0;bottom:0;z-index:81;background:#1b2228;color:#fff;border-radius:24px 24px 0 0;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(100%);transition:transform .28s ease}.zsh.in{transform:none}
-.zsh-grip{width:44px;height:5px;border-radius:3px;background:#59636b;margin:2px auto 8px}
-.zsh-hd{display:flex;align-items:center;gap:14px;font-size:20px;font-weight:700;margin:6px 0 18px}.zsh-hd button{background:transparent;border:none;color:#fff;padding:4px;display:flex}
-.zsh-chips{display:flex;gap:12px}
-.zsh-chip{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;background:transparent;border:none;color:#fff;font-size:14px;padding:0}.zsh-chip em{font-style:normal}
-.zsh-chip span{width:100%;height:56px;border-radius:28px;background:#2a333a;display:flex;align-items:center;justify-content:center}
-.zsh-lbl{margin:22px 4px 10px;font-size:15px;color:#9aa5ad}
-.zsh-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.zsh-tile{height:108px;border-radius:16px;background:#232b31;border:none;color:#e9edef;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;padding:0}.zsh-tile svg{color:#21c063}
-.zst-pop{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:400;background:#000;color:#fff;border:1px solid #333;padding:13px 22px;border-radius:14px;display:flex;align-items:center;gap:12px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
-.zst-pop i{width:16px;height:16px;border-radius:50%;border:2px solid #555;border-top-color:#21c063;animation:zspin .8s linear infinite}@keyframes zspin{to{transform:rotate(360deg)}}
-.zst-body video{max-width:100%;max-height:100%}
-.zst-body.au{flex-direction:column;gap:16px;font-size:20px;font-weight:600}.zst-body.au audio{width:86%}
-.zst-auic{width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}.zst-auic.rec{background:#c62828;animation:zpulse 1.2s ease-in-out infinite}@keyframes zpulse{50%{transform:scale(1.08)}}
-.zst-tm{font-size:34px}.zst-hint{font-size:14px;opacity:.7;font-weight:400}
-.zst-rec{width:64px;height:64px;border-radius:50%;border:none;background:#e53935;color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
-.zst-capw{flex:1;display:flex}.zst-capw input{flex:1}.zst-toline,.zst-to{font-size:13px;color:#cfd8dc;padding:0 18px 2px}
 .mvid{width:min(260px,70vw);border-radius:12px;overflow:hidden;background:#000}.mvid video{width:100%;display:block;max-height:60vh}
 .mvidb{width:100%;min-height:150px;border:none;border-radius:0;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px}
 .mvp{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:20px}
-.zi{align-items:center;justify-content:center;gap:14px;padding:16px;background:#0b1014}
-.zi-title{font-size:20px;font-weight:700}.zi-wrap{position:relative;width:240px;height:540px}
-.zi-phone{position:absolute;left:10px;top:0;width:220px;height:440px;border-radius:34px;border:6px solid #2b3036;background:#111b21;overflow:hidden}
-.zi-notch{position:absolute;left:50%;top:0;width:70px;height:16px;margin-left:-35px;background:#2b3036;border-radius:0 0 12px 12px;z-index:3}
-.zi-sc,.zi-cp{position:absolute;inset:0;opacity:0;animation:zis 16s infinite}
-.zi-cp{inset:458px 0 auto 0;text-align:center;font-size:15px;line-height:1.35}
-@keyframes zis{0%{opacity:0;transform:translateY(8px)}4%,22%{opacity:1;transform:none}26%,100%{opacity:0}}
-.zi-hdr{padding:26px 14px 8px;font-weight:700;font-size:16px}
-.zi-row{display:flex;align-items:center;gap:10px;padding:6px 14px}.zi-line{height:8px;flex:1;background:#26313a;border-radius:4px}
-.zi-av{position:relative;width:38px;height:38px;border-radius:50%;background:#37474f;flex:none}.zi-av.s{display:inline-block;width:20px;height:20px;margin-right:6px;vertical-align:middle}
-.zi-av b{position:absolute;right:-3px;bottom:-3px;width:16px;height:16px;border-radius:50%;background:#21c063;color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
-.zi-chat{height:34px;margin:10px 14px;border-radius:8px;background:#1b252c}
-.zi-tap{position:absolute;font-size:26px;animation:zpulse 1s infinite}
-.zi-chips,.zi-tiles{display:flex;gap:6px;padding:8px 12px}.zi-chips i,.zi-tiles i{flex:1;font-style:normal;font-size:11px;text-align:center;background:#2a333a;border-radius:14px;padding:12px 0}.zi-tiles i{border-radius:10px;padding:26px 0}
-.zi-photo{position:absolute;inset:0 0 70px;background:linear-gradient(160deg,#128c7e,#6a1b9a 60%,#ef6c00)}.zi-photo.v{top:60px;inset-bottom:56px}
-.zi-capbar{position:absolute;left:10px;right:56px;bottom:12px;height:40px;border-radius:20px;background:#222d34;font-size:11px;padding:12px 14px;color:#9aa5ad}
-.zi-send{position:absolute;right:10px;bottom:12px;width:40px;height:40px;border-radius:50%;background:#21c063;display:flex;align-items:center;justify-content:center}
-.zi-popm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#000;border:1px solid #333;border-radius:10px;padding:8px 14px;font-size:12px}
-.zi-bars{position:absolute;left:8px;right:8px;top:22px;display:flex;gap:3px}.zi-bars i{flex:1;height:3px;background:#fff;opacity:.6;border-radius:2px}
-.zi-who{position:absolute;left:10px;top:34px;font-size:11px}.zi-react{position:absolute;left:10px;right:10px;bottom:12px;display:flex;gap:8px;align-items:center}.zi-react span{flex:1;background:#222d34;border-radius:16px;padding:8px 12px;font-size:11px}.zi-react b{font-size:20px;color:#ff4d6d}
-.zi-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:5;background:#000}.zi.hasvid .zi-sc,.zi.hasvid .zi-cp{display:none}
-.zi-cp b{color:#21c063}
-.zi-go{position:absolute;left:24px;right:24px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:auto}
-
-/* ---- Channel layout (colours come from the app theme) ---- */
-#threadView.chanview #msgs{gap:12px!important;padding:10px 12px 14px!important}
-#threadView.chanview #msgs .bub{align-self:flex-start!important;width:calc(100% - 56px)!important;max-width:calc(100% - 56px)!important;min-width:0!important;box-sizing:border-box;margin-right:56px;border-radius:18px!important;padding:10px 14px 8px!important;font-size:16px;line-height:1.45;display:block!important;position:relative;overflow:visible!important}
-#threadView.chanview #msgs .bub::before{display:none!important}
-#threadView.chanview #msgs .bub.media{padding:10px 10px 8px!important}
-#threadView.chanview #msgs .bub.media img,#threadView.chanview #msgs .bub.media video{width:100%;border-radius:12px;display:block}
-#threadView.chanview #msgs .bub small{display:block!important;text-align:right;margin:4px 0 0!important;padding:0!important;font-size:12.5px!important}
-.chph{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.chph b{color:inherit;font-size:17px;font-weight:800}
-.chph .adm{margin-left:auto;background:rgba(128,128,128,.22);color:inherit;font-size:12.5px;padding:3px 12px;border-radius:999px}
-.chshare{position:absolute;right:-52px;bottom:6px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
-.chshare svg{width:22px;height:22px;fill:currentColor}
-#threadView.chanview .crx{margin:8px 0 0;gap:8px}
-#threadView.chanview .crx button{padding:5px 12px;font-size:15px}
-#chBanner{display:none;align-items:center;gap:10px;margin:8px 10px 0;padding:10px 12px;border-radius:16px;border:1px solid var(--border);background:var(--card);color:var(--text)}
-#threadView.chanview #chBanner:not(.off){display:flex}
-#chBanner .mi{flex:none;font-size:24px}
-#chBanner .tx{flex:1;min-width:0}#chBanner .tx b{display:block;color:var(--acc,#21c063);font-size:14.5px}#chBanner .tx span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#chBanner .vw{border:none;background:var(--acc,#21c063);color:#06140c;font-weight:700;padding:9px 18px;border-radius:999px}
-#chBanner .cl{border:none;background:none;color:var(--muted);font-size:20px;padding:4px}
-#chRO{display:none;margin:6px 10px calc(10px + env(safe-area-inset-bottom,0px));padding:12px;border-radius:999px;background:var(--acc,#21c063);color:#06140c;text-align:center;font-size:16px;font-weight:600}
-#threadView.chanro #chRO{display:block}
-#threadView.chanview:not(.chanro) .comp{border-radius:32px;margin:6px 10px calc(8px + env(safe-area-inset-bottom,0px))}
-#threadView.chanview #msgs .bub .chtitle{font-size:19px;font-weight:700;margin:0 0 6px}
-#threadView.chanview #msgs .bub .chck{display:flex;align-items:center;gap:10px;margin:3px 0}
-.chck i{flex:none;width:22px;height:22px;border-radius:6px;background:var(--acc,#21c063);display:flex;align-items:center;justify-content:center}
-.chck i svg{width:15px;height:15px}
-.chft{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:8px}
-.chft .crx{margin:0!important;flex:1}
-#threadView.chanview #msgs .bub .chft small{margin:0!important;white-space:nowrap;display:flex!important;align-items:center;gap:4px}
-.chvw{display:inline-flex;align-items:center;gap:4px;margin-right:6px}.chvw svg{width:16px;height:16px;fill:currentColor}
-.chlearn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:9px 16px;border-radius:999px;background:rgba(128,128,128,.22);color:var(--acc,#21c063)!important;font-weight:600;text-decoration:none}
-.chvf{display:inline-flex;vertical-align:-3px;margin-left:5px}.chvf svg{width:18px;height:18px}
-#thName .chvf{margin-left:6px}
-#chHBell,#chGift,#chBell{display:none;border:none;padding:0;align-items:center;justify-content:center;flex:none}
-#chHBell{background:none;color:inherit;width:42px;height:42px}#chHBell svg{width:26px;height:26px}
-#chGift,#chBell{width:46px;height:46px;border-radius:50%;background:var(--acc,#21c063);color:#06140c}#chGift svg,#chBell svg{width:24px;height:24px}
-#threadView.chanview #chHBell{display:flex}
-#threadView.chanview #chGift{display:flex;order:1}
-#threadView.chanview.chanro #chBell{display:flex;order:9}
-#threadView.chanview .comp{align-items:center}
-#threadView.chanview #btnExpand,#threadView.chanview #btnGallery,#threadView.chanview #btnMic{display:none!important}
-#threadView.chanview #compLeft{display:contents!important}
-#threadView.chanview .inbox{display:contents!important}
-#threadView.chanview #btnEmoji{order:2}
-#threadView.chanview #msgInput{order:3;flex:1 1 0;width:0;min-width:0;border-radius:24px;padding:10px 12px;background:rgba(128,128,128,.16)}
-#threadView.chanview #btnEmoji,#threadView.chanview #btnPlus,#threadView.chanview #btnCamera,#threadView.chanview #btnLike,#threadView.chanview #btnSendMsg,#threadView.chanview #chGift,#threadView.chanview #chBell{flex:none}
-#threadView.chanview .comp{gap:4px!important;overflow:hidden}
-#threadView.chanview #chGift,#threadView.chanview #chBell{width:42px;height:42px}
-#threadView.chanview #btnPlus{order:4}#threadView.chanview #btnCamera{order:5}
-#threadView.chanview #btnLike,#threadView.chanview #btnSendMsg{order:9}
-#threadView.chanview.chanro #comp,#threadView.chanview.chanro .comp{display:flex!important}
-#threadView.chanview.chanro #btnLike,#threadView.chanview.chanro #btnSendMsg{display:none!important}
-#threadView.chanview.chanro #btnEmoji,#threadView.chanview.chanro #btnPlus,#threadView.chanview.chanro #btnCamera,#threadView.chanview.chanro #msgInput{pointer-events:none;opacity:.7}
-#threadView.chanview #msgs .bub.media .chshare{display:none}
-#threadView.chanview #msgs .bub.media .mfwd{left:auto!important;right:-52px!important;top:auto;bottom:6px;margin-top:0;width:42px;height:42px;background:var(--card);color:var(--text);border:1px solid var(--border)}
-.chov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}.chov>div{background:var(--card);color:var(--text);border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:70vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
-#chBanner.nopin,#chBanner{display:none!important}
-#chPollB{border:none;background:none;color:inherit;width:42px;height:42px;padding:0;align-items:center;justify-content:center}#chPollB svg{width:24px;height:24px}
-.chpoll{display:block}.chopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:6px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(128,128,128,.12);color:inherit;font:inherit;overflow:hidden;text-align:left}
-.chopt i{position:absolute;left:0;top:0;bottom:0;background:rgba(128,128,128,.28);transition:width .3s}.chopt.on{border-color:var(--acc,#21c063)}.chopt span{position:relative;flex:1}.chopt b{position:relative}.chpf{font-size:12.5px;opacity:.7;margin-top:2px}
-.chmore{border:none;background:none;color:inherit;font-size:20px;line-height:1;padding:0 4px;margin-left:6px;opacity:.8}
-.chsheet{background:var(--card);color:var(--text);border-radius:18px;width:100%;max-width:420px;padding:8px;white-space:normal}
-.chsheet button{display:block;width:100%;text-align:left;border:none;background:none;color:inherit;font-size:16px;padding:14px 16px;border-radius:12px}
-.chsheet button:active{background:rgba(128,128,128,.18)}.chsheet textarea{width:100%;min-height:140px;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:10px;margin:6px 0}
-.ched{font-size:12px;opacity:.65;margin-left:6px}
-#chSearch{display:none;border:none;background:none;color:inherit;width:42px;height:42px;padding:0;align-items:center;justify-content:center}#chSearch svg{width:24px;height:24px}#threadView.chanview #chSearch{display:flex}
-.chbul{padding-left:4px}.chbody em{font-style:italic}.chbody strong{font-weight:800}
 </style>
+<script>zStatusCss(8)</script><script>zChannelCss(0)</script>
 <script>
 (function () {
-  var BG = ['#128c7e', '#6a1b9a', '#c2185b', '#ef6c00', '#1565c0', '#37474f', '#2e7d32', '#b71c1c'];
-  var IC = {
-    pen: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
-    camPlus: 'M3 4V1h2v3h3v2H5v3H3V6H0V4h3zm3 6V7h3V4h7l1.83 2H21c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V10h3zm7 9c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-3.2-5c0 1.77 1.43 3.2 3.2 3.2s3.2-1.43 3.2-3.2-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2z',
-    x: 'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
-    heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
-    eye: 'M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17a5 5 0 110-10 5 5 0 010 10zm0-8a3 3 0 100 6 3 3 0 000-6z',
-    trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
-    send: 'M2.01 21 23 12 2.01 3 2 10l15 2-15 2z',
-    pal: 'M12 3a9 9 0 000 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4c2.8 0 5-2.2 5-5 0-4.4-4-7.4-10.4-7.4z',
-    music: 'M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z',
-    mic: 'M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z',
-    photo: 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
-    video: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',
-    cam: 'M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8a3 3 0 100 6 3 3 0 000-6z',
-    stop: 'M6 6h12v12H6z'
-  };
-  function ico(p, s, fill) { return '<svg viewBox="0 0 24 24" width="' + (s || 24) + '" height="' + (s || 24) + '" fill="' + (fill || 'currentColor') + '"><path d="' + p + '"/></svg>'; }
-  function ibtn(cls, p, label, s) { var b = mk('button', cls); b.setAttribute('aria-label', label); b.innerHTML = ico(p, s); return b; }
-
   /* log lines are kept on the phone and shown live in the menu: Check notifications > App log */
-  var _dg = {}, lastStatusAt = 0;
+  var _dg = {};
   function zlog(msg, bad) {
     try {
       var a = lsGet('zaply_diaglog', []); if (!Array.isArray(a)) a = [];
@@ -9685,425 +9436,12 @@ html.islight .zst-fab:not(.main){background:#e9edef;color:#111b21}
   window.zLog = zlog; window.zDiag = diag;
   window.addEventListener('error', function (e) { var m = (e && e.message) || ''; if (!m || /ResizeObserver|^Script error/i.test(m)) return; diag('JS error: ' + m + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason, m = (r && (r.message || r.name)) || String(r || ''); if (m) diag('Promise error: ' + m); });
-
-  var S = { owner: '', mine: [], users: [], loaded: false, busy: false, err: '', t: 0 };
-  var seenMap = lsGet('zaply_status_seen', {}); if (!seenMap || typeof seenMap !== 'object') seenMap = {};
-  var VID_MAX = 30 * 1024 * 1024, AUD_MAX = 15 * 1024 * 1024;
-
-  function tms(x) { var n = typeof x === 'number' ? x : /^\d+$/.test(String(x)) ? +x : Date.parse(x); return n && n < 1e12 ? n * 1000 : (n || 0); }
-  function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); if (m < 1) return 'Just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 24 ? h + ' h ago' : 'Yesterday'; }
-  function okUrl(u) { return typeof u === 'string' && /^https:\/\//i.test(u); }
-  function nameFor(u) { var sv = ''; try { sv = savedName(u.phone); } catch (e) {} return sv || u.name || u.phone || ''; }
-  function isVid(f) { return /^video\//.test(f.type || '') || /\.(mp4|mov|3gp|webm|mkv|m4v)$/i.test(f.name || ''); }
-
-  /* turn the server list into my statuses + one entry per contact */
-  function norm(r) {
-    var arr = Array.isArray(r) ? r : ((r && (r.statuses || r.items || r.list)) || []), now = Date.now(), by = {}, mine = [];
-    arr.forEach(function (x) {
-      var at = tms(x.at || x.created_at), ex = tms(x.expires || x.expires_at) || at + 864e5;
-      if (!x || !x.id || !at || ex <= now) return;
-      var ty = (x.type === 'image' || x.type === 'video' || x.type === 'audio') ? x.type : 'text';
-      var it = { id: x.id, phone: String(x.phone || x.user || ''), name: x.name || '', type: ty, text: String(x.text || ''), url: okUrl(x.url) ? x.url : '',
-        bg: /^#[0-9a-f]{6}$/i.test(x.bg || '') ? x.bg : BG[0], at: at, likes: +x.likes || 0, liked: !!x.liked, views: +x.views || 0, seen: !!x.seen || !!seenMap[x.id] };
-      if (ty !== 'text' && !it.url) return;
-      if (x.mine || (myPhone && it.phone === myPhone)) { it.mine = true; mine.push(it); }
-      else (by[it.phone] = by[it.phone] || { phone: it.phone, name: it.name, items: [] }).items.push(it);
-    });
-    mine.sort(function (a, b) { return a.at - b.at; });
-    var us = Object.keys(by).map(function (k) {
-      var u = by[k]; u.items.sort(function (a, b) { return a.at - b.at; });
-      u.unseen = u.items.some(function (i) { return !i.seen; }); u.last = u.items[u.items.length - 1].at; return u;
-    });
-    us.sort(function (a, b) { return (b.unseen - a.unseen) || (b.last - a.last); });
-    S.mine = mine; S.users = us;
-  }
-
-  function load(force) {
-    if (!getToken() || !myPhone) return Promise.resolve();
-    if (S.owner && S.owner !== myPhone) { S.mine = []; S.users = []; S.loaded = false; S.t = 0; S.owner = ''; }
-    if (S.busy || (!force && Date.now() - S.t < 20000)) return Promise.resolve();
-    S.busy = true; paint(); zlog('Status: loading...');
-    return chatCall('status_list', {}).then(function (r) { norm(r); S.err = ''; S.t = Date.now(); S.owner = myPhone; S.loaded = true; })
-      .catch(function (e) { S.err = (e && e.message) || 'Could not load status updates.'; })
-      .then(function () { S.busy = false; lastStatusAt = Date.now(); zlog('Status: loaded (' + S.users.length + ' contacts, ' + S.mine.length + ' mine' + (S.err ? ', ERROR: ' + S.err : '') + ')', !!S.err); try { renderStories(); } catch (e) {} paint(); });
-  }
-
-  /* ---------- Status tab ---------- */
-  var fabs = null;
-  function ensureFabs() {
-    if (fabs) return fabs;
-    fabs = mk('div', 'zst-fabs hidden');
-    var pb = ibtn('zst-fab', IC.pen, 'Text status', 24), cb = ibtn('zst-fab main', IC.camPlus, 'Add status', 28);
-    pb.addEventListener('click', function () { composer(); });
-    cb.addEventListener('click', openSheet);
-    fabs.appendChild(pb); fabs.appendChild(cb); document.body.appendChild(fabs);
-    return fabs;
-  }
-  function syncFabs() { ensureFabs().classList.toggle('hidden', curTab !== 'status'); }
-
-  function paint() {
-    var p = $('paneStatus'); if (!p) return; p.innerHTML = '';
-    var row = mk('div', 'zst-row'), w = mk('span', 'zst-avw'), tx = mk('div', 'zst-txt'), last = S.mine[S.mine.length - 1];
-    w.appendChild(window.zMyStoryAv ? window.zMyStoryAv() : avatar({ phone: myPhone, name: 'Me' })); w.appendChild(mk('i', '', '+'));
-    w.classList.toggle('has', S.mine.length > 0);
-    tx.appendChild(mk('b', '', 'My status'));
-    tx.appendChild(mk('small', '', last ? S.mine.length + (S.mine.length > 1 ? ' updates' : ' update') + ' \u00B7 ' + ago(last.at) : 'No status'));
-    row.appendChild(w); row.appendChild(tx);
-    row.addEventListener('click', function () { if (S.mine.length) viewer([{ phone: myPhone, name: 'My status', items: S.mine, mine: true }], 0); else openSheet(); });
-    p.appendChild(row);
-    p.appendChild(mk('div', 'zst-sec', 'Recent updates'));
-    if (!S.loaded && S.busy) p.appendChild(mk('div', 'zst-msg', 'Loading\u2026'));
-    else if (!S.loaded && S.err) { var m = mk('div', 'zst-msg', S.err), rt = mk('button', '', 'Try again'); rt.addEventListener('click', function () { load(true); }); m.appendChild(mk('br')); m.appendChild(rt); p.appendChild(m); }
-    else if (!S.users.length) p.appendChild(mk('div', 'zst-msg', 'No updates from your contacts yet.'));
-    S.users.forEach(function (u, idx) {
-      var r = mk('div', 'zst-row'), ring = mk('span', 'zst-ring' + (u.unseen ? '' : ' seen')), t = mk('div', 'zst-txt');
-      ring.appendChild(avatar({ phone: u.phone, name: nameFor(u) })); t.appendChild(mk('b', '', nameFor(u))); t.appendChild(mk('small', '', ago(u.last)));
-      r.appendChild(ring); r.appendChild(t); r.addEventListener('click', function () { viewer(S.users, idx); }); p.appendChild(r);
-    });
-    var how = mk('button', 'zst-how', 'Watch how status works'); how.addEventListener('click', function () { intro(null); }); p.appendChild(how);
-    syncFabs();
-  }
-
-  /* ---------- bottom sheet (camera button) ---------- */
-  function pick(accept, capture, cb) {
-    var f = document.createElement('input'); f.type = 'file'; f.accept = accept; if (capture) f.setAttribute('capture', 'environment');
-    f.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
-    window.__zPick = f; document.body.appendChild(f); /* kept attached so Android cannot drop it before you choose */
-    function fin() { setTimeout(function () { try { f.remove(); } catch (e) {} if (window.__zPick === f) window.__zPick = null; }, 1500); }
-    zlog('Status picker opened (' + accept + ')');
-    f.addEventListener('change', function () { var file = f.files && f.files[0]; fin(); if (file) { zlog('Status picker returned: ' + (file.name || 'file') + ' (' + (file.type || '?') + ', ' + Math.round((file.size || 0) / 1024) + ' KB)'); try { cb(file); } catch (e) { diag('Status: opening the editor failed: ' + ((e && e.message) || e)); } } else { zlog('Status picker returned no file', true); toast('No file was chosen.'); } });
-    f.addEventListener('cancel', function () { zlog('Status picker cancelled'); fin(); });
-    f.click();
-  }
-  function openSheet() {
-    var bd = mk('div', 'zsh-bd'), sh = mk('div', 'zsh');
-    sh.appendChild(mk('div', 'zsh-grip'));
-    var hd = mk('div', 'zsh-hd'), cx = ibtn('', IC.x, 'Close', 26); cx.addEventListener('click', closeOv); hd.appendChild(cx); hd.appendChild(mk('span', '', 'Add status')); sh.appendChild(hd);
-    function chip(label, p, fn) { var b = mk('button', 'zsh-chip'), s = mk('span'); s.innerHTML = ico(p, 26); b.appendChild(s); b.appendChild(mk('em', '', label)); b.addEventListener('click', fn); return b; }
-    function tile(label, p, fn) { var b = mk('button', 'zsh-tile'); b.innerHTML = ico(p, 34); b.appendChild(mk('span', '', label)); b.addEventListener('click', function () { zlog('Status sheet: tapped ' + label + ' (overlays ' + (typeof overlays !== 'undefined' ? overlays.length : '?') + ', popSkip ' + (typeof popSkip !== 'undefined' ? popSkip : '?') + ')'); fn(); }); return b; }
-    var chips = mk('div', 'zsh-chips');
-    chips.appendChild(chip('Text', IC.pen, function () { closeOv(); setTimeout(composer, 300); }));
-    chips.appendChild(chip('Music', IC.music, function () { closeOv(); pick('audio/*', false, function (f) { setTimeout(function () { audioComposer(f, 'music'); }, 300); }); }));
-    chips.appendChild(chip('Voice', IC.mic, function () { closeOv(); setTimeout(voiceRec, 300); }));
-    sh.appendChild(chips);
-    sh.appendChild(mk('div', 'zsh-lbl', 'Pictures and videos'));
-    var g = mk('div', 'zsh-grid');
-    g.appendChild(tile('Camera', IC.cam, function () { closeOv(); setTimeout(liveCamera, 300); }));
-    g.appendChild(tile('Photos', IC.photo, function () { closeOv(); pick('image/*', false, picked); }));
-    g.appendChild(tile('Videos', IC.video, function () { closeOv(); pick('video/*', false, picked); }));
-    sh.appendChild(g);
-    bd.addEventListener('click', closeOv);
-    document.body.appendChild(bd); document.body.appendChild(sh);
-    requestAnimationFrame(function () { requestAnimationFrame(function () { bd.classList.add('in'); sh.classList.add('in'); }); });
-    pushOv(function () { bd.remove(); sh.remove(); });
-  }
-  /* ---------- live in-app camera: take a real photo or record a video ---------- */
-  function liveCamera() {
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { toast('Opening your phone camera\u2026'); return pick('image/*', true, picked); }
-    var el = mk('div', 'zst-ov'), vid = document.createElement('video'), facing = 'environment', stream = null, mr = null, chunks = [], mode = 'photo', rec = false, stopT = null, gone = false;
-    vid.autoplay = true; vid.playsInline = true; vid.muted = true; vid.setAttribute('playsinline', ''); vid.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:cover;background:#000';
-    var bar = mk('div'); bar.style.cssText = 'display:flex;align-items:center;justify-content:space-around;padding:18px 10px 24px;background:#000';
-    function btn(t, fs) { var b = mk('button', '', t); b.style.cssText = 'background:none;border:0;color:#fff;font-size:' + (fs || 15) + 'px;padding:10px 14px'; return b; }
-    var x = btn('\u2715', 24), flip = btn('\ud83d\udd04', 26), photoB = btn('Photo'), videoB = btn('Video');
-    var sh = mk('button'); sh.style.cssText = 'width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff0;padding:0';
-    function paintMode() { photoB.style.fontWeight = mode === 'photo' ? '700' : '400'; videoB.style.fontWeight = mode === 'video' ? '700' : '400'; photoB.style.color = mode === 'photo' ? '#21c063' : '#fff'; videoB.style.color = mode === 'video' ? '#21c063' : '#fff'; sh.style.background = mode === 'video' ? '#e5484d' : '#fff0'; }
-    function stop() { gone = true; clearTimeout(stopT); try { if (mr && mr.state === 'recording') { mr.onstop = null; mr.stop(); } } catch (e) {} if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
-    function start() {
-      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-      function ok(st) { if (gone) { st.getTracks().forEach(function (t) { t.stop(); }); return; } stream = st; vid.srcObject = st; vid.play().catch(function () {}); }
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: true }).then(ok, function () {
-        return navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }).then(ok);
-      }).catch(function () { toast('Allow camera permission to take a photo.'); closeOv(); });
-    }
-    function finish(file) { closeOv(); picked(file); }
-    sh.addEventListener('click', function () {
-      if (!stream) return;
-      if (mode === 'photo') {
-        var c = document.createElement('canvas'); c.width = vid.videoWidth || 1280; c.height = vid.videoHeight || 720;
-        c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
-        c.toBlob(function (b) { if (b) finish(new File([b], 'photo.jpg', { type: 'image/jpeg' })); else toast('Could not take the photo. Try again.'); }, 'image/jpeg', .92);
-        return;
-      }
-      if (!rec) {
-        if (!window.MediaRecorder) return toast('Video recording is not supported on this phone');
-        var mt = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(function (t) { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0] || '';
-        chunks = []; mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
-        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-        mr.onstop = function () { var type = (mr.mimeType || mt || 'video/webm').split(';')[0]; finish(new File([new Blob(chunks, { type: type })], 'video.' + (/mp4/.test(type) ? 'mp4' : 'webm'), { type: type })); };
-        mr.start(); rec = true; sh.style.borderRadius = '14px'; stopT = setTimeout(function () { try { mr.stop(); } catch (e) {} }, 30000);
-      } else { rec = false; clearTimeout(stopT); try { mr.stop(); } catch (e) {} }
-    });
-    photoB.addEventListener('click', function () { if (!rec) { mode = 'photo'; paintMode(); } });
-    videoB.addEventListener('click', function () { if (!rec) { mode = 'video'; paintMode(); } });
-    flip.addEventListener('click', function () { if (rec) return; facing = facing === 'environment' ? 'user' : 'environment'; start(); });
-    x.addEventListener('click', closeOv);
-    [x, photoB, sh, videoB, flip].forEach(function (n) { bar.appendChild(n); });
-    el.appendChild(vid); el.appendChild(bar); document.body.appendChild(el); paintMode(); start();
-    pushOv(function () { stop(); el.remove(); });
-  }
-  function picked(file) {
-    var waits = 0;
-    function go() {
-      /* the sheet closes with history.back(); Android can deliver it late and it would close the editor again */
-      if (typeof popSkip !== 'undefined' && popSkip > 0 && waits++ < 8) return setTimeout(go, 100);
-      if (waits > 0) zlog('Status: waited ' + (waits * 100) + 'ms for the back-step to settle');
-      zlog('Status: opening ' + (isVid(file) ? 'video' : 'photo') + ' editor');
-      try {
-        if (isVid(file)) videoComposer(file);
-        else if (window.zOpenEditor) { var ce = document.getElementById('camEd'); if (ce && ce.parentNode !== document.body) document.body.appendChild(ce); window.zOpenEditor(file, '__status__'); setTimeout(function () { var e = document.getElementById('camEd'); if (e && e.classList.contains('hidden')) { try { window.zOpenEditor(file, '__status__'); } catch (x) {} } }, 1800); }
-        else { diag('Status: the photo editor function is missing'); toast('Photo editor is not ready. Try again.'); }
-      } catch (e) { diag('Status: editor crashed: ' + ((e && e.message) || e)); }
-    }
-    setTimeout(go, 300);
-  }
-
-  /* ---------- posting: black "Adding status..." pop for 4 seconds, then the status is added ---------- */
-  function upload(blob, kind) {
-    return chatCall('status_sign', {}).then(function (sg) {
-      var fd = new FormData(); fd.append('file', blob); fd.append('api_key', sg.api_key); fd.append('timestamp', sg.timestamp); fd.append('signature', sg.signature); fd.append('public_id', sg.public_id);
-      if (sg.folder) fd.append('folder', sg.folder);
-      return fetch('https://api.cloudinary.com/v1_1/' + sg.cloud_name + '/' + kind + '/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); });
-    }).then(function (j) { if (!j || !j.secure_url) throw new Error((j && j.error && j.error.message) || 'Upload failed. Try again.'); return j.secure_url; });
-  }
-  function addStatus(job) {
-    var pop = mk('div', 'zst-pop'); pop.innerHTML = '<i></i><span>Adding status\u2026</span>'; document.body.appendChild(pop);
-    var t0 = Date.now();
-    return job().then(function () {
-      var w = 4000 - (Date.now() - t0); return w > 0 ? new Promise(function (r) { setTimeout(r, w); }) : 0;
-    }).then(function () {
-      pop.remove(); closeOv(); showTab('status'); toast('Status added', true);
-      return load(true).catch(function () {});
-    }).catch(function (e) { pop.remove(); throw e; });
-  }
-  window.zStatusPublishImage = function (blob, caption) {
-    return addStatus(function () { return upload(blob, 'image').then(function (url) { return chatCall('status_post', { type: 'image', url: url, text: caption || '' }); }); });
-  };
-  function postMedia(type, blob, caption, btn) {
-    btn.disabled = true;
-    addStatus(function () { return upload(blob, 'video').then(function (url) { return chatCall('status_post', { type: type, url: url, text: caption || '' }); }); })
-      .catch(function (e) { btn.disabled = false; toast((e && e.message) || 'Could not post your status. Try again.'); });
-  }
-
-  /* ---------- text composer ---------- */
-  function composer() {
-    var el = mk('div', 'zst-ov zst-cmp'), top = mk('div', 'zst-top'), body = mk('div', 'zst-body t'), bot = mk('div', 'zst-bot');
-    var bg = Math.floor(Math.random() * BG.length), busy = false, field;
-    var cl = ibtn('', IC.x, 'Close', 28); cl.addEventListener('click', closeOv); top.appendChild(cl);
-    var send = mk('button', 'zst-send'); send.innerHTML = ico(IC.send, 24); send.setAttribute('aria-label', 'Post status');
-    body.style.background = BG[bg];
-    field = document.createElement('textarea'); field.maxLength = 400; field.placeholder = 'Type a status'; body.appendChild(field);
-    var pb = ibtn('', IC.pal, 'Change color', 26); pb.addEventListener('click', function () { bg = (bg + 1) % BG.length; body.style.background = BG[bg]; }); top.appendChild(pb);
-    bot.style.justifyContent = 'space-between'; var tg = mk('div'); tg.style.cssText = 'display:flex;align-items:center;gap:10px'; tg.appendChild(mk('span', 'zst-to', 'STATUS (CONTACTS)')); try { window.zpStatusDurationButton(tg).style.flex = 'none'; } catch (e) {} bot.appendChild(tg); bot.appendChild(send);
-    el.appendChild(top); el.appendChild(body); el.appendChild(bot); document.body.appendChild(el);
-    pushOv(function () { el.remove(); });
-    setTimeout(function () { field.focus(); }, 150);
-    send.addEventListener('click', function () {
-      if (busy) return; var text = field.value.trim(); if (!text) return toast('Write something first');
-      busy = true; send.disabled = true;
-      addStatus(function () { return chatCall('status_post', { type: 'text', text: text, bg: BG[bg] }); })
-        .catch(function (e) { busy = false; send.disabled = false; toast((e && e.message) || 'Could not post your status. Try again.'); });
-    });
-  }
-
-  /* ---------- video / music / voice composer ---------- */
-  function mediaComposer(type, blob, label) {
-    var el = mk('div', 'zst-ov zst-cmp'), top = mk('div', 'zst-top'), body = mk('div', 'zst-body'), bot = mk('div', 'zst-bot'), url = URL.createObjectURL(blob), m;
-    var cl = ibtn('', IC.x, 'Close', 28); cl.addEventListener('click', closeOv); top.appendChild(cl);
-    if (type === 'video') { m = document.createElement('video'); m.setAttribute('playsinline', ''); m.controls = true; m.src = url; body.appendChild(m); }
-    else {
-      body.classList.add('au'); body.style.background = BG[Math.floor(Math.random() * BG.length)];
-      var c = mk('div', 'zst-auic'); c.innerHTML = ico(label === 'Voice' ? IC.mic : IC.music, 54); body.appendChild(c); body.appendChild(mk('div', '', label));
-      m = document.createElement('audio'); m.controls = true; m.src = url; body.appendChild(m);
-    }
-    var field = document.createElement('input'); field.type = 'text'; field.maxLength = 200; field.placeholder = 'Add a caption\u2026';
-    var send = mk('button', 'zst-send'); send.innerHTML = ico(IC.send, 24); send.setAttribute('aria-label', 'Post status');
-    var wrap = mk('div', 'zst-capw'); wrap.appendChild(field); bot.appendChild(wrap); bot.appendChild(send);
-    var to = mk('div', 'zst-toline', 'STATUS (CONTACTS)'); to.style.cssText += ';display:flex;align-items:center;gap:10px'; try { window.zpStatusDurationButton(to).style.flex = 'none'; } catch (e) {}
-    el.appendChild(top); el.appendChild(body); el.appendChild(to); el.appendChild(bot); document.body.appendChild(el);
-    pushOv(function () { try { m.pause(); } catch (e) {} URL.revokeObjectURL(url); el.remove(); });
-    send.addEventListener('click', function () { postMedia(type, blob, field.value.trim(), send); });
-  }
-  function videoComposer(file) {
-    if (file.size > (window.zIsPremium() ? 150 : 30) * 1024 * 1024) {
-      if (window.zIsPremium()) return toast('That file is too big. The limit is 150 MB.');
-      return window.zPremGate('To send a file above 30 MB you have to subscribe to Zanply Premium', { label: 'Cut file to 30 MB', fn: function () { if (window.zCutTo30) window.zCutTo30(file, videoComposer); else toast('Compressing is not available yet. Pick a smaller file.'); } });
-    }
-    mediaComposer('video', file, 'Video');
-  }
-  function audioComposer(blob, label) {
-    if (blob.size > AUD_MAX) return toast('That audio is too big. The limit is 15 MB.');
-    mediaComposer('audio', blob, label === 'voice' ? 'Voice' : 'Music');
-  }
-
-  /* ---------- voice recorder ---------- */
-  function voiceRec() {
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) return toast('Voice recording is not supported on this phone');
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-      var mt = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].filter(function (t) { try { return MediaRecorder.isTypeSupported(t); } catch (e) { return false; } })[0] || '';
-      var mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined), chunks = [], cancelled = false, done = false, t0 = Date.now(), timer;
-      var el = mk('div', 'zst-ov zst-cmp'), top = mk('div', 'zst-top'), body = mk('div', 'zst-body au'), tm = mk('div', 'zst-tm', '0:00'), stop = mk('button', 'zst-rec');
-      var cl = ibtn('', IC.x, 'Close', 28); cl.addEventListener('click', closeOv); top.appendChild(cl); try { window.zpStatusDurationButton(top).style.marginLeft = 'auto'; } catch (e) {}
-      body.style.background = '#1b2228'; var c = mk('div', 'zst-auic rec'); c.innerHTML = ico(IC.mic, 54); body.appendChild(c); body.appendChild(tm); body.appendChild(mk('div', 'zst-hint', 'Recording\u2026 tap the square to finish'));
-      stop.innerHTML = ico(IC.stop, 30); stop.setAttribute('aria-label', 'Stop recording');
-      var bot = mk('div', 'zst-bot'); bot.style.justifyContent = 'center'; bot.appendChild(stop);
-      el.appendChild(top); el.appendChild(body); el.appendChild(bot); document.body.appendChild(el);
-      mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-      mr.onstop = function () {
-        stream.getTracks().forEach(function (t) { t.stop(); });
-        if (cancelled || !chunks.length) return;
-        var blob = new Blob(chunks, { type: mr.mimeType || mt || 'audio/webm' });
-        setTimeout(function () { audioComposer(blob, 'voice'); }, 300);
-      };
-      function finish(save) { cancelled = !save; clearInterval(timer); try { if (mr.state !== 'inactive') mr.stop(); } catch (e) {} }
-      function fin() { done = true; finish(true); closeOv(); }
-      pushOv(function () { if (!done) finish(false); el.remove(); });
-      stop.addEventListener('click', fin);
-      timer = setInterval(function () {
-        var s = Math.floor((Date.now() - t0) / 1000); tm.textContent = Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
-        if (s >= 90) fin();
-      }, 250);
-      mr.start();
-    }).catch(function () { toast('Allow the microphone to record a voice status'); });
-  }
-
-  /* ---------- viewer ---------- */
-  function viewer(users, ui) {
-    var el = mk('div', 'zst-ov'), u = users[ui], i = 0, timer = null, started = 0, left = 0, hold = null, held = false, paused = false, mv = null;
-    if (!u || !u.items.length) return;
-    if (!u.mine) { var f = u.items.findIndex(function (x) { return !x.seen; }); i = f > -1 ? f : 0; }
-    var bars = mk('div', 'zst-bars'), hd = mk('div', 'zst-hd'), body = mk('div', 'zst-body'), ft = mk('div', 'zst-ft');
-    el.appendChild(bars); el.appendChild(hd); el.appendChild(body); el.appendChild(ft); document.body.appendChild(el);
-    pushOv(function () { clearTimeout(timer); clearTimeout(hold); stopMedia(); el.remove(); try { renderStories(); paint(); } catch (e) {} });
-
-    function stopMedia() { if (mv) { try { mv.pause(); } catch (e) {} mv = null; } }
-    function curBar() { return bars.children[i] && bars.children[i].firstChild; }
-    function run(ms) { clearTimeout(timer); started = Date.now(); left = ms; timer = setTimeout(next, ms); }
-    function pause() { if (paused) return; paused = true; clearTimeout(timer); left -= Date.now() - started; var b = curBar(); if (b) b.style.animationPlayState = 'paused'; if (mv) { try { mv.pause(); } catch (e) {} } }
-    function resume() { if (!paused) return; paused = false; var b = curBar(); if (b) b.style.animationPlayState = 'running'; if (mv) { try { mv.play().catch(function () {}); } catch (e) {} } run(Math.max(200, left)); }
-    function next() {
-      if (i < u.items.length - 1) { i++; show(); }
-      else if (!u.mine && users[ui + 1]) { ui++; u = users[ui]; var f2 = u.items.findIndex(function (x) { return !x.seen; }); i = f2 > -1 ? f2 : 0; show(); }
-      else closeOv();
-    }
-    function prev() { if (i > 0) i--; show(); }
-    function foot() {
-      var it = u.items[i]; ft.innerHTML = '';
-      if (u.mine) {
-        var v = mk('button'); v.innerHTML = ico(IC.eye, 22) + '<span>' + it.views + '</span>'; ft.appendChild(v);
-        var l = mk('button'); l.innerHTML = ico(IC.heart, 22) + '<span>' + it.likes + '</span>'; ft.appendChild(l);
-        var d = ibtn('', IC.trash, 'Delete status', 24);
-        d.addEventListener('click', function () {
-          pause();
-          zconfirm('Delete this status update?', function () {
-            chatCall('status_delete', { id: it.id }).then(function () {
-              u.items.splice(i, 1); S.mine = u.items; toast('Status deleted', true);
-              if (!u.items.length) closeOv(); else { if (i >= u.items.length) i = u.items.length - 1; show(); }
-            }).catch(function (e) { toast((e && e.message) || 'Could not delete. Try again.'); resume(); });
-          }, 'Delete');
-          var cancel = document.querySelector('.zpop button:not(.primary)'); if (cancel) cancel.addEventListener('click', resume);
-        });
-        ft.appendChild(d);
-      } else {
-        var lk = ibtn(it.liked ? 'on' : '', IC.heart, 'Like', 30);
-        lk.addEventListener('click', function (e) {
-          e.stopPropagation(); var on = !it.liked; it.liked = on; it.likes += on ? 1 : -1; foot();
-          chatCall('status_like', { id: it.id, on: on }).catch(function (er) { it.liked = !on; it.likes += on ? -1 : 1; foot(); toast((er && er.message) || 'Could not send your like.'); });
-        });
-        ft.appendChild(lk);
-      }
-    }
-    function show() {
-      stopMedia();
-      var it = u.items[i], media = it.type === 'video' || it.type === 'audio', ms = media ? 30000 : 5000; paused = false;
-      bars.innerHTML = ''; u.items.forEach(function (x, k) { var s = mk('i', k < i ? 'done' : k === i ? 'cur' : ''), b = mk('b'); if (k === i) b.style.animationDuration = (ms / 1000) + 's'; s.appendChild(b); bars.appendChild(s); });
-      hd.innerHTML = ''; var av = avatar(u.mine ? { phone: myPhone, name: 'Me' } : { phone: u.phone, name: nameFor(u) }); if (u.mine && window.zMyStoryAv) av = window.zMyStoryAv();
-      var nm = mk('div'); nm.appendChild(mk('b', '', u.mine ? 'My status' : nameFor(u))); nm.appendChild(mk('small', '', ago(it.at)));
-      var cx = ibtn('', IC.x, 'Close', 26); cx.addEventListener('click', closeOv); hd.appendChild(av); hd.appendChild(nm); hd.appendChild(cx);
-      body.innerHTML = ''; body.className = 'zst-body'; body.style.background = '';
-      if (it.type === 'image') { var im = document.createElement('img'); im.src = it.url; im.alt = ''; body.appendChild(im); if (it.text) body.appendChild(mk('div', 'zst-cap', it.text)); }
-      else if (media) {
-        var m;
-        if (it.type === 'video') { m = document.createElement('video'); m.setAttribute('playsinline', ''); m.src = it.url; body.appendChild(m); }
-        else {
-          body.classList.add('au'); body.style.background = BG[Math.abs(+it.id || 0) % BG.length];
-          var ac = mk('div', 'zst-auic'); ac.innerHTML = ico(IC.music, 54); body.appendChild(ac); m = document.createElement('audio'); m.src = it.url; body.appendChild(m);
-        }
-        if (it.text) body.appendChild(mk('div', 'zst-cap', it.text));
-        mv = m;
-        m.addEventListener('loadedmetadata', function () {
-          if (mv !== m || paused || !isFinite(m.duration) || !m.duration) return;
-          var d = Math.min(m.duration, 90) * 1000, b = curBar();
-          if (b) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; b.style.animationDuration = (d / 1000) + 's'; }
-          run(d);
-        });
-        m.addEventListener('ended', function () { if (mv === m && !paused) next(); });
-        try { m.play().catch(function () {}); } catch (e) {}
-      }
-      else { body.classList.add('t'); body.style.background = it.bg; body.textContent = it.text; }
-      foot();
-      if (!u.mine && !it.seen) { it.seen = true; seenMap[it.id] = 1; var ks = Object.keys(seenMap); if (ks.length > 500) delete seenMap[ks[0]]; lsSet('zaply_status_seen', seenMap); u.unseen = u.items.some(function (x) { return !x.seen; }); chatCall('status_view', { id: it.id }).catch(function () {}); }
-      run(ms);
-    }
-    body.addEventListener('pointerdown', function () { held = false; hold = setTimeout(function () { held = true; pause(); }, 250); });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { body.addEventListener(n, function () { clearTimeout(hold); if (held) resume(); }); });
-    body.addEventListener('click', function (e) { if (held) { held = false; return; } var r = body.getBoundingClientRect(); if (e.clientX - r.left < r.width * 0.3) prev(); else next(); });
-    show();
-  }
-
-  /* ---------- intro clip: an iPhone showing how status works ---------- */
-  function intro(done) {
-    var el = mk('div', 'zst-ov zi');
-    el.innerHTML =
-      '<div class="zi-title">How status works</div>' +
-      '<div class="zi-wrap"><div class="zi-phone"><div class="zi-notch"></div><video class="zi-vid" src="/status-intro.mp4" autoplay muted loop playsinline></video>' +
-      '<div class="zi-sc" style="animation-delay:0s"><div class="zi-hdr">Chats</div><div class="zi-row"><div class="zi-av"><b>+</b></div><div class="zi-line"></div></div><div class="zi-chat"></div><div class="zi-chat"></div><div class="zi-chat"></div><div class="zi-tap" style="left:30px;top:62px">\uD83D\uDC46</div></div>' +
-      '<div class="zi-sc" style="animation-delay:4s"><div class="zi-hdr">Add status</div><div class="zi-chips"><i>Text</i><i>Music</i><i>Voice</i></div><div class="zi-tiles"><i>Camera</i><i>Photos</i><i>Videos</i></div><div class="zi-sheet"></div></div>' +
-      '<div class="zi-sc" style="animation-delay:8s"><div class="zi-photo"></div><div class="zi-capbar">Add a caption\u2026</div><div class="zi-send">\u27A4</div><div class="zi-popm">Adding status\u2026</div></div>' +
-      '<div class="zi-sc" style="animation-delay:12s"><div class="zi-bars"><i></i><i></i></div><div class="zi-who"><span class="zi-av s"></span>Amina \u00B7 2 h ago</div><div class="zi-photo v"></div><div class="zi-react"><span>Reply\u2026</span><b>\u2764</b></div></div>' +
-      '</div>' +
-      '<div class="zi-caps"><div class="zi-cp" style="animation-delay:0s">Tap the <b>+</b> on your profile picture</div><div class="zi-cp" style="animation-delay:4s">Pick a photo, video, text, music or voice</div><div class="zi-cp" style="animation-delay:8s">Edit it, tap send, and your status is added</div><div class="zi-cp" style="animation-delay:12s">Friends watch it, like \u2764 and reply. It disappears after 24 hours</div></div></div>';
-    var zv = el.querySelector('.zi-vid');
-    if (zv) {
-      zv.addEventListener('error', function () { zv.remove(); });
-      zv.addEventListener('playing', function () { el.classList.add('hasvid'); });
-      try { zv.play().catch(function () {}); } catch (e) {}
-    }
-    var go = mk('button', 'primary zi-go', 'Continue');
-    go.addEventListener('click', function () {
-      try { localStorage.setItem('zaply_st_intro', '1'); } catch (e) {}
-      closeOv(); setTimeout(function () { if (done) done(); }, 120);
-    });
-    el.appendChild(go); document.body.appendChild(el);
-    pushOv(function () { el.remove(); });
-  }
-  window.zStatusStart = function () {
-    var seen = ''; try { seen = localStorage.getItem('zaply_st_intro'); } catch (e) {}
-    if (seen) showTab('status'); else intro(function () { showTab('status'); });
-  };
-
-  /* ---------- stories strip on the chat list ---------- */
-  renderStories = function () {
-    var box = $('storyStrip'); if (!box) return; box.innerHTML = '';
-    var sc = mk('div', 'st-scroll'); box.appendChild(sc);
-    var add = mk('button', 'st-add'); add.setAttribute('aria-label', 'Add status'); add.appendChild(window.zMyStoryAv ? window.zMyStoryAv() : avatar({ phone: myPhone, name: 'Me' })); add.appendChild(mk('span', 'st-plus', '+'));
-    add.classList.toggle('has', S.mine.length > 0);
-    add.addEventListener('click', function () { window.zStatusStart(); }); sc.appendChild(add);
-    S.users.forEach(function (u, idx) {
-      var c = { phone: u.phone, name: nameFor(u) }, it = mk('button', 'st-it'), ring = mk('span', 'st-ring' + (u.unseen ? '' : ' seen'));
-      ring.appendChild(avatar(c)); it.appendChild(ring); it.appendChild(mk('span', 'st-n', shortUser(labelOf(c)).split(' ')[0]));
-      it.addEventListener('click', function () { viewer(S.users, idx); }); sc.appendChild(it);
-    });
-    if (S.users.length > 5) { var nx = mk('button', 'st-next', '\u203A'); nx.addEventListener('click', function () { sc.scrollBy({ left: 220, behavior: 'smooth' }); }); box.appendChild(nx); }
-  };
-
-  var _show = showTab;
-  showTab = function (t) { _show(t); if (t === 'status') { paint(); load(true); } else if (t === 'chats') load(false); syncFabs(); };
-
-  var boot = setInterval(function () { if (getToken() && myPhone) { clearInterval(boot); load(true); } }, 800);
-  setInterval(function () { if (!document.hidden && getToken() && myPhone) load(true); }, 60000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(false); });
-  try { ensureFabs(); syncFabs(); if (curTab === 'status') paint(); } catch (e) {}
-
+})();
+</script>
+<script>zStatusInit()</script>
+<script>
+(function () {
+  var zlog = window.zLog || function () {}, diag = window.zDiag || function () {};
   /* ---------- live log + blank-list safety ---------- */
   var _rcLog = renderChats;
   renderChats = function () {
@@ -10139,7 +9477,7 @@ html.islight .zst-fab:not(.main){background:#e9edef;color:#111b21}
   }
   setInterval(function () {
     if (document.hidden || !chatListBlank()) return;
-    diag('Chat list was blank' + (lastStatusAt ? ' (' + Math.round((Date.now() - lastStatusAt) / 1000) + 's after the last Status load)' : '') + '. Redrawing it now.');
+    diag('Chat list was blank' + (window.zStatusLastAt ? ' (' + Math.round((Date.now() - window.zStatusLastAt) / 1000) + 's after the last Status load)' : '') + '. Redrawing it now.');
     try { renderChats(); } catch (e) { diag('Chat list redraw failed: ' + ((e && e.message) || e)); }
   }, 1500);
   function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
@@ -11323,134 +10661,32 @@ ZFAQ.push(["Safety, rules and contact",[
 </script>
 <style id="chDrop">
 #zdd{max-height:calc(100vh - 150px);overflow-y:auto;transform-origin:top right;animation:zddIn .18s ease-out}
-@keyframes zddIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
-.chsec .zrow svg,.chsec .zir>svg{width:24px;height:24px;min-width:24px;flex:none;fill:currentColor}
+@keyframes zddIn{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}</style><script>zChannelCss(1)</script><style>
 #zdd button.dng{color:#ff6b6b!important}
 html.islight #zdd button.dng{color:#d93a3a!important}
 </style>
-<style id="chanPolish">
-/* Channel polish: reference layout, app colours (--acc / --card / --border) */
-#threadView.chanview #msgs{background-image:radial-gradient(circle at 85% 12%,color-mix(in srgb,var(--acc,#21c063) 22%,transparent),transparent 45%),radial-gradient(circle at 10% 70%,color-mix(in srgb,var(--acc,#21c063) 14%,transparent),transparent 50%),radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.5px);background-size:auto,auto,26px 26px;background-attachment:fixed,fixed,fixed}
-#threadView.chanview #msgs .bub{border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .15s}
-#threadView.chanview #msgs .bub:active{transform:scale(.99)}
-#threadView.chanview #msgs .bub.media:has(>.mcap){display:grid!important;grid-template-columns:40% 1fr;column-gap:12px;align-items:start}
-#threadView.chanview #msgs .bub.media:has(>.mcap)>*{grid-column:1/-1}
-#threadView.chanview #msgs .bub.media:has(>.mcap)>.mimg,#threadView.chanview #msgs .bub.media:has(>.mcap)>.mvx{grid-column:1;grid-row:2;width:100%!important;max-width:100%;min-width:0;border-radius:16px;overflow:hidden}
-#threadView.chanview #msgs .bub.media:has(>.mcap)>.mcap{grid-column:2;grid-row:2;padding:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
-#threadView.chanview #msgs .bub.media>.chph{padding:4px 8px 0}
-@media(max-width:340px){#threadView.chanview #msgs .bub.media:has(>.mcap){grid-template-columns:1fr}#threadView.chanview #msgs .bub.media:has(>.mcap)>*{grid-column:1!important;grid-row:auto!important}}
-#threadView.chanview .chph b{color:var(--acc,#21c063)}
-#threadView.chanview #comp #btnCamera{display:flex!important}
-#threadView.chanview #comp #msgInput{flex:1 1 0!important;width:0!important;min-width:0!important;}
-#threadView.chanview .dpill{display:none!important}
-.chbody a.chlink,.mcap a.chlink{color:var(--acc,#21c063);text-decoration:underline;word-break:break-all}
-.chlp{display:flex;flex-direction:column;margin:10px 0 2px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:rgba(128,128,128,.12);color:inherit!important;text-decoration:none}
-.chlp-i{width:100%;max-height:190px;object-fit:cover;display:block}
-.chlp-t{padding:9px 12px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
-.chlp-s{font-size:12px;opacity:.65}.chlp-h{font-weight:700;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.chlp-d{font-size:13.5px;opacity:.8;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-#threadView.chanview #msgs .bub.media.chcapb,#threadView.chanview #msgs .bub.media.chcapb:has(>.mcap){display:block!important}
-#threadView.chanview #msgs .bub.media.chcapb>.mcap{padding:8px 4px 2px;font-size:15px;line-height:1.4}
-.chal{display:grid;gap:3px;border-radius:14px;overflow:hidden;grid-template-columns:1fr 1fr}.chal.n3 .chal-t:first-child{grid-column:1/-1;aspect-ratio:16/9}
-.chal-t{position:relative;aspect-ratio:1/1;background:rgba(0,0,0,.25);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#9aa3ab;font-size:13px;text-align:center;padding:6px}
-.chal-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.chal-t.ok img{display:block}
-.chal-t.err::after{content:attr(data-l)}
-.chal-t:not(.ok):not(.err)::after{content:'';width:22px;height:22px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:ldspin .8s linear infinite}
-.chal-more{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center}
-.chdoc{display:flex;align-items:center;gap:12px;padding:8px 6px;cursor:pointer}
-.chdoc-i{flex:none;width:46px;height:54px;border-radius:8px;background:#5b6b78;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
-.chdoc-i.pdf{background:#e5463c}.chdoc-i.doc{background:#2b6cd4}.chdoc-i.xls{background:#1f9d55}.chdoc-i.ppt{background:#e0782b}.chdoc-i.zip{background:#8a6d3b}
-.chdoc-t{flex:1;min-width:0}.chdoc-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.chdoc-t span{font-size:12.5px;opacity:.7}
-.chdoc-b{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}.chdoc-b svg{width:20px;height:20px}
-.chaud-n{padding:2px 8px 0;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chaud-a{display:flex;justify-content:flex-end;padding:2px 4px 0}
-.chmv{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.94);display:flex;flex-direction:column;color:#fff;user-select:none;-webkit-user-select:none}
-.chmv-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;position:relative;z-index:2;background:linear-gradient(rgba(0,0,0,.6),transparent)}
-.chmv-n{flex:1;text-align:center;font-weight:600}.chmv-b{width:44px;height:44px;border:none;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}.chmv-b svg{width:26px;height:26px}
-.chmv-st{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
-.chmv-m{max-width:100%;max-height:100%;object-fit:contain;will-change:transform}
-.chmv-sp{width:34px;height:34px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:ldspin .8s linear infinite}.chmv-err{padding:20px;text-align:center;opacity:.85}
-.chmv-nav{position:absolute;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:28px;z-index:2;display:none;align-items:center;justify-content:center;padding:0}
-@media (hover:hover) and (pointer:fine){.chmv-nav{display:flex}}.chmv-nav.l{left:12px}.chmv-nav.r{right:12px}
-
-.chday{align-self:center;padding:6px 18px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;margin:10px 0 6px}
-#chBanner{border-color:color-mix(in srgb,var(--acc,#21c063) 55%,var(--border));background:color-mix(in srgb,var(--acc,#21c063) 12%,var(--card));animation:chIn .25s ease}
-#chBanner .tx span{color:var(--muted)}
-#chBanner button:active,#chRO:active,#chGift:active,#chBell:active,.chshare:active{transform:scale(.92)}
-#chRO{display:none;align-items:center;justify-content:center;gap:8px}#threadView.chanro #chRO{display:flex}
-#chTools{display:none;position:absolute;left:10px;right:10px;bottom:100%;margin-bottom:4px;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap;z-index:7}
-#chTools.on{display:flex}
-#chTools button{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.22)}
-#chTools button[aria-pressed="true"]{background:var(--acc,#21c063);color:#06140c;border-color:transparent}
-#chTools button:disabled{opacity:.45}
-#chTools .chds{flex:none;margin-left:auto;font-size:12px;color:var(--muted);padding-left:6px}
-.chpvh{display:flex;align-items:center;gap:6px;font-size:17px;margin:2px 4px 2px}
-.chpvs,.chns{font-size:13px;color:var(--muted);padding:2px 4px 8px;line-height:1.4}
-.chnt{font-size:18px;font-weight:700;padding:4px 4px 2px}
-.chpvb{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin:6px 0 10px;max-width:100%;word-break:break-word;overflow:hidden}
-.chpvb .chtitle{font-weight:700}.chpvb .chbul,.chpvb .chck{display:flex;gap:6px;align-items:flex-start}
-.chpvb .chck i{flex:none;width:20px;height:20px;border-radius:50%;background:#21c063;display:flex;align-items:center;justify-content:center}.chpvb .chck i svg{width:14px;height:14px}
-.chpvb .chlearn{display:block;margin-top:6px;color:var(--acc,#21c063)}
-
-@keyframes chIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
-#threadView.chanview .crx button{transition:transform .15s,background .15s}#threadView.chanview .crx button:active{transform:scale(1.2)}
-</style>
-<style id="chPatch2">
-/* Channel info (patch 2) */
-.chcards{gap:12px!important}
-.chcard{border-radius:18px!important;padding:14px 6px 12px!important;gap:8px!important;font-weight:600;transition:transform .15s,background .15s}
-.chcard:active{transform:scale(.96)}
-.chcard .ci{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc,#21c063) 16%,transparent);color:var(--acc,#21c063)}
-.chcard .ci svg{width:24px!important;height:24px!important;fill:none!important}
-.chcard.out .ci{background:rgba(255,90,95,.14);color:#ff5a5f}
-.chcard:disabled{opacity:.6}
-.chcam{position:absolute;left:-2px;bottom:-2px;width:40px;height:40px;border-radius:50%;border:3px solid var(--bg,#0b141a);background:var(--acc,#21c063);color:#06140c;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.chcam svg{width:20px;height:20px}.chcam:active{transform:scale(.92)}.chcam:disabled{opacity:.6}
-.chdclamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.chtabs{display:flex;gap:8px;padding:12px 16px}
-.chtabs button{flex:1;padding:9px 6px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:600;font-size:15px}
-.chtabs button.on{background:var(--acc,#21c063);color:#06140c;border-color:transparent}
-</style>
-<style id="chPatch1">
-/* Channel patch 1: no scroll animation, one post width, forward button, post menu, editor, See more */
-#threadView.chanview #msgs{scroll-behavior:auto!important}
-#threadView.chanview #msgs .bub{width:calc(100% - 56px)!important;max-width:calc(100% - 56px)!important;min-width:0!important;box-sizing:border-box}
-#threadView.chanview #msgs .bub .chbody,#threadView.chanview #msgs .bub .mcap{overflow-wrap:anywhere;word-break:break-word}
-@media(min-width:760px){#threadView.chanview #msgs .bub{width:640px!important;max-width:calc(100% - 112px)!important;align-self:center!important;margin-left:56px!important}}
-.chshare,#threadView.chanview #msgs .bub.media .mfwd{right:-50px!important;bottom:8px!important;width:40px!important;height:40px!important;border-radius:50%!important;border:1px solid color-mix(in srgb,var(--border) 75%,transparent)!important;background:color-mix(in srgb,var(--card) 90%,transparent)!important;color:var(--text)!important;box-shadow:0 2px 8px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:0;transition:transform .15s,background .15s}
+<script>zChannelCss(2)</script>
+<script>zChannelCss(3)</script>
+<script>zChannelCss(4)</script><style id="chPatch1">
 .chshare svg,.mfwd svg{width:20px!important;height:20px!important;fill:none!important;stroke:currentColor!important}
-.chshare:active,.mfwd:active{transform:scale(.9)}
-.chbody.chclamp,.mcap.chclamp{overflow:hidden}
-.chsm{display:inline-block;margin:6px 0 0;padding:4px 0;border:none;background:none;color:#21c063;font-weight:800;font-size:15px}
+.chshare:active,.mfwd:active{transform:scale(.9)}</style><script>zChannelCss(5)</script><style>
 #zpm{position:fixed;z-index:100003;min-width:230px;max-width:calc(100vw - 16px);overflow-y:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.45);padding:6px;transform-origin:top right;animation:zpmIn .16s ease-out}
 @keyframes zpmIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
 #zpm button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:none;background:none;color:inherit;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px}
 #zpm button:active{background:rgba(128,128,128,.2)}
 #zpm button svg{flex:none;opacity:.85}
 #zpm button.dng{color:#ff6b6b}
-html.islight #zpm button.dng{color:#d93a3a}
-.chsheet .chea{padding:2px 4px 8px}.chsheet .chen{font-size:15px;padding:4px 0 6px;overflow-wrap:anywhere}
-.chsheet .chea button{display:inline-block;width:auto;padding:8px 14px;margin:2px 8px 4px 0;border:1px solid var(--border);border-radius:999px;font-size:14px}
-.chsheet .chet{width:100%;box-sizing:border-box;min-height:130px;max-height:38vh;resize:vertical;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:12px;margin:4px 0 8px}
-.chsheet .chsv{color:var(--acc,#21c063);font-weight:700}
-</style>
+html.islight #zpm button.dng{color:#d93a3a}</style><script>zChannelCss(6)</script>
 <!-- day separators (Today / Yesterday / date) are handled by the channel feed module: window.chRegroupDays -->
 
 <style id="tgComposer">
 /* Telegram-style composer for every chat: floating pill, no strip behind it, round action button outside */
-</style><script>zChatsCss(53)</script><style>#threadView.chanro #comp.comp{margin-top:0!important}
-#threadView.chanro #chRO{position:relative;z-index:6;margin:calc(-1*var(--dockH)) 8px 6px!important}
-</style><script>zChatsCss(54)</script><style>#threadView #comp #btnMic,#threadView #comp #btnSendMsg,#threadView #comp #chBell{order:5;flex:none;width:44px;height:44px;border-radius:50%;padding:0;border:none;
+</style><script>zChatsCss(53)</script><script>zChannelCss(7)</script><script>zChatsCss(54)</script><style>#threadView #comp #btnMic,#threadView #comp #btnSendMsg,#threadView #comp #chBell{order:5;flex:none;width:44px;height:44px;border-radius:50%;padding:0;border:none;
   background:var(--acc,#21c063)!important;color:#06140c;box-shadow:0 1px 5px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center}
 #threadView #comp #btnMic,#threadView #comp #btnSendMsg,#threadView #comp #chBell,#threadView #comp #chGift{width:44px!important;height:44px!important;min-width:44px}
 </style><script>zChatsCss(55)</script><style>#threadView #comp #btnMic svg,#threadView #comp #btnSendMsg svg,#threadView #comp #chBell svg{width:22px;height:22px}
 #threadView #comp.hastext #btnMic,#threadView #comp.hastext #chBell{display:none!important}
-</style><script>zChatsCss(56)</script><style>#threadView #comp #chGift{order:0;flex:none;width:44px;height:44px;box-shadow:0 1px 5px rgba(0,0,0,.28)}
-#threadView.chanview #comp #btnCamera{display:flex!important}
-#threadView.chanview #comp #btnMic{display:none!important}
-#threadView:not(.chanview) #comp #chBell,#threadView:not(.chanview) #comp #chGift{display:none!important}
-#threadView.chanview #comp #chBell{display:flex!important}
-#threadView.chanview.chanro #comp #btnSendMsg{display:none!important}
-</style>
+</style><script>zChatsCss(56)</script><script>zChannelCss(8)</script>
 <script>
 /* keep attach/camera inside the pill and reserve space so the wallpaper runs behind the composer */
 (function(){
@@ -11470,8 +10706,7 @@ html.islight #zpm button.dng{color:#d93a3a}
 </script>
 <style id="tgHeader">
 /* Telegram-style header: three floating pills (back | profile | actions), wallpaper runs behind */
-</style><script>zChatsCss(57)</script><style>#threadView #chBanner,#threadView #chTop{position:relative;z-index:6}
-</style><script>zChatsCss(58)</script><style>.thp{display:flex;align-items:center;height:44px;background:var(--card,#fff);border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.28);min-width:0;color:var(--text)}
+</style><script>zChatsCss(57)</script><script>zChannelCss(9)</script><script>zChatsCss(58)</script><style>.thp{display:flex;align-items:center;height:44px;background:var(--card,#fff);border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.28);min-width:0;color:var(--text)}
 .thp-back{flex:none;width:44px;justify-content:center}
 .thp-id{flex:1 1 0;overflow:hidden;padding:0 4px 0 4px;gap:0}
 </style><script>zChatsCss(59)</script>
@@ -11512,11 +10747,7 @@ html body .th-head .pgback svg,html body .th-head #crBack svg,html body #infoVie
 #threadView .stkbar{position:absolute!important;left:8px;right:8px;bottom:calc(var(--dockH,0px) + 4px);z-index:7;
   background:var(--card,#fff)!important;border:none!important;border-radius:24px;box-shadow:0 1px 5px rgba(0,0,0,.28);padding:4px 10px!important}
 </style>
-<style id="chPollHide">
-/* the poll button is for channel owners only; never show it in 1:1 or group chats */
-#threadView:not(.chanview) #chPollB,#threadView:not(.chanview) #chSearch,#threadView:not(.chanview) #chHBell,#threadView:not(.chanview) #chGift{display:none!important}
-/* Patch 8: reactions switched off by an admin hide the reaction bar for everyone */
-#threadView.chreactsoff .crx{display:none!important}
+<script>zChannelCss(10)</script><style id="chPollHide">
 .p8sw{opacity:1}.p8sw.dis{opacity:.4;pointer-events:none}
 .p8note{padding:6px 4px 12px;font-size:13px;color:var(--muted);line-height:1.4}
 .p8h{padding:16px 4px 6px;font-size:12.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}
@@ -11873,8 +11104,7 @@ html body :is(#zdd,#msMenu,#zpm) button svg{width:22px;height:22px;flex:none}
 html body #zmbar{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 16px);max-height:calc(100vh - 90px);overflow-y:auto;border-radius:16px}
 html body #zmbar button{min-width:64px;min-height:56px;justify-content:center;padding:6px 8px}
 </style><script>zChatsCss(63)</script><style>html body .zsheet{max-height:85vh;max-height:85dvh;overflow-y:auto;box-sizing:border-box;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}
-html body .zsheet-i{min-height:48px}
-html body .chmore{min-width:40px;min-height:36px;margin:-6px -4px -6px 4px}
+html body .zsheet-i{min-height:48px}</style><script>zChannelCss(11)</script><style>
 html body .zp-tr button{min-height:36px}
 </style><script>zChatsCss(64)</script><style>html body :is(.empty:not(.zv),.chempty,.zempty){line-height:1.5;text-wrap:balance}
 html body :is(.chempty,.zempty){max-width:300px;margin-left:auto;margin-right:auto;text-align:center}
@@ -11890,10 +11120,8 @@ html body .attgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 /* Patch 9: photo / video with a caption = one bubble: full-width media on top, caption below, time at the bottom right */
 html body #msgs .bub.media:has(>.mcap),html body #threadView.chanview #msgs .bub.media:has(>.mcap){display:block!important;padding:0 0 4px!important;overflow:visible!important}
 html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap){width:min(84vw,360px);max-width:100%}
-</style><script>zChatsCss(65)</script><style>html body #msgs .bub.media:has(>.mcap)>.mcap.chclamp{box-sizing:content-box}
-html body #msgs .bub.media:has(>.mcap)>.chsm{margin:0 12px;padding:2px 0}
-html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>small{display:block;text-align:right;padding:0 12px 4px!important;margin:0}
-html body #threadView.chanview #msgs .bub.media:has(>.mcap)>.chph{padding:8px 12px 6px}
+</style><script>zChatsCss(65)</script><script>zChannelCss(12)</script><style>
+html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>small{display:block;text-align:right;padding:0 12px 4px!important;margin:0}</style><script>zChannelCss(13)</script><style>
 /* Patch 10: photo / video without a caption: bigger, and the time (and ticks) stay readable on the picture for the sender too */
 html body #threadView:not(.chanview) #msgs .bub.media:not(:has(>.mcap)) :is(.mimg,.mvx){width:min(300px,72vw)!important;max-height:460px}
 </style><script>zChatsCss(66)</script><style>/* Patch 11: channel long-press = top bar only (Pin, Delete, Forward, then the three dots) */
