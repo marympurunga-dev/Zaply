@@ -1,5 +1,10 @@
-/* group.js - Zanply group chat code (group info cache, group header, online count, Group Information page).
+/* group.js - Zanply group chat code (group helpers, group info cache, group header, online count, Group Information page, New Group wizard).
    Moved out of index.html unchanged. Loaded before the main app script, so these functions exist when it runs. */
+/* ----- group helpers: what a group id looks like, and the group details kept on this device ----- */
+function isGroupId(x) { return typeof x === 'string' && /^[gc]:\d+$/.test(x); }
+function gMeta() { try { return JSON.parse(localStorage.getItem('zaply_gmeta') || '{}') || {}; } catch (e) { return {}; } }
+function gMetaSet(id, patch) { var m = gMeta(); m[id] = Object.assign(m[id] || {}, patch); try { localStorage.setItem('zaply_gmeta', JSON.stringify(m)); } catch (e) {} }
+function groupPhoto(c) { var id = c && c.phone; return (c && c.photo_url) || (id && (gMeta()[id] || {}).photo) || (id && isGroupId(id) && ((gcGet(id) || {}).extra || {}).photo_url) || ''; }
 /* ----- group info cache: members are ready the moment a group opens (no "loading") ----- */
 var GON = {}, gInfoHook = null, gSynced = {};
 function gcGet(ph) { try { return JSON.parse(localStorage.getItem('zaply_gi_' + ph) || 'null'); } catch (e) { return null; } }
@@ -455,4 +460,136 @@ function openGroupInfo() {
   }
   body.scrollTop = 0; paint(); openPage('ginfoView');
   gcFetch(ph).then(function (c) { members = c.members; extra = c.extra; if (!$('ginfoView').classList.contains('hidden')) paint(); }).catch(function (e) { if (!members) toast((e && e.message) || 'Could not load the group'); });
+}
+
+/* ---------- New group ---------- */
+function openGroupCreate(pre) { openNewGroup(typeof pre === 'string' ? pre : ''); }
+function openNewGroup(pre) {
+  var people = (allChats || []).filter(function (c) { return !c.group; }), picked = {};
+  if (pre) picked[pre] = true;
+  if (!people.length) return toast('Start a chat with someone first, then add them to a group.');
+  var S = { members: [], name: '', pic: null, picUrl: '', user: '' };
+  var CAM = '<svg viewBox="0 0 24 24" width="46" height="46" fill="currentColor"><path d="M12 12m-3.2 0a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>';
+  var ARROW = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+  function okMark() { var c = mk('div'); c.style.cssText = 'width:58px;height:58px;border-radius:50%;background:#21c063;margin:4px auto 12px;display:flex;align-items:center;justify-content:center'; c.innerHTML = '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; return c; }
+  function pageIntro(b, text) { var w = mk('div'); w.style.padding = '18px 20px'; b.appendChild(w); if (text) { var p = mk('div', 'sub', text); p.style.cssText = 'margin:0 2px 16px;line-height:1.5;font-size:15px'; w.appendChild(p); } return w; }
+
+  /* step 1: pick members */
+  zOpenPage('New Group', function (b) {
+    var hd = b.parentNode.querySelector('.zpg-h span'); hd.innerHTML = ''; hd.appendChild(document.createTextNode('New Group'));
+    var q = zin('Who would you like to add?', 'search', 40); q.style.cssText = 'margin:8px 16px;width:calc(100% - 32px);border-radius:999px'; b.appendChild(q);
+    var list = mk('div'); b.appendChild(list);
+    var gap = mk('div'); gap.style.height = '96px'; b.appendChild(gap);
+    function count() { return Object.keys(picked).filter(function (k) { return picked[k]; }).length; }
+    function paint() {
+      list.innerHTML = ''; var t = q.value.toLowerCase().trim();
+      people.forEach(function (c) {
+        var lab = labelOf(c); if (t && (lab + ' ' + (c.name || '')).toLowerCase().indexOf(t) < 0 && c.phone.indexOf(t) < 0) return;
+        var r = mk('button', 'zpick' + (picked[c.phone] ? ' on' : '')), av = mk('div', 'zav2'), tx = mk('div'), ck = mk('span', 'zck', picked[c.phone] ? '\u2713' : '');
+        av.textContent = firstCh(lab); usePhoto(av, c.phone); tx.appendChild(mk('div', '', shortUser(lab))); var sub = mk('div', 'zl', c.phone); sub.style.cssText = 'font-size:13px;opacity:.6'; tx.appendChild(sub);
+        r.appendChild(av); r.appendChild(tx); r.appendChild(ck); r.addEventListener('click', function () { picked[c.phone] = !picked[c.phone]; paint(); }); list.appendChild(r);
+      });
+    }
+    q.addEventListener('input', paint); paint();
+    var fab = mk('button', 'zfab'); fab.innerHTML = ARROW; fab.style.cssText = 'display:flex;align-items:center;justify-content:center;padding:0'; fab.setAttribute('aria-label', 'Next'); b.parentNode.appendChild(fab);
+    fab.addEventListener('click', function () { if (!count()) return toast('Pick at least one person'); S.members = Object.keys(picked).filter(function (k) { return picked[k]; }); stepName(); });
+  });
+
+  /* step 2: group name + picture */
+  function stepName() {
+    zOpenPage('New Group', function (b) {
+      var w = pageIntro(b);
+      var wrap = mk('div'); wrap.style.cssText = 'display:flex;justify-content:center;margin:6px 0 20px'; w.appendChild(wrap);
+      var av = mk('button'); av.setAttribute('aria-label', 'Add group picture');
+      av.style.cssText = 'width:124px;height:124px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:var(--card) center/cover no-repeat;color:#21c063;box-shadow:0 4px 18px rgba(0,0,0,.2);cursor:pointer';
+      av.innerHTML = CAM; wrap.appendChild(av);
+      var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.hidden = true; w.appendChild(fi);
+      av.addEventListener('click', function () { fi.click(); });
+      function paintAv() { if (S.picUrl) { av.innerHTML = ''; av.style.backgroundImage = 'url("' + S.picUrl + '")'; av.style.backgroundSize = 'cover'; av.style.backgroundPosition = 'center'; } }
+      if (S.picUrl) paintAv();
+      fi.addEventListener('change', function () {
+        var f = fi.files && fi.files[0]; fi.value = ''; if (!f) return;
+        wboard(function (d, close) {
+          d.appendChild(mk('div', 'zspin')); var t = mk('div', '', 'Adding group profile picture'); t.style.fontWeight = '600'; d.appendChild(t);
+          var wait = new Promise(function (r) { setTimeout(r, 4000); });
+          Promise.all([squarePic(f, 512), wait]).then(function (a) {
+            S.pic = a[0]; if (S.picUrl) { try { URL.revokeObjectURL(S.picUrl); } catch (e) {} } S.picUrl = URL.createObjectURL(S.pic); paintAv();
+            d.innerHTML = ''; d.appendChild(okMark()); var tt = mk('div', '', 'Profile picture added'); tt.style.cssText = 'font-weight:600;color:#000'; d.appendChild(tt);
+            setTimeout(close, 1800);
+          }).catch(function () { close(); toast('Could not use that picture. Try another one.'); });
+        });
+      });
+      var nm = zin('Group name', 'text'); nm.value = S.name; nm.style.width = '100%'; w.appendChild(nm);
+      var hh = mk('div', 'zsec', S.members.length + (S.members.length === 1 ? ' member' : ' members')); hh.style.cssText = 'color:#3b9cf5;padding:18px 2px 6px'; w.appendChild(hh);
+      S.members.forEach(function (p) { var c = people.filter(function (x) { return x.phone === p; })[0] || { phone: p }, lab = labelOf(c); var r = mk('div', 'zpick'), a = mk('div', 'zav2'), t = mk('div'); r.style.padding = '8px 2px'; a.textContent = firstCh(lab); usePhoto(a, p); t.appendChild(mk('div', '', shortUser(lab))); r.appendChild(a); r.appendChild(t); w.appendChild(r); });
+      var msg = mk('div', 'zerr'); w.appendChild(msg);
+      var nx = mk('button', 'gbtn', 'Next'); nx.style.marginTop = '14px'; w.appendChild(nx);
+      nx.addEventListener('click', function () { var name = nm.value.trim(); if (!name) { msg.textContent = 'Give the group a name.'; return; } msg.textContent = ''; S.name = name; stepUser(); });
+    });
+  }
+
+  /* step 3: group username */
+  function stepUser() {
+    zOpenPage('Add group username', function (b) {
+      var w = pageIntro(b, 'A group username is a unique name for your group. People can search for @username to find your group, and it gives your group a short link that anyone can use to join. Use up to 25 letters and numbers only. No spaces or symbols.');
+      var row = mk('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px'; w.appendChild(row);
+      var at = mk('span', '', '@'); at.style.cssText = 'font-size:20px;font-weight:600;opacity:.7'; row.appendChild(at);
+      var un = zin('groupusername', 'text'); un.style.flex = '1'; un.value = S.user; un.maxLength = 25; un.setAttribute('autocapitalize', 'none'); un.setAttribute('autocomplete', 'off'); un.setAttribute('autocorrect', 'off'); un.spellcheck = false; row.appendChild(un);
+      var cnt = mk('div', 'sub', S.user.length + '/25'); cnt.style.cssText = 'text-align:right;margin:6px 2px 0;font-size:13px'; w.appendChild(cnt);
+      un.addEventListener('input', function () { var v = un.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 25); if (v !== un.value) un.value = v; cnt.textContent = v.length + '/25'; });
+      var msg = mk('div', 'zerr'); w.appendChild(msg);
+      var nx = mk('button', 'gbtn', 'Next'); nx.style.marginTop = '14px'; w.appendChild(nx);
+      setTimeout(function () { un.focus(); }, 120);
+      nx.addEventListener('click', function () { var v = un.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 25); if (!v) { msg.textContent = 'Enter a username for the group.'; return; } msg.textContent = ''; S.user = v; stepDesc(); });
+    });
+  }
+
+  /* step 4: description, then create */
+  function stepDesc() {
+    zOpenPage('Group description', function (b) {
+      var w = pageIntro(b, 'Tell people what this group is about. You can also add or change it later.');
+      var ds = mk('textarea', 'zin'); ds.placeholder = 'Group description'; ds.rows = 5; ds.maxLength = 500; ds.style.cssText += ';width:100%;resize:none'; w.appendChild(ds);
+      var msg = mk('div', 'zerr'); w.appendChild(msg);
+      var line = mk('div'); line.style.cssText = 'display:flex;gap:12px;margin-top:16px'; w.appendChild(line);
+      var later = mk('button', '', 'Add later'); later.style.cssText = 'flex:1;padding:14px;border-radius:14px;border:1px solid var(--border);background:transparent;color:inherit;font:inherit;font-size:16px;font-weight:600;cursor:pointer';
+      var cr = mk('button', 'gbtn', 'Create Group'); cr.style.flex = '1.4'; line.appendChild(later); line.appendChild(cr);
+      later.addEventListener('click', function () { create(''); });
+      cr.addEventListener('click', function () { create(ds.value.trim()); });
+    });
+  }
+
+  function gUpload(blob) {
+    return chatCall('avatar_sign', {}).then(function (sg) {
+      var fd = new FormData(); fd.append('file', blob); fd.append('api_key', sg.api_key); fd.append('timestamp', sg.timestamp); fd.append('signature', sg.signature); fd.append('public_id', sg.public_id);
+      return fetch('https://api.cloudinary.com/v1_1/' + sg.cloud_name + '/image/upload', { method: 'POST', body: fd }).then(function (r) { return r.json(); });
+    }).then(function (j) { if (!j.secure_url) throw new Error('Upload failed. Try again.'); return j.secure_url; });
+  }
+
+  function create(desc) {
+    needNet(function run() {
+      wboard(function (d, close) {
+        d.appendChild(mk('div', 'zspin')); var t = mk('div', '', 'Creating Group....'); t.style.fontWeight = '600'; d.appendChild(t);
+        var wait = new Promise(function (r) { setTimeout(r, 3000); });
+        var up = S.pic ? gUpload(S.pic) : Promise.resolve('');
+        var job = up.then(function (url) {
+          var p = { name: S.name, members: S.members, username: S.user, description: desc }; if (url) p.photo_url = url;
+          return chatCall('group_create', p).then(function (r) { return { r: r, url: url }; });
+        });
+        Promise.all([job, wait]).then(function (a) {
+          var x = a[0], g = x.r.group || {}; if (!g.phone) throw new Error('Could not create the group.');
+          gMetaSet(g.phone, { photo: x.url || '', username: S.user, desc: desc, name: g.name || S.name, owner: myPhone });
+          d.innerHTML = ''; d.appendChild(okMark()); var tt = mk('div', '', 'Group Created'); tt.style.cssText = 'font-weight:700;font-size:18px;color:#000'; d.appendChild(tt);
+          setTimeout(function () {
+            close();
+            while (overlays && overlays.length) closeOv();
+            if (!(allChats || []).some(function (c) { return c.phone === g.phone; })) allChats.unshift({ phone: g.phone, name: g.name || S.name, last: 'Group created', mine: true, st: 0, group: true, photo_url: x.url || '', at: new Date().toISOString() });
+            try { renderChats(); } catch (e) {}
+            setTimeout(function () { try { loadChats(); } catch (e) {} }, 500);
+          }, 1600);
+        }).catch(function (e) {
+          close(); if (isOffErr(e) || !navigator.onLine) noNet(function () { create(desc); }); else if (!(e && e.premium)) toast((e && e.message) || 'Could not create the group.');
+        });
+      });
+    });
+  }
 }
