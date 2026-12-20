@@ -1,6 +1,6 @@
-const CACHE = 'zanply-v19';
+const CACHE = 'zanply-v20';
 const PREFS = 'zanply-prefs';
-const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/group.js?v=1'];
+const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/group.js?v=2'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
