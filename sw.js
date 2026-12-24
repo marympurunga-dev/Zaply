@@ -1,6 +1,6 @@
 const CACHE = 'zanply-v25';
 const PREFS = 'zanply-prefs';
-const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/group.js?v=3', '/chats.js?v=1', '/channel.js?v=2', '/status.js?v=1'];
+const SHELL = ['/', '/manifest.json', '/icon-192.png', '/icon-512.png', '/group.js?v=3', '/chats.js?v=1', '/channel.js?v=3', '/status.js?v=1', '/setting.js?v=1', '/devices.js?v=1', '/account.js?v=1', '/privacy.js?v=1', '/appearance.js?v=1', '/notifications.js?v=1', '/storage.js?v=1', '/accessibility.js?v=1', '/language.js?v=1', '/invite.js?v=1', '/premium.js?v=1', '/verification.js?v=1', '/business.js?v=1', '/help.js?v=1', '/feedback.js?v=1', '/terms.js?v=1', '/appinfo.js?v=1', '/profile.js?v=1'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });

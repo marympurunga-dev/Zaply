@@ -1,6 +1,224 @@
 /* channel.js - Zanply channel code: channel posts (photo albums, viewer, documents, captions), New Channel, channel info and administration,
    subscribers, reactions, discussion groups, channel feed, channel design and the channel data kept on this device.
-   Moved out of index.html unchanged. Loaded right after the main app script, so every function the main app defines already exists. */
+   Moved out of index.html unchanged. Loaded right after the main app script, so every function the main app defines already exists.
+   The channel styles live here too (see "channel styles" below). */
+
+/* ===== channel styles =====
+   Each entry is a run of channel rules taken out of index.html. index.html keeps a <script>zChannelCss(n)</script> at the exact place the run used to be, so the
+   order of every style rule in the page (and so the way rules override each other) is exactly what it was. */
+var ZCHANNEL_CSS = [
+String.raw`/* ---- Channel layout (colours come from the app theme) ---- */
+#threadView.chanview #msgs{gap:12px!important;padding:10px 12px 14px!important}
+#threadView.chanview #msgs .bub{align-self:flex-start!important;width:calc(100% - 56px)!important;max-width:calc(100% - 56px)!important;min-width:0!important;box-sizing:border-box;margin-right:56px;border-radius:18px!important;padding:10px 14px 8px!important;font-size:16px;line-height:1.45;display:block!important;position:relative;overflow:visible!important}
+#threadView.chanview #msgs .bub::before{display:none!important}
+#threadView.chanview #msgs .bub.media{padding:10px 10px 8px!important}
+#threadView.chanview #msgs .bub.media img,#threadView.chanview #msgs .bub.media video{width:100%;border-radius:12px;display:block}
+#threadView.chanview #msgs .bub small{display:block!important;text-align:right;margin:4px 0 0!important;padding:0!important;font-size:12.5px!important}
+.chph{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.chph b{color:inherit;font-size:17px;font-weight:800}
+.chph .adm{margin-left:auto;background:rgba(128,128,128,.22);color:inherit;font-size:12.5px;padding:3px 12px;border-radius:999px}
+.chshare{position:absolute;right:-52px;bottom:6px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--text);display:flex;align-items:center;justify-content:center;padding:0}
+.chshare svg{width:22px;height:22px;fill:currentColor}
+#threadView.chanview .crx{margin:8px 0 0;gap:8px}
+#threadView.chanview .crx button{padding:5px 12px;font-size:15px}
+#chBanner{display:none;align-items:center;gap:10px;margin:8px 10px 0;padding:10px 12px;border-radius:16px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+#threadView.chanview #chBanner:not(.off){display:flex}
+#chBanner .mi{flex:none;font-size:24px}
+#chBanner .tx{flex:1;min-width:0}#chBanner .tx b{display:block;color:var(--acc,#21c063);font-size:14.5px}#chBanner .tx span{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chBanner .vw{border:none;background:var(--acc,#21c063);color:#06140c;font-weight:700;padding:9px 18px;border-radius:999px}
+#chBanner .cl{border:none;background:none;color:var(--muted);font-size:20px;padding:4px}
+#chRO{display:none;margin:6px 10px calc(10px + env(safe-area-inset-bottom,0px));padding:12px;border-radius:999px;background:var(--acc,#21c063);color:#06140c;text-align:center;font-size:16px;font-weight:600}
+#threadView.chanro #chRO{display:block}
+#threadView.chanview:not(.chanro) .comp{border-radius:32px;margin:6px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+#threadView.chanview #msgs .bub .chtitle{font-size:19px;font-weight:700;margin:0 0 6px}
+#threadView.chanview #msgs .bub .chck{display:flex;align-items:center;gap:10px;margin:3px 0}
+.chck i{flex:none;width:22px;height:22px;border-radius:6px;background:var(--acc,#21c063);display:flex;align-items:center;justify-content:center}
+.chck i svg{width:15px;height:15px}
+.chft{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:8px}
+.chft .crx{margin:0!important;flex:1}
+#threadView.chanview #msgs .bub .chft small{margin:0!important;white-space:nowrap;display:flex!important;align-items:center;gap:4px}
+.chvw{display:inline-flex;align-items:center;gap:4px;margin-right:6px}.chvw svg{width:16px;height:16px;fill:currentColor}
+.chlearn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:9px 16px;border-radius:999px;background:rgba(128,128,128,.22);color:var(--acc,#21c063)!important;font-weight:600;text-decoration:none}
+.chvf{display:inline-flex;vertical-align:-3px;margin-left:5px}.chvf svg{width:18px;height:18px}
+#thName .chvf{margin-left:6px}
+#chHBell,#chGift,#chBell{display:none;border:none;padding:0;align-items:center;justify-content:center;flex:none}
+#chHBell{background:none;color:inherit;width:42px;height:42px}#chHBell svg{width:26px;height:26px}
+#chGift,#chBell{width:46px;height:46px;border-radius:50%;background:var(--acc,#21c063);color:#06140c}#chGift svg,#chBell svg{width:24px;height:24px}
+#threadView.chanview #chHBell{display:flex}
+#threadView.chanview #chGift{display:flex;order:1}
+#threadView.chanview.chanro #chBell{display:flex;order:9}
+#threadView.chanview .comp{align-items:center}
+#threadView.chanview #btnExpand,#threadView.chanview #btnGallery,#threadView.chanview #btnMic{display:none!important}
+#threadView.chanview #compLeft{display:contents!important}
+#threadView.chanview .inbox{display:contents!important}
+#threadView.chanview #btnEmoji{order:2}
+#threadView.chanview #msgInput{order:3;flex:1 1 0;width:0;min-width:0;border-radius:24px;padding:10px 12px;background:rgba(128,128,128,.16)}
+#threadView.chanview #btnEmoji,#threadView.chanview #btnPlus,#threadView.chanview #btnCamera,#threadView.chanview #btnLike,#threadView.chanview #btnSendMsg,#threadView.chanview #chGift,#threadView.chanview #chBell{flex:none}
+#threadView.chanview .comp{gap:4px!important;overflow:hidden}
+#threadView.chanview #chGift,#threadView.chanview #chBell{width:42px;height:42px}
+#threadView.chanview #btnPlus{order:4}#threadView.chanview #btnCamera{order:5}
+#threadView.chanview #btnLike,#threadView.chanview #btnSendMsg{order:9}
+#threadView.chanview.chanro #comp,#threadView.chanview.chanro .comp{display:flex!important}
+#threadView.chanview.chanro #btnLike,#threadView.chanview.chanro #btnSendMsg{display:none!important}
+#threadView.chanview.chanro #btnEmoji,#threadView.chanview.chanro #btnPlus,#threadView.chanview.chanro #btnCamera,#threadView.chanview.chanro #msgInput{pointer-events:none;opacity:.7}
+#threadView.chanview #msgs .bub.media .chshare{display:none}
+#threadView.chanview #msgs .bub.media .mfwd{left:auto!important;right:-52px!important;top:auto;bottom:6px;margin-top:0;width:42px;height:42px;background:var(--card);color:var(--text);border:1px solid var(--border)}
+.chov{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}.chov>div{background:var(--card);color:var(--text);border-radius:18px;padding:18px;max-width:420px;width:100%;max-height:70vh;overflow:auto;white-space:pre-wrap;word-break:break-word}
+#chBanner.nopin,#chBanner{display:none!important}
+#chPollB{border:none;background:none;color:inherit;width:42px;height:42px;padding:0;align-items:center;justify-content:center}#chPollB svg{width:24px;height:24px}
+.chpoll{display:block}.chopt{position:relative;display:flex;align-items:center;gap:8px;width:100%;margin:6px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--border);background:rgba(128,128,128,.12);color:inherit;font:inherit;overflow:hidden;text-align:left}
+.chopt i{position:absolute;left:0;top:0;bottom:0;background:rgba(128,128,128,.28);transition:width .3s}.chopt.on{border-color:var(--acc,#21c063)}.chopt span{position:relative;flex:1}.chopt b{position:relative}.chpf{font-size:12.5px;opacity:.7;margin-top:2px}
+.chmore{border:none;background:none;color:inherit;font-size:20px;line-height:1;padding:0 4px;margin-left:6px;opacity:.8}
+.chsheet{background:var(--card);color:var(--text);border-radius:18px;width:100%;max-width:420px;padding:8px;white-space:normal}
+.chsheet button{display:block;width:100%;text-align:left;border:none;background:none;color:inherit;font-size:16px;padding:14px 16px;border-radius:12px}
+.chsheet button:active{background:rgba(128,128,128,.18)}.chsheet textarea{width:100%;min-height:140px;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:10px;margin:6px 0}
+.ched{font-size:12px;opacity:.65;margin-left:6px}
+#chSearch{display:none;border:none;background:none;color:inherit;width:42px;height:42px;padding:0;align-items:center;justify-content:center}#chSearch svg{width:24px;height:24px}#threadView.chanview #chSearch{display:flex}
+.chbul{padding-left:4px}.chbody em{font-style:italic}.chbody strong{font-weight:800}
+`,
+String.raw`.chsec .zrow svg,.chsec .zir>svg{width:24px;height:24px;min-width:24px;flex:none;fill:currentColor}
+`,
+String.raw`/* Channel polish: reference layout, app colours (--acc / --card / --border) */
+#threadView.chanview #msgs{background-image:radial-gradient(circle at 85% 12%,color-mix(in srgb,var(--acc,#21c063) 22%,transparent),transparent 45%),radial-gradient(circle at 10% 70%,color-mix(in srgb,var(--acc,#21c063) 14%,transparent),transparent 50%),radial-gradient(circle,rgba(255,255,255,.07) 1px,transparent 1.5px);background-size:auto,auto,26px 26px;background-attachment:fixed,fixed,fixed}
+#threadView.chanview #msgs .bub{border:1px solid var(--border);box-shadow:0 2px 10px rgba(0,0,0,.18);transition:transform .15s}
+#threadView.chanview #msgs .bub:active{transform:scale(.99)}
+#threadView.chanview #msgs .bub.media:has(>.mcap){display:grid!important;grid-template-columns:40% 1fr;column-gap:12px;align-items:start}
+#threadView.chanview #msgs .bub.media:has(>.mcap)>*{grid-column:1/-1}
+#threadView.chanview #msgs .bub.media:has(>.mcap)>.mimg,#threadView.chanview #msgs .bub.media:has(>.mcap)>.mvx{grid-column:1;grid-row:2;width:100%!important;max-width:100%;min-width:0;border-radius:16px;overflow:hidden}
+#threadView.chanview #msgs .bub.media:has(>.mcap)>.mcap{grid-column:2;grid-row:2;padding:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+#threadView.chanview #msgs .bub.media>.chph{padding:4px 8px 0}
+@media(max-width:340px){#threadView.chanview #msgs .bub.media:has(>.mcap){grid-template-columns:1fr}#threadView.chanview #msgs .bub.media:has(>.mcap)>*{grid-column:1!important;grid-row:auto!important}}
+#threadView.chanview .chph b{color:var(--acc,#21c063)}
+#threadView.chanview #comp #btnCamera{display:flex!important}
+#threadView.chanview #comp #msgInput{flex:1 1 0!important;width:0!important;min-width:0!important;}
+#threadView.chanview .dpill{display:none!important}
+.chbody a.chlink,.mcap a.chlink{color:var(--acc,#21c063);text-decoration:underline;word-break:break-all}
+.chlp{display:flex;flex-direction:column;margin:10px 0 2px;border-radius:14px;overflow:hidden;border:1px solid var(--border);background:rgba(128,128,128,.12);color:inherit!important;text-decoration:none}
+.chlp-i{width:100%;max-height:190px;object-fit:cover;display:block}
+.chlp-t{padding:9px 12px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.chlp-s{font-size:12px;opacity:.65}.chlp-h{font-weight:700;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chlp-d{font-size:13.5px;opacity:.8;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#threadView.chanview #msgs .bub.media.chcapb,#threadView.chanview #msgs .bub.media.chcapb:has(>.mcap){display:block!important}
+#threadView.chanview #msgs .bub.media.chcapb>.mcap{padding:8px 4px 2px;font-size:15px;line-height:1.4}
+.chal{display:grid;gap:3px;border-radius:14px;overflow:hidden;grid-template-columns:1fr 1fr}.chal.n3 .chal-t:first-child{grid-column:1/-1;aspect-ratio:16/9}
+.chal-t{position:relative;aspect-ratio:1/1;background:rgba(0,0,0,.25);overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#9aa3ab;font-size:13px;text-align:center;padding:6px}
+.chal-t img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}.chal-t.ok img{display:block}
+.chal-t.err::after{content:attr(data-l)}
+.chal-t:not(.ok):not(.err)::after{content:'';width:22px;height:22px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:ldspin .8s linear infinite}
+.chal-more{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;font-size:30px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.chdoc{display:flex;align-items:center;gap:12px;padding:8px 6px;cursor:pointer}
+.chdoc-i{flex:none;width:46px;height:54px;border-radius:8px;background:#5b6b78;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.chdoc-i.pdf{background:#e5463c}.chdoc-i.doc{background:#2b6cd4}.chdoc-i.xls{background:#1f9d55}.chdoc-i.ppt{background:#e0782b}.chdoc-i.zip{background:#8a6d3b}
+.chdoc-t{flex:1;min-width:0}.chdoc-t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}.chdoc-t span{font-size:12.5px;opacity:.7}
+.chdoc-b{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}.chdoc-b svg{width:20px;height:20px}
+.chaud-n{padding:2px 8px 0;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chaud-a{display:flex;justify-content:flex-end;padding:2px 4px 0}
+.chmv{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.94);display:flex;flex-direction:column;color:#fff;user-select:none;-webkit-user-select:none}
+.chmv-top{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;position:relative;z-index:2;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.chmv-n{flex:1;text-align:center;font-weight:600}.chmv-b{width:44px;height:44px;border:none;background:none;color:#fff;display:flex;align-items:center;justify-content:center;border-radius:50%;padding:0}.chmv-b svg{width:26px;height:26px}
+.chmv-st{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none}
+.chmv-m{max-width:100%;max-height:100%;object-fit:contain;will-change:transform}
+.chmv-sp{width:34px;height:34px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:ldspin .8s linear infinite}.chmv-err{padding:20px;text-align:center;opacity:.85}
+.chmv-nav{position:absolute;top:50%;margin-top:-24px;width:48px;height:48px;border-radius:50%;border:none;background:rgba(255,255,255,.16);color:#fff;font-size:28px;z-index:2;display:none;align-items:center;justify-content:center;padding:0}
+@media (hover:hover) and (pointer:fine){.chmv-nav{display:flex}}.chmv-nav.l{left:12px}.chmv-nav.r{right:12px}
+
+.chday{align-self:center;padding:6px 18px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:15px;font-weight:600;margin:10px 0 6px}
+#chBanner{border-color:color-mix(in srgb,var(--acc,#21c063) 55%,var(--border));background:color-mix(in srgb,var(--acc,#21c063) 12%,var(--card));animation:chIn .25s ease}
+#chBanner .tx span{color:var(--muted)}
+#chBanner button:active,#chRO:active,#chGift:active,#chBell:active,.chshare:active{transform:scale(.92)}
+#chRO{display:none;align-items:center;justify-content:center;gap:8px}#threadView.chanro #chRO{display:flex}
+#chTools{display:none;position:absolute;left:10px;right:10px;bottom:100%;margin-bottom:4px;gap:8px;align-items:center;overflow-x:auto;white-space:nowrap;z-index:7}
+#chTools.on{display:flex}
+#chTools button{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.22)}
+#chTools button[aria-pressed="true"]{background:var(--acc,#21c063);color:#06140c;border-color:transparent}
+#chTools button:disabled{opacity:.45}
+#chTools .chds{flex:none;margin-left:auto;font-size:12px;color:var(--muted);padding-left:6px}
+.chpvh{display:flex;align-items:center;gap:6px;font-size:17px;margin:2px 4px 2px}
+.chpvs,.chns{font-size:13px;color:var(--muted);padding:2px 4px 8px;line-height:1.4}
+.chnt{font-size:18px;font-weight:700;padding:4px 4px 2px}
+.chpvb{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 12px;margin:6px 0 10px;max-width:100%;word-break:break-word;overflow:hidden}
+.chpvb .chtitle{font-weight:700}.chpvb .chbul,.chpvb .chck{display:flex;gap:6px;align-items:flex-start}
+.chpvb .chck i{flex:none;width:20px;height:20px;border-radius:50%;background:#21c063;display:flex;align-items:center;justify-content:center}.chpvb .chck i svg{width:14px;height:14px}
+.chpvb .chlearn{display:block;margin-top:6px;color:var(--acc,#21c063)}
+
+@keyframes chIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#threadView.chanview .crx button{transition:transform .15s,background .15s}#threadView.chanview .crx button:active{transform:scale(1.2)}
+`,
+String.raw`/* Channel info (patch 2) */
+.chcards{gap:12px!important}
+.chcard{border-radius:18px!important;padding:14px 6px 12px!important;gap:8px!important;font-weight:600;transition:transform .15s,background .15s}
+.chcard:active{transform:scale(.96)}
+.chcard .ci{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc,#21c063) 16%,transparent);color:var(--acc,#21c063)}
+.chcard .ci svg{width:24px!important;height:24px!important;fill:none!important}
+.chcard.out .ci{background:rgba(255,90,95,.14);color:#ff5a5f}
+.chcard:disabled{opacity:.6}
+.chcam{position:absolute;left:-2px;bottom:-2px;width:40px;height:40px;border-radius:50%;border:3px solid var(--bg,#0b141a);background:var(--acc,#21c063);color:#06140c;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.chcam svg{width:20px;height:20px}.chcam:active{transform:scale(.92)}.chcam:disabled{opacity:.6}
+.chdclamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.chtabs{display:flex;gap:8px;padding:12px 16px}
+.chtabs button{flex:1;padding:9px 6px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);font-weight:600;font-size:15px}
+.chtabs button.on{background:var(--acc,#21c063);color:#06140c;border-color:transparent}
+`,
+String.raw`/* Channel patch 1: no scroll animation, one post width, forward button, post menu, editor, See more */
+#threadView.chanview #msgs{scroll-behavior:auto!important}
+#threadView.chanview #msgs .bub{width:calc(100% - 56px)!important;max-width:calc(100% - 56px)!important;min-width:0!important;box-sizing:border-box}
+#threadView.chanview #msgs .bub .chbody,#threadView.chanview #msgs .bub .mcap{overflow-wrap:anywhere;word-break:break-word}
+@media(min-width:760px){#threadView.chanview #msgs .bub{width:640px!important;max-width:calc(100% - 112px)!important;align-self:center!important;margin-left:56px!important}}
+.chshare,#threadView.chanview #msgs .bub.media .mfwd{right:-50px!important;bottom:8px!important;width:40px!important;height:40px!important;border-radius:50%!important;border:1px solid color-mix(in srgb,var(--border) 75%,transparent)!important;background:color-mix(in srgb,var(--card) 90%,transparent)!important;color:var(--text)!important;box-shadow:0 2px 8px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:0;transition:transform .15s,background .15s}
+`,
+String.raw`.chbody.chclamp,.mcap.chclamp{overflow:hidden}
+.chsm{display:inline-block;margin:6px 0 0;padding:4px 0;border:none;background:none;color:#21c063;font-weight:800;font-size:15px}
+`,
+String.raw`.chsheet .chea{padding:2px 4px 8px}.chsheet .chen{font-size:15px;padding:4px 0 6px;overflow-wrap:anywhere}
+.chsheet .chea button{display:inline-block;width:auto;padding:8px 14px;margin:2px 8px 4px 0;border:1px solid var(--border);border-radius:999px;font-size:14px}
+.chsheet .chet{width:100%;box-sizing:border-box;min-height:130px;max-height:38vh;resize:vertical;border:1px solid var(--border);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:12px;margin:4px 0 8px}
+.chsheet .chsv{color:var(--acc,#21c063);font-weight:700}
+`,
+String.raw`#threadView.chanro #comp.comp{margin-top:0!important}
+#threadView.chanro #chRO{position:relative;z-index:6;margin:calc(-1*var(--dockH)) 8px 6px!important}
+`,
+String.raw`#threadView #comp #chGift{order:0;flex:none;width:44px;height:44px;box-shadow:0 1px 5px rgba(0,0,0,.28)}
+#threadView.chanview #comp #btnCamera{display:flex!important}
+#threadView.chanview #comp #btnMic{display:none!important}
+#threadView:not(.chanview) #comp #chBell,#threadView:not(.chanview) #comp #chGift{display:none!important}
+#threadView.chanview #comp #chBell{display:flex!important}
+#threadView.chanview.chanro #comp #btnSendMsg{display:none!important}
+`,
+String.raw`#threadView #chBanner,#threadView #chTop{position:relative;z-index:6}
+`,
+String.raw`/* the poll button is for channel owners only; never show it in 1:1 or group chats */
+#threadView:not(.chanview) #chPollB,#threadView:not(.chanview) #chSearch,#threadView:not(.chanview) #chHBell,#threadView:not(.chanview) #chGift{display:none!important}
+/* Patch 8: reactions switched off by an admin hide the reaction bar for everyone */
+#threadView.chreactsoff .crx{display:none!important}
+`,
+String.raw`html body .chmore{min-width:40px;min-height:36px;margin:-6px -4px -6px 4px}
+`,
+String.raw`html body #msgs .bub.media:has(>.mcap)>.mcap.chclamp{box-sizing:content-box}
+html body #msgs .bub.media:has(>.mcap)>.chsm{margin:0 12px;padding:2px 0}
+`,
+String.raw`html body #threadView.chanview #msgs .bub.media:has(>.mcap)>.chph{padding:8px 12px 6px}
+`
+];
+function zChannelCss(n) {
+  var s = document.createElement('style'); s.setAttribute('data-channel', n); s.textContent = ZCHANNEL_CSS[n];
+  var me = document.currentScript;
+  if (me && me.parentNode) me.parentNode.insertBefore(s, me); else (document.head || document.documentElement).appendChild(s);
+}
+/* Channel rules that used to sit in the <head> of index.html (the "Channels" filter chip and the read-only channel bar).
+   index.html keeps two empty <style data-zchan="0|1"></style> tags at the exact place these rules used to be, so every rule keeps its
+   original place in the cascade. They are filled in here, as soon as this file loads. */
+(function () {
+  var parts = [String.raw`#fChan{flex:none}
+`, String.raw`#chanBar{display:none;align-items:center;justify-content:center;gap:10px;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));color:var(--muted);background:var(--card);border-top:1px solid var(--border);font-size:16px}
+#chanBar svg{width:22px;height:22px;fill:currentColor}
+#threadView.chanro #chanBar{display:flex}#threadView.chanro .comp,#threadView.chanro #plusMenu{display:none!important}
+`];
+  for (var i = 0; i < parts.length; i++) {
+    var s = document.querySelector('style[data-zchan="' + i + '"]');
+    if (!s) { s = document.createElement('style'); s.setAttribute('data-zchan', i); (document.head || document.documentElement).appendChild(s); }
+    s.textContent = parts[i];
+  }
+})();
+
 
 /* ===== channel posts: viewer, photo albums, documents, captions (were top-level functions of the main script) ===== */
     /* ---------- channel posts: full-screen viewer, photo albums, documents, captions ---------- */

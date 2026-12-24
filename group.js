@@ -1,5 +1,42 @@
-/* group.js - Zanply group chat code (group helpers, group info cache, group header, online count, Group Information page, New Group wizard).
-   Moved out of index.html unchanged. Loaded before the main app script, so these functions exist when it runs. */
+/* group.js - Zanply group chat code (group helpers, group info cache, group header, online count, Group Information page, New Group wizard) and the styles that belong to them.
+   Moved out of index.html unchanged. Loaded in <head> (right after chats.js), before the main app script, so these functions exist when it runs.
+   The group styles live here too: index.html keeps a <script>zGroupCss()</script> at the exact place the rules used to be, so the order of every
+   style rule in the page (and so the way rules override each other) is exactly what it was. */
+/* ===== group styles (Group Information page) ===== */
+var ZGROUP_CSS = String.raw`/* ---- group info page ---- */
+#ginfoView{background:#030604;z-index:10}
+#ginfoView .th-head{background:transparent!important;border:none!important;box-shadow:none!important;justify-content:flex-start;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+#ginfoView .th-head button{background:transparent;border:0;color:var(--text);padding:8px 10px}
+#ginfoView .itl{color:var(--text)}
+#ginfoView .sset{flex:1;overflow-y:auto;padding:0 16px 40px}
+#ginfoView .zcard{margin:0 0 14px}
+#ginfoView .gi-top{text-align:center;padding:4px 0 4px}
+#ginfoView .gi-top .zav{width:112px;height:112px;font-size:46px;margin:0 auto 12px}
+#ginfoView .gi-name{font-size:24px;font-weight:700;word-break:break-word;color:#fff;padding:0 8px}
+#ginfoView .gi-count{color:var(--muted);font-size:16px;margin-top:4px}
+#ginfoView .gi-desc{margin:10px 10px 0;opacity:.8;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+#ginfoView .gi-t{margin:12px 0 4px;font-size:15px;font-weight:700;color:var(--muted)}
+#ginfoView .gi-wait{padding:14px 0;color:var(--muted)}
+#ginfoView .gi-more{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid rgba(255,255,255,.09);padding:16px 0;color:#25d366;font:inherit;font-size:18px;font-weight:600;cursor:pointer}
+#ginfoView .gi-th{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:2px 0 14px}
+#ginfoView .gi-tt{aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:#10171b}
+#ginfoView .gi-tt img{width:100%;height:100%;object-fit:cover;display:block}
+#ginfoView .zcard .rt{font-size:19px!important}
+#ginfoView .zcard .rt small{font-size:14px!important}
+#ginfoView .zpick{color:#fff}
+html.islight #ginfoView{background:#f0f2f5!important}
+html.islight #ginfoView .gi-name,html.islight #ginfoView .zpick{color:#111b21}
+html.islight #ginfoView .zcard{background:#fff!important;border:1px solid #e1e5e8!important}
+html.islight #ginfoView .zcard:not(.redlist) .rt,html.islight #ginfoView .zcard .chev{color:#111b21}
+html.islight #ginfoView .zcard:not(.redlist) .srow i{color:#54656f}
+html.islight #ginfoView .gi-more{border-top-color:#e1e5e8;color:#1fa855}
+`;
+function zGroupCss() {
+  var s = document.createElement('style'); s.setAttribute('data-group', '1'); s.textContent = ZGROUP_CSS;
+  var me = document.currentScript;
+  if (me && me.parentNode) me.parentNode.insertBefore(s, me); else (document.head || document.documentElement).appendChild(s);
+}
+
 /* ----- group helpers: what a group id looks like, and the group details kept on this device ----- */
 function isGroupId(x) { return typeof x === 'string' && /^[gc]:\d+$/.test(x); }
 function gMeta() { try { return JSON.parse(localStorage.getItem('zaply_gmeta') || '{}') || {}; } catch (e) { return {}; } }
