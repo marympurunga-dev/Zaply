@@ -31,6 +31,13 @@
   <script src="/terms.js?v=1"></script>
   <script src="/appinfo.js?v=1"></script>
   <script src="/profile.js?v=1"></script>
+  <script src="/home.js?v=1"></script>
+  <script src="/call.js?v=1"></script>
+  <script src="/zanai.js?v=1"></script>
+  <script src="/wallet.js?v=1"></script>
+  <script src="/explore.js?v=1"></script>
+  <script src="/notificationbell.js?v=1"></script>
+  <script src="/contacts.js?v=1"></script>
   <style>
     :root {
       --bg: #f6f7fb; --card: #ffffff; --text: #1a1d29; --muted: #6b7280;
@@ -206,13 +213,9 @@
   header h1{font-size:26px}
     .menuwrap{position:relative}
     #menuBtn{border:none;font-size:26px;padding:4px 12px;line-height:1}
-    .menubox{position:absolute;right:0;top:100%;z-index:20;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:6px;display:flex;flex-direction:column;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
-    .menubox button{border:none;text-align:left;border-radius:8px;padding:10px 12px}
-    .searchbox input{margin:0 0 12px;border-radius:999px;padding:14px 20px;background:var(--card);font-size:16px}
-    .tabs4{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto!important;flex-wrap:nowrap;min-width:0;max-width:100%;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none}.tabs4::-webkit-scrollbar{display:none}.tabs4 button{flex:none!important}
-    .tabs4 button{flex:1;white-space:nowrap;padding:9px 10px;font-size:14px}
+    </style><script>zHomeCss(0)</script><style>
     .row .av{width:56px;height:56px;color:#fff}
-    .fabr{position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:60px;height:60px;padding:0;border-radius:50%;border:none;background:var(--acc,#21c063);color:#06140c;font-size:34px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.4);z-index:7}
+    </style><script>zHomeCss(1)</script><style>
     .pf{display:flex;flex-direction:column;align-items:center;gap:8px}
     .av.big{width:96px;height:96px;font-size:40px;color:#fff;background:var(--acc,#21c063)}
     #lang2{width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit}
@@ -222,26 +225,16 @@
       .th-head .av{width:42px;height:42px;font-size:18px;color:#fff;flex:none}
     </style><script>zChatsCss(1)</script><style>.th-head #thBack,.th-head #infoBack,.th-head #crBack{color:#7c6cff}
     </style><script>zChatsCss(2)</script><style>#infoView,#createView{z-index:9}
-    #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom,0px)}
-    #bottomNav button{flex:1;border:none;border-radius:0;padding:12px 4px;font-size:13px;background:transparent}
-    #bottomNav button.active{color:var(--acc,#21c063);font-weight:700}
+    </style><script>zHomeCss(2)</script><style>
     .plusb{flex:none!important;width:44px;font-size:22px;padding:0!important}
-    .fabr{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+    </style><script>zHomeCss(3)</script><style>
     .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:100px;background:#333;color:#fff;padding:10px 16px;border-radius:12px;z-index:99}
     </style><script>zChatsCss(3)</script><style>header h1{font-size:30px;font-weight:700}
-    .hr{display:flex;align-items:center;gap:2px}
+    </style><script>zHomeCss(4)</script><style>
     #btnCam{border:none;background:transparent;font-size:24px;padding:4px 10px}
-    .searchbox input{background:#1f2c34;border:none;padding:16px 22px}
-    .tabs4{gap:10px;padding-bottom:2px}
-    .tabs4 button{flex:none;border:1px solid var(--border);background:transparent;border-radius:999px;padding:9px 18px;font-size:16px;color:var(--muted)}
-    .tabs4 button.active{background:#103629;border-color:#103629;color:#25d366}
-    .tabs4 .plusb{width:44px!important;height:44px;border-radius:50%!important;padding:0!important;font-size:24px}
+    </style><script>zHomeCss(5)</script><style>
     .cnt{margin-left:6px}
-    .fabr{width:64px;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:#25d366}
-    #bottomNav button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;padding:10px 4px 8px;color:var(--text)}
-    .ni{position:relative;width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
-    #bottomNav button.active .ni{background:#103629;color:#25d366}
-    #bottomNav button.active{color:var(--text)}
+    </style><script>zHomeCss(6)</script><style>
     .bd{position:absolute;top:-8px;right:0;min-width:22px;padding:0 6px;border-radius:11px;background:#25d366;color:#06140c;font-size:12px;font-weight:700;line-height:20px;text-align:center}
     .ub{width:16px;height:16px;background:#25d366}
       .th-head button svg,#btnCam svg{display:block}
@@ -258,12 +251,7 @@
     .start p{color:var(--muted);margin:0 0 20px}
     .inv{border:1px solid var(--border);background:transparent;color:#25d366;border-radius:999px;padding:12px 28px;font-weight:700}
     .fl{display:none;margin-left:12px;font-weight:700;color:#06140c;font-size:16px}
-    .fabr.ext{width:auto;padding:0 24px!important}
-    .fabr.ext .fl{display:inline}
-      .tabs4{gap:6px;overflow-x:auto;scrollbar-width:none}
-    .tabs4::-webkit-scrollbar{display:none}
-    .tabs4 button{padding:7px 11px;font-size:13px}
-    .tabs4 .plusb{width:36px!important;height:36px;font-size:20px}
+    </style><script>zHomeCss(7)</script><style>
     .empty{color:var(--muted);text-align:center;padding:40px 16px}
       .acts{flex-direction:row;justify-content:space-around;align-items:flex-start}
     .act{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px}
@@ -303,35 +291,9 @@
     .encnote{background:#1f6f43;color:#fff;border-radius:16px;padding:18px;margin-top:22px;text-align:left;font-size:15px;line-height:1.55}
     .netb{position:fixed;top:0;left:0;right:0;z-index:99;background:#b3261e;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 16px}
     .netb button{border:1px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:6px 14px}
-      #callView,#incoming{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column}
-    #callFrame{flex:1;width:100%;border:0}
-    #callEnd{margin:12px;padding:14px;border:none;border-radius:999px;background:#e53935;color:#fff;font-weight:700}
-    #incoming{align-items:center;justify-content:center;background:#0b141a;color:#fff;text-align:center}
+      </style><script>zCallCss(0)</script><style>
     .rnd{padding:16px 22px;border:none;border-radius:999px;color:#fff;font-weight:700}
-      #callView{background:#111;overflow:hidden;display:block}
-    #callView video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
-    #cvLocal{transform:scaleX(-1)}
-    #cvLocal.pip{left:auto;top:auto;right:14px;bottom:130px;width:100px;height:150px;border-radius:14px;z-index:2}
-    #cvAv{position:absolute;left:50%;top:28%;transform:translateX(-50%)}
-    #cvTop{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:0;right:0;text-align:center;color:#fff;z-index:3;text-shadow:0 1px 4px #000}
-    #cvStat{opacity:.85;font-size:15px}
-    #cvSide{position:absolute;right:16px;top:70px;display:flex;flex-direction:column;gap:14px;z-index:3}
-    .cvb{width:56px;height:56px;border-radius:50%;border:none;background:rgba(20,28,33,.9);color:#fff;display:flex;align-items:center;justify-content:center;padding:0}
-    .cvb.on{background:#fff;color:#111}
-    #cvBar{position:absolute;left:14px;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:rgba(20,28,33,.92);border-radius:40px;padding:10px 12px;display:flex;justify-content:space-between;z-index:3}
-    #cvBar .cvb{background:#2a343b}#cvBar .cvb.on{background:#fff;color:#111}#cvBar #cvEnd{background:#e5173f}
-    /* audio call layout */
-    #callView.cvaud{background:#0b141a}
-    #callView.cvaud #cvLocal,#callView.cvaud #cvRemote,#callView.cvaud #cvSide,#callView.cvaud #cvBar{display:none}
-    #callView.cvvid .aui,#callView.cvvid #cvAv{display:none}
-    #callView.cvaud #cvAv{width:186px;height:186px;font-size:72px;top:30%;box-shadow:none}
-    .amin,.aadd{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));z-index:3;background:rgba(255,255,255,.1)!important;width:48px;height:48px}
-    .amin{left:12px}.aadd{right:12px}
-    #aPanel{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#14191d;border:1px solid #242c32;border-radius:34px;padding:22px 12px 18px;display:grid;grid-template-columns:repeat(3,1fr);row-gap:18px;z-index:3}
-    .ab{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:#fff}
-    .ab .cvb{width:64px;height:64px;background:#222c32}
-    .ab .cvb.on{background:#fff;color:#111}
-    .ab #aEnd{background:#e5173f}
+      </style><script>zCallCss(1)</script><style>
     /* no grey tap flash or stuck focus box when tapping buttons and rows */
     *{-webkit-tap-highlight-color:transparent}
     button:focus,.srow:focus,.row:focus,.act:focus,a:focus,[tabindex]:focus{outline:none}
@@ -344,27 +306,12 @@
     </style><script>zChatsCss(7)</script><style>.av.onl{position:relative}
     .av.onl::after{content:'';position:absolute;right:-1px;bottom:-1px;width:15px;height:15px;border-radius:50%;background:#00c853;border:3px solid var(--bg,#0f1117);box-sizing:content-box}
     </style><script>zChatsCss(8)</script><style>/* incoming call */
-    #incoming{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:#0b141a;color:#fff;overflow:hidden;padding:calc(56px + env(safe-area-inset-top,0px)) 20px calc(34px + env(safe-area-inset-bottom,0px))}
-    #incoming.hidden{display:none}
-    #icVid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);z-index:0}
-    #icVid.hidden{display:none}
-    #incoming .ic-shade{position:absolute;inset:0;z-index:0;display:none;background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.1) 40%,rgba(0,0,0,.65))}
-    #incoming.icvid .ic-shade{display:block}
-    .ic-top,.ic-mid,.ic-bar{position:relative;z-index:1}
-    #icNum{font-size:26px;font-weight:700}
-    #icWho{font-size:16px;color:#c3cbd1;margin-top:8px;min-height:20px}
-    #icMeta{font-size:13px;color:#aab3ba;margin-top:12px}
-    .ic-mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-    #icAv{width:190px;height:190px;border-radius:50%;font-size:72px;display:flex;align-items:center;justify-content:center;color:#fff}
-    </style><script>zChatsCss(9)</script><style>#viewer{position:fixed;inset:0;background:#000;z-index:70;display:flex;align-items:center;justify-content:center}
+    </style><script>zCallCss(2)</script><script>zChatsCss(9)</script><style>#viewer{position:fixed;inset:0;background:#000;z-index:70;display:flex;align-items:center;justify-content:center}
     #viewer.hidden{display:none}
     #viewer img{max-width:100%;max-height:100%;object-fit:contain}
     .vw-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(rgba(0,0,0,.6),transparent)}
     .vw-top button,.vw-top a{background:transparent;border:none;color:#fff;padding:8px;display:flex}
-    #aiImg{width:100%;border-radius:12px;display:block}
-    #aiPrev.hidden{display:none}
-    #aiView{z-index:10}
-    </style><script>zChatsCss(10)</script><style>/* photo editor (after taking a picture) */
+    </style><script>zZanaiCss(0)</script><script>zChatsCss(10)</script><style>/* photo editor (after taking a picture) */
     #camEd{position:fixed;inset:0;z-index:95;background:#000;color:#fff;display:flex;flex-direction:column}
     #camEd.hidden{display:none}
     .ced-top{display:flex;justify-content:space-between;gap:6px;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 8px;position:relative;z-index:3}
@@ -441,33 +388,7 @@
 
 </style><script>zSettingCss(0)</script><script>zChatsCss(11)</script><script>zSettingCss(1)</script><style>
     /* AI image page */
-    .ai{padding:16px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
-    .ai-hero{display:flex;gap:14px;align-items:center}
-    .ai-ico{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#a855f7);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
-    .ai-hero h2{margin:0;font-size:19px}
-    .ai-hero p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
-    .ai-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px}
-    .ai-card label{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-    .ai-card textarea{width:100%;border:none;outline:none;background:transparent;color:var(--text);font:inherit;font-size:16px;line-height:1.45;resize:none;padding:8px 0 0;margin:0;box-sizing:border-box;border-radius:0}
-    .ai-count{text-align:right;font-size:12px;color:var(--muted)}
-    .ai-lbl{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0 -6px}
-    .ai-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-    .ai-chips::-webkit-scrollbar{display:none}
-    .ai-chips button{flex:none;width:auto;border-radius:999px;padding:8px 14px;font-size:13.5px}
-    .ai-skel{aspect-ratio:1;width:100%;border-radius:16px;border:1px solid var(--border);background:linear-gradient(110deg,var(--card) 30%,var(--border) 50%,var(--card) 70%);background-size:200% 100%;animation:aisk 1.2s linear infinite}
-    .ai-skel.hidden{display:none}
-    @keyframes aisk{to{background-position:-200% 0}}
-    .ai-res{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px}
-    .ai-note{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:12.5px;line-height:1.5;padding:2px 2px 8px}
-    .ai-note svg{flex:none;margin-top:1px}
-    #incoming.icvid #icAv{width:118px;height:118px;font-size:46px}
-    #icVidOff{display:flex;align-items:center;gap:10px;background:rgba(20,26,30,.85);color:#fff;border:none;border-radius:999px;padding:12px 18px;font:inherit;font-size:15px;font-weight:600}
-    #icVidOff.hidden{display:none}
-    .ic-bar{display:flex;justify-content:space-around;width:100%;max-width:420px}
-    .ic-b{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:12.5px;flex:1;text-align:center}
-    .ic-b:nth-child(2){flex:1.5}
-    .ic-b span{white-space:nowrap}
-    .ic-b .rnd{width:68px;height:68px;padding:0;display:flex;align-items:center;justify-content:center;color:#fff;touch-action:none}
+    </style><script>zZanaiCss(1)</script><script>zCallCss(3)</script><style>
 
     /* ===== message box: idle (+ camera photos mic | Message | thumbs-up), typing (> | bigger Message | send) ===== */
     </style><script>zChatsCss(12)</script><style>/* ===== + menu ===== */
@@ -494,7 +415,7 @@
 
     /* ===== calls list ===== */
     .row .mid span.miss,.row .mid b.miss{color:#ef4444}
-    #callList .row .mid span{white-space:normal;font-size:13.5px}
+    </style><script>zCallCss(4)</script><style>
     .cb{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:none;color:#25d366}
     .row.unread time{color:#25d366}
     .mutei{margin-left:6px;font-size:13px;opacity:.7;font-weight:400}
@@ -521,8 +442,7 @@
     @keyframes stkup{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
 </style><script>zSettingCss(2)</script><script>zAppearanceCss(2)</script><style>
     /* chat folders + archive */
-    .tabs4 button.fold{border-color:var(--fc,var(--border))}
-    .tabs4 button.fold.active{background:var(--fc,#103629);color:#fff;border-color:var(--fc,#103629)}
+    </style><script>zHomeCss(8)</script><style>
     .ftag{margin-left:6px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;color:#fff;vertical-align:middle}
     .archrow time{font-weight:700}
     .fcard{padding:14px 16px}
@@ -537,24 +457,12 @@
   </style>
 
 <style id="newlook">
-#appView::before{content:'';position:fixed;top:0;left:0;right:0;height:280px;background:radial-gradient(ellipse at 85% -15%,rgba(37,211,102,.30),transparent 62%);pointer-events:none;z-index:0}
-#appView header{margin:4px 0 14px;align-items:center}
-.brand{display:flex;align-items:center;gap:8px;min-width:0}.brand svg{width:42px;height:42px;flex:none}.brand h1{font-size:28px!important;line-height:1.05;margin:0}.brand small{display:block;color:var(--muted);font-size:12px;margin-top:2px;white-space:nowrap}#appView header{flex-wrap:nowrap;gap:6px}#appView .hr{flex:none}
-.premium{display:flex;align-items:center;gap:6px;border:1.5px solid #8a6a1f;background:rgba(138,106,31,.18);color:#fff;border-radius:999px;padding:8px 11px;font-size:14px;font-weight:600}.premium svg{width:18px;height:18px}.premium svg{color:#f5b32a}
+</style><script>zHomeCss(9)</script><style>
 .bellb{width:44px;height:44px;border-radius:50%;border:none;background:var(--card);color:var(--text);padding:0;margin-left:6px;display:flex;align-items:center;justify-content:center}
 #btnCam{display:none}
-#appView .hr{gap:0}
-#searchBox{position:relative;margin-bottom:14px}
-#searchBox input{border:1.5px solid var(--border)!important;border-radius:26px!important;background:var(--card)!important;padding:18px 56px 18px 56px!important;margin:0!important}
-#searchBox .si{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--text);pointer-events:none}
-</style><script>zStatusCss(0)</script><style>
-#filterNav{gap:10px!important;margin-bottom:14px}
-#filterNav button{display:flex;align-items:center;gap:8px;border-radius:999px!important;border:1.5px solid var(--border)!important;background:var(--card)!important;color:var(--text)!important;padding:13px 18px!important;font-size:16px!important;font-weight:600}
-#filterNav button svg{color:#25d366;flex:none}
-#filterNav button.active{background:rgba(37,211,102,.14)!important;border-color:#25d366!important;box-shadow:0 0 14px rgba(37,211,102,.35)}
-#filterNav .plusb{display:none!important}
+</style><script>zHomeCss(10)</script><script>zStatusCss(0)</script><script>zHomeCss(11)</script><style>
 .cnt2{font-style:normal;min-width:26px;height:26px;border-radius:13px;background:#e8eef0;color:#06140c;font-size:14px;font-weight:700;line-height:26px;text-align:center;padding:0 6px}
-#filterNav button:not(.active) .cnt2{background:var(--border);color:var(--text)}
+</style><script>zHomeCss(12)</script><style>
 .swrap{position:relative;margin-bottom:12px}
 .swrap .row{position:relative;background:var(--card);border:1px solid var(--border);border-radius:24px;padding:14px 16px;margin:0;gap:16px;transition:transform .2s}
 .swrap .row .av{width:66px;height:66px}
@@ -569,15 +477,9 @@
 .sacts{position:absolute;right:0;top:0;bottom:0;width:252px;display:flex;gap:2px;border-radius:24px;overflow:hidden}
 .sacts button{flex:1;border:none;border-radius:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600;padding:0}
 .sa-more{background:#232b30}.sa-pin{background:#1fa95b}.sa-del{background:#e5393b}
-.fabr{border-radius:50%!important;width:68px!important;height:68px!important;right:16px!important;bottom:calc(112px + env(safe-area-inset-bottom,0px))!important;background:#1fa95b!important;box-shadow:0 0 22px rgba(37,211,102,.55);border:2px solid #3dff8c!important}
+</style><script>zHomeCss(13)</script><style>
 #paneChats{padding-bottom:130px}
-#bottomNav{left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;border:1.5px solid #1e7d46!important;border-radius:32px;background:rgba(6,18,12,.92)!important;box-shadow:0 0 22px rgba(37,211,102,.25);padding:6px 6px;align-items:center}
-#bottomNav button{padding:4px 0 2px!important;font-size:15px!important;color:var(--muted)!important}
-#bottomNav button.active{color:var(--text)!important}
-#bottomNav .ni{width:76px;height:44px;border-radius:22px;flex-direction:column}
-#bottomNav button.active .ni{background:rgba(37,211,102,.20)!important;color:#25d366!important;box-shadow:0 0 14px rgba(37,211,102,.35) inset}
-#bottomNav .aib{flex:none;width:84px}.aic{display:flex;width:68px;height:68px;border-radius:50%;border:2.5px solid #25d366;color:#25d366;font-weight:800;font-size:26px;align-items:center;justify-content:center;margin-top:-30px;background:#06120c;box-shadow:0 0 22px rgba(37,211,102,.6)}
-</style>
+</style><script>zHomeCss(14)</script>
 
 <script>zChatsCss(20)</script><style id="threadlook">.dpill{align-self:center;padding:8px 22px;border-radius:999px;border:1.5px solid rgba(37,211,102,.6);background:rgba(7,20,13,.88);color:#fff;font-size:16px;box-shadow:0 0 14px rgba(37,211,102,.35);margin:2px 0 6px}
 </style><script>zChatsCss(21)</script><style id="threadlook">.bub:not(.media):not(.loc):not(.game):not(.stk):not(.callb){display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 16px}
@@ -586,19 +488,15 @@
 </style><script>zChatsCss(24)</script>
 
 <style id="infolook">
-#infoView{background:radial-gradient(ellipse at 15% 8%,rgba(20,160,80,.45),transparent 45%),radial-gradient(ellipse at 100% 30%,rgba(37,211,102,.22),transparent 45%),#020604}
-#infoView .th-head{background:transparent!important;border:none!important;box-shadow:none!important;justify-content:space-between;position:relative;padding-top:calc(14px + env(safe-area-inset-top,0px))}
-#infoView .th-head button{width:50px;height:50px;border-radius:50%!important;border:1.5px solid rgba(61,255,140,.7)!important;background:rgba(6,24,15,.8)!important;color:#fff!important;padding:0!important;display:flex;align-items:center;justify-content:center;box-shadow:0 0 14px rgba(37,211,102,.45)}
+</style><script>zContactsCss(0)</script><style>
 .itl{position:absolute;left:0;right:0;text-align:center;font-size:22px;font-weight:700;pointer-events:none}
-#infoView .si-top{text-align:center;margin-top:6px}
+</style><script>zContactsCss(1)</script><style>
 #inAv{width:172px!important;height:172px!important;border-radius:50%;border:4px solid #25d366;padding:7px;box-sizing:border-box;box-shadow:0 0 22px rgba(37,211,102,.65),inset 0 0 14px rgba(37,211,102,.3);margin:0 auto;position:relative;font-size:64px}
 #inAv img{border-radius:50%}
 #inAv.onl::after{content:'';position:absolute;right:8px;bottom:12px;width:30px;height:30px;border-radius:50%;background:#25d366;border:4px solid #03140a}
 #inName{font-size:36px;font-weight:700;margin-top:16px}
 #inPhone{font-size:22px;color:var(--muted)}
-#infoView .acts{flex-direction:row!important;justify-content:space-around;align-items:flex-start;margin:20px 0 18px}
-#infoView .cbtn{width:86px;height:86px;border-radius:50%;border:3px solid #25d366;background:radial-gradient(circle at 50% 30%,#0f4a2c,#04140b);color:#fff;box-shadow:0 0 18px rgba(37,211,102,.55);display:flex;align-items:center;justify-content:center;padding:0}
-#infoView .act{font-size:20px;font-weight:600;gap:10px}
+</style><script>zContactsCss(2)</script><style>
 .zcard{border-radius:28px;border:1.5px solid rgba(37,211,102,.55);background:linear-gradient(160deg,rgba(14,40,28,.92),rgba(5,16,11,.92));box-shadow:0 0 20px rgba(37,211,102,.22);padding:4px 18px;margin:16px 0}
 .zcard:empty{display:none}
 .zcard .srow,.zcard .prow{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.09);gap:14px}
@@ -616,22 +514,10 @@
 </style>
 
 <style id="calm">
-#appView::before{display:none}
-.premium{border-color:#5b4a1e;background:transparent}
-#filterNav button{box-shadow:none!important}
-#filterNav button.active{background:rgba(37,211,102,.14)!important;border-color:rgba(37,211,102,.5)!important}
-</style><script>zStatusCss(1)</script><style>
+</style><script>zHomeCss(15)</script><script>zStatusCss(1)</script><style>
 .row.pinned{box-shadow:none!important;border-color:rgba(37,211,102,.4)!important;background:var(--card)!important}.pintag{border-color:rgba(37,211,102,.4)}
-.fabr{box-shadow:0 4px 14px rgba(0,0,0,.45)!important;border:none!important;background:#1fa95b!important}
-#bottomNav{box-shadow:none!important;border:1px solid var(--border)!important;background:var(--card)!important}
-#bottomNav button.active .ni{box-shadow:none!important;background:rgba(37,211,102,.18)!important}
-.aic{box-shadow:none!important;border-width:2px;background:var(--card)}
-</style><script>zChatsCss(25)</script><style>.dpill{border:1px solid var(--border);box-shadow:none;background:rgba(255,255,255,.06)}
-</style><script>zChatsCss(26)</script><style>#infoView{background:#000}
-#infoView::before{content:'';position:absolute;left:0;right:0;top:0;height:400px;background:radial-gradient(circle at 24% 16%,#e3e8f2 0 18px,#9ea9c2 22px,transparent 44px),linear-gradient(180deg,#0b1a3a 0%,#0a2036 45%,#04101c 78%,#000 100%);pointer-events:none}
-#infoView>*{position:relative;z-index:1}
-#infoView .th-head{background:transparent!important;border:none!important;box-shadow:none!important}
-#infoView .th-head button{width:auto;height:auto;border:none!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;padding:8px 10px!important}
+</style><script>zHomeCss(16)</script><script>zChatsCss(25)</script><style>.dpill{border:1px solid var(--border);box-shadow:none;background:rgba(255,255,255,.06)}
+</style><script>zChatsCss(26)</script><script>zContactsCss(3)</script><style>
 .itl{position:static!important;flex:1;text-align:left!important;font-size:26px!important;font-weight:700;padding-left:10px}
 #inAv{width:236px!important;height:236px!important;border:4px solid rgba(150,205,190,.9)!important;box-shadow:none!important;padding:5px!important;font-size:80px!important}
 #inAv.onl::after{width:28px!important;height:28px!important;right:18px!important;bottom:20px!important;border-color:#031008!important}
@@ -654,26 +540,17 @@
 </style>
 <style id="mockfit2">
 #inAv{width:min(40vw,150px)!important;height:min(40vw,150px)!important;font-size:56px!important;margin-top:18px!important}
-#infoView::before{background:radial-gradient(circle at 17% 30%,#eef2f8 0 13px,rgba(190,205,230,.35) 16px,transparent 34px),linear-gradient(180deg,#0b1a3a 0%,#0a2036 45%,#04101c 78%,#000 100%)!important}
+</style><script>zContactsCss(4)</script><style>
 #inName{font-size:30px!important}#inPhone{font-size:18px!important}
-#infoView .cbtn{width:72px!important;height:72px!important}
-</style><script>zChatsCss(27)</script><style>.zcard .rt{font-size:18px!important}.zcard .rt small{font-size:15px!important}
+</style><script>zContactsCss(5)</script><script>zChatsCss(27)</script><style>.zcard .rt{font-size:18px!important}.zcard .rt small{font-size:15px!important}
 </style><script>zChatsCss(28)</script>
-<script>zChatsCss(29)</script><style id="mockfit3">#bottomNav{display:flex!important;align-items:center;justify-content:space-between;left:8px!important;right:8px!important;padding:0 4px!important;overflow:visible}
-#bottomNav button{flex:1 1 0;min-width:0;font-size:12px!important}
-#bottomNav .ni{width:54px!important;height:36px!important;margin:0 auto}
-#bottomNav .ni svg{width:22px;height:22px}
-#bottomNav .aib{flex:0 0 68px!important;width:68px!important}
-.aic{width:58px!important;height:58px!important;font-size:22px!important}
-</style><script>zStatusCss(2)</script><style>
+<script>zChatsCss(29)</script><style id="mockfit3"></style><script>zHomeCss(17)</script><script>zStatusCss(2)</script><style>
 .swrap .row{padding:11px 14px!important;gap:12px!important;border-radius:20px!important}
 .swrap .row .av{width:56px!important;height:56px!important}
 .swrap .row .mid b{font-size:18px!important}.swrap .row .mid span{font-size:15px!important}
 .swrap .row time{font-size:13px!important}.swrap .row .ubn{min-width:24px!important;height:24px!important;line-height:24px!important;font-size:13px!important;border-radius:12px!important}
 .swrap{margin-bottom:10px!important}
-#filterNav .cnt2{display:inline-flex;align-items:center;justify-content:center;line-height:1!important}
-.fabr{width:58px!important;height:58px!important;bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}
-</style>
+</style><script>zHomeCss(18)</script>
 <style id="mockfit4">
 @media (max-width:400px){
 .brand svg{width:32px!important;height:32px!important}.brand h1{font-size:22px!important}.brand small{display:none!important}
@@ -687,8 +564,7 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#050906;--card:#0c1410;--text:#f3f7f4;--muted:#9fb0a6;--border:#1d2b23;--accent:#25d366;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#050906;--card:#0c1410;--text:#f3f7f4;--muted:#9fb0a6;--border:#1d2b23;--accent:#25d366;color-scheme:dark}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body,:root:not([data-theme="light"]) .th{background:#050906}}
-#appView::before{display:block!important;content:'';position:fixed;top:0;left:0;right:0;height:260px;background:radial-gradient(ellipse at 90% -10%,rgba(37,211,102,.13),transparent 62%);pointer-events:none}
-</style><script>zChatsCss(30)</script><style>#infoView{background:#030604!important}
+</style><script>zHomeCss(19)</script><script>zChatsCss(30)</script><script>zContactsCss(6)</script><style>
 .zcard,.zcard.bizc{background:#0b130e!important;border-color:rgba(37,211,102,.28)!important;box-shadow:none!important}
 @media (max-width:400px){
 .brand small{display:block!important;font-size:9px!important;letter-spacing:-.2px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
@@ -706,15 +582,9 @@
 .soc.off{opacity:.45}
 </style>
 <style id="mockfit">
-.tabs4#filterNav{overflow:visible;gap:6px!important}
-#filterNav button{padding:7px 5px!important;font-size:13px!important;gap:4px!important}#filterNav{gap:4px!important;margin-bottom:8px!important}
-#filterNav button svg{width:16px;height:16px}
-#filterNav .cnt2{min-width:20px;height:20px;line-height:20px;font-size:11px;border-radius:10px;padding:0 4px}
-.brand{flex:1 1 auto;min-width:0}.brand h1{font-size:25px!important}.brand small{font-size:11px!important;overflow:hidden;text-overflow:ellipsis}
-.premium{padding:7px 9px!important;font-size:13px!important;flex:none}
-</style><script>zStatusCss(3)</script><script>zChatsCss(31)</script>
+</style><script>zHomeCss(20)</script><script>zStatusCss(3)</script><script>zChatsCss(31)</script>
 <style id="mockfit7">
-.brand small{display:none!important}
+</style><script>zHomeCss(21)</script><style>
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .premium{color:#000!important}}
 :root[data-theme="light"] .premium{color:#000!important}
 .pintag{display:none!important}
@@ -794,17 +664,12 @@ html.islight #zcm button.dng{color:#d93025}
 .v3row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
 .v3row input{width:22px;height:22px;margin:0;accent-color:#25d366}
 .v3fwdsend{position:sticky;bottom:0;padding:12px 16px;background:var(--bg)}
-.v3notif{display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
-.v3notif .ic{width:42px;height:42px;border-radius:50%;background:rgba(37,211,102,.18);color:#25d366;display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
-.v3notif small{display:block;color:var(--muted);margin-top:2px}
-#btnBell.hasnew{position:relative}#btnBell.hasnew::after{content:'';position:absolute;top:10px;right:11px;width:10px;height:10px;border-radius:50%;background:#ef4444}
+</style><script>zNotificationbellCss(0)</script><style>
 .v3radio{display:flex;align-items:center;gap:14px;padding:14px 6px;font-size:17px}.v3radio input{width:22px;height:22px;accent-color:#25d366}
 .v3btns{display:flex;justify-content:flex-end;gap:10px;margin-top:10px}.v3btns button{padding:10px 22px;border-radius:999px;font-weight:600}
 .v3pin{position:fixed;inset:0;z-index:300;background:#05090b;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}
 .v3pin input{width:220px;text-align:center;letter-spacing:12px;font-size:28px;border-radius:14px}
-#filterNav{overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap!important;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#filterNav::-webkit-scrollbar{display:none}
-#filterNav button{flex:none!important;white-space:nowrap}
+</style><script>zHomeCss(22)</script><style>
 html,body{overflow-x:hidden}
 #zdd button:last-child{color:inherit!important}
 #appView #selBar{padding:10px 6px 12px;gap:2px}
@@ -830,11 +695,7 @@ html,body{overflow-x:hidden}
 </style><script>zChatsCss(40)</script><style>/* date pills */
 </style><script>zChatsCss(41)</script><style>/* composer: one full-width pill, smiley left, paperclip + round mic inside on the right */
 </style><script>zChatsCss(42)</script><style>/* profile info: text was dark on dark */
-#infoView .itl,#infoView #inName{color:#fff!important}
-#infoView .zsoc2 .bt b,#infoView .prow b{color:#fff!important}
-#infoView .prow small{color:#9fb0ba!important}
-#infoView .zsoc2 .bt small{color:#4d9bff!important}
-#infoView .zsoc2 a:first-child{padding-top:10px}
+</style><script>zContactsCss(7)</script><style>
 /* search bar */
 #csBar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:#0e1519;border-bottom:1px solid rgba(255,255,255,.06)}
 #csBar input{flex:1;min-width:0;margin:0!important;padding:9px 14px!important;font-size:16px!important;border-radius:20px!important;background:#1c262b!important;border:0!important;color:#fff!important}
@@ -861,12 +722,7 @@ html,body{overflow-x:hidden}
 /* ===== Light theme: used when Light is selected, or System default on a light phone ===== */
 html.islight body{background:#f0f2f5}
 /* Info page social links: inside a card like the phone / Business Account cards (round app icon, green app name, grey link) */
-#infoView #inSoc .zsoc2 a{gap:16px;padding:12px 0}
-#infoView #inSoc .zsoc2 .bi{width:44px;height:44px;border-radius:50%}
-#infoView #inSoc .zsoc2 .bt b{color:#fff!important;font-size:19px;font-weight:600}
-#infoView #inSoc .zsoc2 .bt small{color:#4d9bff!important;font-size:15px}
-html.islight #infoView #inSoc .zsoc2 .bt b{color:#111b21!important}
-html.islight #infoView #inSoc .zsoc2 .bt small{color:#0b5fff!important}
+</style><script>zContactsCss(8)</script><style>
 /* social links on someone's Profile page */
 #profileView .pvsoc{padding:12px 0 4px;border-top:0;border-bottom:1px solid var(--border)}
 #profileView .pvsoc:last-child{border-bottom:0}
@@ -912,58 +768,35 @@ html.islight .bsh-i svg{color:#54656f}
 html.islight .v3pin button:not(.primary){color:#111b21!important;border-color:#c5cdd2!important}
 html.islight .v3pin input{color:#111b21}
 /* lists, tabs, switches */
-html.islight .searchbox input{background:#f0f2f5;color:#111b21}
-html.islight .tabs4 button.active:not(.fold){background:#d9fdd3;border-color:#d9fdd3;color:#0b5f33}
-html.islight #bottomNav button.active .ni{background:#d9fdd3!important;color:#0b5f33!important}
+</style><script>zHomeCss(23)</script><style>
 html.islight .sa-more{background:#8696a0}
 html.islight .pintag{background:#fff}
 html.islight .zcard .zsw2:not(.on){background:#c5cdd2}
 /* profile info page */
-html.islight #infoView{background:#f0f2f5!important}
-html.islight #infoView .th-head{background:transparent!important}
-html.islight #infoView .th-head button{color:#111b21!important}
-html.islight #infoView .itl,html.islight #infoView #inName{color:#111b21!important}
-html.islight #infoView #inPhone{color:#54656f!important}
-html.islight #infoView .zcard{background:#fff!important;border:1px solid #e1e5e8!important}
-html.islight #infoView .zcard .rt,html.islight #infoView .zcard .chev{color:#111b21}
-html.islight #infoView .zcard:not(.redlist) .srow i{color:#54656f}
-html.islight #infoView .zcard .srow i.g{color:#1fa855}
-html.islight #infoView .zsoc2 .bt b,html.islight #infoView .prow b,html.islight #infoView .zcard.bizc .prow b{color:#111b21!important}
-html.islight #infoView .prow small{color:#667781!important}
-html.islight #infoView .zsoc2 .bt small{color:#0b5fff!important}
-html.islight #infoView .zsoc2 a{border-bottom-color:#e1e5e8}
-html.islight #infoView .prow{border-bottom-color:#e1e5e8}
+</style><script>zContactsCss(9)</script><style>
 html.islight .abtn{background:#fff!important;color:#111b21;border:1px solid #e1e5e8}
 html.islight .soc,html.islight .sic{color:#111b21}
 html.islight .mgrid .mt{background:#e9edef}
 html.islight #inCover{background-color:#e9edef}
 </style><script>zStatusCss(5)</script><style>
 /* Contact profile page: smaller, and readable in light mode */
-#infoView::before{height:270px!important}
+</style><script>zContactsCss(10)</script><style>
 #inAv{width:104px!important;height:104px!important;font-size:42px!important;margin-top:6px!important;padding:4px!important}
 #inAv.onl::after{width:20px!important;height:20px!important;right:6px!important;bottom:8px!important}
 #inName{font-size:24px!important;margin-top:10px!important}
 #inPhone{font-size:15px!important}
-#infoView .itl{font-size:20px!important}
+</style><script>zContactsCss(11)</script><style>
 .acts4{margin:16px 0 12px!important}
 .abtn{height:84px!important;border-radius:24px!important;font-size:15px!important;gap:8px!important}
 .abtn svg{width:24px!important;height:24px!important}
-html.islight #infoView::before{background:linear-gradient(180deg,#d9f3e5 0%,#e8f6ee 55%,#f0f2f5 100%)!important}
-html.islight #infoView #inAv{border-color:#25d366!important}
+</style><script>zContactsCss(12)</script><style>
 /* action buttons: small white pills with outline icons */
 .acts4{gap:8px!important}
 .abtn{height:66px!important;border-radius:20px!important;font-size:13px!important;font-weight:600!important;gap:6px!important}
 .abtn svg{color:inherit!important;width:22px!important;height:22px!important}
 .abtn svg{fill:none!important}
 /* chat filter chips (All, Unread, Groups, Channels, Favorites): small */
-#filterNav{gap:6px!important;margin-bottom:8px!important}
-#filterNav button{padding:4px 11px!important;font-size:12px!important;font-weight:600!important;gap:4px!important;line-height:1.2!important;min-height:0!important;height:auto!important;border-width:1px!important}
-#filterNav .cnt2{min-width:16px!important;height:16px!important;line-height:16px!important;font-size:10px!important;padding:0 4px!important;border-radius:8px!important}
-/* slimmer chat search bar */
-#searchBox{margin-bottom:8px!important}
-#searchBox input{padding:9px 16px 9px 42px!important;font-size:15px!important;border-radius:20px!important;height:40px!important;border-width:1px!important}
-#searchBox .si{left:14px!important;width:19px!important;height:19px!important}
-</style><script>zPremiumCss(1)</script><style>
+</style><script>zHomeCss(24)</script><script>zPremiumCss(1)</script><style>
 /* media bubbles (voice, view once, photo/video, retry) */
 </style><script>zChatsCss(46)</script><style>.mfwd{position:absolute;top:50%;margin-top:-18px;width:36px;height:36px;border-radius:50%;border:none;background:rgba(18,26,30,.78);color:#d5dde0;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
 </style><script>zChatsCss(47)</script><style>.mimg,.mvx{overflow:hidden}
@@ -2390,20 +2223,7 @@ ZW|Zimbabwe|263`;
     function hhmm(t) { try { return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
     var openWith = null, lastId = 0, myPhone = '', curBlocked = false;
 
-    function showTab(t) {
-      curTab = t; saveScreen();
-      ['chats', 'contacts', 'settings', 'profile', 'chart', 'status', 'notifications', 'calls'].forEach(function (n) {
-        var N = n.charAt(0).toUpperCase() + n.slice(1), P = $('pane' + N), B = $('tab' + N);
-        if (P) P.classList.toggle('hidden', n !== t);
-        if (B) B.classList.toggle('active', n === t);
-      });
-      $('searchBox').classList.toggle('hidden', t !== 'chats' && t !== 'contacts');
-      $('filterNav').classList.toggle('hidden', t !== 'chats');
-      if (t === 'settings') $('lang2').value = lang;
-      if (t === 'chart') loadChart(); else if (t === 'chats' || t === 'contacts') loadChats();
-      else if (t === 'calls') renderCalls();
-      else if (t === 'profile') loadMyProfile();
-    }
+    /* Home part 1: now in home.js */
 
     /* settings, account and switching accounts */
     var ZI = {
@@ -2659,16 +2479,7 @@ ZW|Zimbabwe|263`;
       toast(n ? 'All chats marked as read' : 'No unread chats', true, 2500);
     });
     refreshSwitch();
-    var filt = 'all', FILTERS = [['fAll', 'all'], ['fUnread', 'unread'], ['fFav', 'fav'], ['fGroups', 'groups']];
-    FILTERS.forEach(function (f) {
-      $(f[0]).addEventListener('click', function () {
-        filt = f[1];
-        FILTERS.forEach(function (g) { $(g[0]).classList.toggle('active', g[1] === filt); });
-        renderChats();
-      });
-    });
-    $('menuBtn').addEventListener('click', function (e) { e.stopPropagation(); $('menuBox').classList.toggle('hidden'); });
-    document.addEventListener('click', function () { $('menuBox').classList.add('hidden'); });
+    zHomeBind2(); /* Home part 2: now in home.js */
 
     var chatSig = null, loadErr = '', listLoaded = false, allChats = [], AVC = ['#21c063', '#3b82f6', '#ef4444', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6'];
     var ONL = {}, onlLoaded = false;
@@ -2845,134 +2656,10 @@ ZW|Zimbabwe|263`;
         setTimeout(function () { loadChats(); openThread(g); }, 240);
       }).catch(function (e) { $('grMsg').textContent = e.message || 'Could not create the group.'; }).then(function () { grBusy = false; });
     });
-    function closeInfo() { $('infoView').classList.add('hidden'); }
-    /* business accounts: social links and the "Business Account" notice live on this page (next to Call / Video / Profile / Save), not in the profile */
-    /* Social Media card: always shown, like the design (icons are dimmed when the contact has not added that link) */
-    function infoSocialCard(soc, p) {
-      var B = (p && p.biz && p.biz.social) || (p && p.social) || {}, hd = mk('div', 'srow');
-      var anySoc = ['whatsapp', 'facebook', 'instagram', 'tiktok'].some(function (k) { return B[k]; }); soc.style.display = anySoc ? '' : 'none'; if (!anySoc) return;
-      hd.innerHTML = '<i class="g"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg></i><span class="rt"><b>Social Media</b></span>';
-      soc.appendChild(hd); var sr = mk('div', 'socrow');
-      [['whatsapp', 'WhatsApp', 'ico-wa', '\u260E'], ['facebook', 'Facebook', 'ico-fb', 'f'], ['instagram', 'Instagram', 'ico-ig', '\u25CE'], ['tiktok', 'TikTok', 'ico-tt', '\u266A']].filter(function (o) { return B[o[0]]; }).forEach(function (o) {
-        var u = B[o[0]] ? String(B[o[0]]) : '', a = mk('a', 'soc' + (u ? '' : ' off'));
-        if (u) { if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, ''); a.href = u; a.target = '_blank'; a.rel = 'noopener'; }
-        else a.addEventListener('click', function (e) { e.preventDefault(); toast(o[1] + ' not added'); });
-        a.appendChild(mk('span', 'sic ' + o[2], o[3])); a.appendChild(mk('span', '', o[1])); sr.appendChild(a);
-      });
-      soc.appendChild(sr);
-    }
-    var BIZ_IC = {
-      mail: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4.2-8 5-8-5V6l8 5 8-5v2.2z"/></svg>',
-      pin: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>',
-      planet: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.2"/><path d="M3.2 15.4C2 13.2 5.6 9 11.4 6.6M20.8 8.6c1.2 2.2-2.4 6.4-8.2 8.8"/></svg>',
-      link: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></svg>',
-      at: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></svg>',
-      phone: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.9.34 1.78.66 2.62a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.46-1.27a2 2 0 0 1 2.11-.45c.84.32 1.72.54 2.62.66A2 2 0 0 1 22 16.92z"/></svg>',
-      globe: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c2.6 2.6 4 5.9 4 9.5s-1.4 6.9-4 9.5c-2.6-2.6-4-5.9-4-9.5s1.4-6.9 4-9.5z"/></svg>',
-      shapes: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 8 9.5h8z"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><circle cx="17.2" cy="17" r="3.5"/></svg>',
-      info: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg>',
-      clock: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.8V12l3.4 2"/></svg>',
-      paw: '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><circle cx="6.5" cy="10" r="2"/><circle cx="10" cy="5.8" r="2"/><circle cx="14" cy="5.8" r="2"/><circle cx="17.5" cy="10" r="2"/><path d="M12 11c-3 0-5.5 3.2-5.5 5.6 0 1.6 1.2 2.4 2.6 2.4 1 0 1.8-.5 2.9-.5s1.9.5 2.9.5c1.4 0 2.6-.8 2.6-2.4C17.5 14.2 15 11 12 11z"/></svg>',
-      cake: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6zM4 16c2 1.5 3 1.5 4 0s2-1.5 4 0 3 1.5 4 0 2-1.5 4 0M12 12V8M12 5.2c.8-.9.8-1.6 0-2.4-.8.8-.8 1.5 0 2.4z"/></svg>'
-    };
-    function bizHref(u) { u = String(u || '').trim(); return /^(https?:|mailto:|tel:)/i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''); }
-    function bizRow(icon, text, label, href, opt) {
-      opt = opt || {};
-      var r = href ? mk('a', 'zbrow g') : mk('div', 'zbrow'); if (opt.cls) r.className += ' ' + opt.cls; if (href) { r.href = href; if (!/^(mailto|tel):/i.test(href)) { r.target = '_blank'; r.rel = 'noopener noreferrer'; } }
-      r.innerHTML = '<span class="bi' + (opt.mu ? ' mu' : '') + '">' + BIZ_IC[icon] + '</span><span class="bt"><b></b>' + (label ? '<small></small>' : '') + '</span>';
-      r.querySelector('b').textContent = text; if (label) r.querySelector('small').textContent = label; return r;
-    }
-    var BIZ_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    function bizHours(B) {
-      var days = Array.isArray(B.days) ? B.days.filter(Boolean) : [], f = B.from || '', t = B.to || '';
-      if (!days.length && !f && !t && !B.hours && !B.open24) return null;
-      var all = !!B.open24 || (f === '00:00' && (t === '23:59' || t === '00:00' || t === '24:00')), now = new Date(), open = null;
-      var today = BIZ_DAYS[now.getDay()], dayOk = !days.length || days.indexOf(today) > -1;
-      if (all) open = dayOk;
-      else if (f && t) {
-        var m = now.getHours() * 60 + now.getMinutes(), a = f.split(':'), b = t.split(':'), A = (+a[0]) * 60 + (+a[1] || 0), Z = (+b[0]) * 60 + (+b[1] || 0);
-        open = dayOk && (A <= Z ? (m >= A && m < Z) : (m >= A || m < Z));
-      } else if (days.length) open = dayOk;
-      var right = all ? 'Open 24 hours' : (f && t ? f + ' \u2013 ' + t : (B.hours || ''));
-      return { open: open, right: right, days: days, all: all };
-    }
-    function bizHoursRow(H) {
-      var r = mk('div', 'zbrow hrs'), st = H.open === null ? '' : (H.open ? 'Open now' : 'Closed now');
-      r.innerHTML = '<span class="bi mu">' + BIZ_IC.clock + '</span><span class="hs"><span class="st' + (H.open === false ? ' c' : '') + '"></span><span class="rt2"></span><span class="hchev"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></span>';
-      r.querySelector('.st').textContent = st || 'Opening hours'; r.querySelector('.rt2').textContent = H.right;
-      var x = mk('div', 'zhrsx'), order = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], todayN = BIZ_DAYS[new Date().getDay()];
-      order.forEach(function (d) { var on = !H.days.length || H.days.indexOf(d) > -1, l = mk('div', ''); l.innerHTML = '<span class="td"></span>'; l.querySelector('.td').textContent = d + (d === todayN ? ' (today)' : ''); l.appendChild(document.createTextNode(': ' + (on ? (H.right || 'Open') : 'Closed'))); x.appendChild(l); });
-      r.addEventListener('click', function () { r.classList.toggle('open'); x.classList.toggle('on'); });
-      return [r, x];
-    }
-    function renderInfoBiz(phone, p) {
-      var box = $('inBiz'), soc = $('inSoc'); if (!box) return; box.innerHTML = ''; box.style.display = 'none'; soc.innerHTML = '';
-      var bio = $('inBio'), det = $('inBizD');
-      if (!bio) { bio = mk('div', 'zcard'); bio.id = 'inBio'; var anchor = document.querySelector('#infoView .acts4'); var after = $('sProfileBtn') || anchor; after.parentNode.insertBefore(bio, after.nextSibling); }
-      if (!det) { det = mk('div', 'zcard'); det.id = 'inBizD'; } if (det.parentNode !== soc.parentNode || det.nextSibling !== soc) soc.parentNode.insertBefore(det, soc); /* details card (phone, hours...) first, then the social media card */
-      bio.innerHTML = ''; det.innerHTML = ''; bio.style.display = 'none'; det.style.display = 'none';
-      infoSocialCard(soc, p);
-      var ipEl = $('inPhone'); if (ipEl) ipEl.style.display = (p && p.acct === 'business') ? 'none' : ''; /* business: the number is in the details card, the header shows only the name */
-      var per = $('inPers'); if (!per) { per = mk('div', 'zcard'); per.id = 'inPers'; soc.parentNode.insertBefore(per, soc.nextSibling); }
-      per.innerHTML = ''; per.style.display = 'none';
-      var lkc = $('inLinksCard'); if (lkc && lkc.previousSibling !== per) per.parentNode.insertBefore(lkc, per.nextSibling); /* chat shared links sit after the profile details */
-      if (!p || p.acct !== 'business') {
-        if (!p) return;
-        /* personal account: about, links, social media (card above), pet, birthday. Plain rows, nothing opens another page; only links are tappable (blue) */
-        var r1 = [], r2 = [], ab = String(p.bio || '').trim(), pls = String(p.links || '').split(/[\s,]+/).filter(function (u) { return /^(https?:\/\/)?[\w.-]+\.\w{2,}/i.test(u); });
-        if (ab) r1.push(bizRow('info', ab, 'About', '', { mu: true }));
-        pls.forEach(function (u) { r1.push(bizRow('link', u, '', bizHref(u), { cls: 'one', mu: true })); });
-        if (p.pet) r2.push(bizRow('paw', petIcon(p.pet) + ' ' + p.pet, 'Pet', '', { mu: true }));
-        if (p.birthday) r2.push(bizRow('cake', fmtBday(p.birthday), 'Birthday', '', { mu: true }));
-        if (r1.length) { bio.style.display = ''; r1.forEach(function (e) { bio.appendChild(e); }); bio.querySelector('.zbrow').style.borderTop = '0'; }
-        if (r2.length) { per.style.display = ''; r2.forEach(function (e) { per.appendChild(e); }); per.querySelector('.zbrow').style.borderTop = '0'; }
-        return;
-      }
-      var B = p.biz || {}, cat = B.cat === 'Other' && B.catOther ? B.catOther : (B.cat || ''), links = (B.links || []).filter(Boolean), els = [];
-      /* same order as WhatsApp Business: phone, hours, what it does, address, email, website, other links. No small grey labels, and the business username is not shown to the other person */
-      var ph = (phone && !p.phone_hidden) ? phone : ''; if (ph) els.push(bizRow('phone', ph, '', '', { cls: 'one wh', mu: true }));
-      var H = bizHours(B); if (H) bizHoursRow(H).forEach(function (e) { els.push(e); });
-      var what = String(B.bio || '').trim() || cat; if (what) els.push(bizRow('shapes', what, '', '', { mu: true }));
-      if (B.address) els.push(bizRow('pin', B.address, '', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(B.address), { mu: true }));
-      if (B.email) els.push(bizRow('mail', B.email, '', 'mailto:' + B.email, { cls: 'one', mu: true }));
-      if (B.link) els.push(bizRow('globe', String(B.link), '', bizHref(B.link), { cls: 'one', mu: true }));
-      links.forEach(function (u) { els.push(bizRow('link', String(u), '', bizHref(u), { cls: 'one', mu: true })); });
-      det.style.display = ''; els.forEach(function (e) { det.appendChild(e); });
-      var first = det.querySelector('.zbrow'); if (first) first.style.borderTop = '0';
-      det.querySelectorAll('.zbrow.wh').forEach(function (e) { e.classList.remove('g'); e.style.color = 'inherit'; });
-      det.appendChild(bizRow('info', 'Business Account', 'This account uses Zanply Business', '', { cls: 'note', mu: true }));
-    }
-    function openInfo() {
-      if (openWith && /^c:/.test(openWith) && window.chanInfoOpen) return window.chanInfoOpen(openWith);
-      if (!openUser) return; pushOv(closeInfo);
-      setAv($('inAv'), openUser); $('inName').textContent = openUser.name || openUser.phone || '';
-      $('inPhone').textContent = openUser.name && openUser.name !== openUser.phone ? (openUser.phone || '') : '';
-      var fn = (openUser.name || openUser.phone || '').split(' ')[0];
-      $('sGroupT').textContent = 'Create group with ' + fn; $('sBlockT').textContent = (curBlocked ? 'Unblock ' : 'Block ') + fn;
-      renderInfoBiz(openUser.phone, cp0(openUser.phone));
-      if (!openUser.group) chatCall('profile_get', { phone: openUser.phone }).then(function (r) {
-        try { localStorage.setItem('zaply_prof_' + openUser.phone, JSON.stringify(r.profile || {})); } catch (e) {}
-        if (openUser && !$('infoView').classList.contains('hidden')) renderInfoBiz(openUser.phone, r.profile || {});
-      }).catch(function () {});
-      $('infoView').classList.remove('hidden');
-    }
+    zContactsBind1(); /* Contacts part 1: now in contacts.js */
     var keepUnread = null;
-    $('infoView').addEventListener('click', function (e) {
-      if (e.target.closest('#sProfileBtn')) return openProfile();
-      var r = e.target.closest('.srow'); if (!r || !openUser) return;
-      if (r.id === 'sUnread') {
-        try { localStorage.setItem('zaply_unread_' + openUser.phone, '1'); } catch (x) {}
-        keepUnread = openUser.phone; toast('Marked as unread'); closeOv(); setTimeout(closeOv, 80);
-      } else if (r.id === 'sShare') {
-        var tx = (openUser.name || '') + ' ' + openUser.phone;
-        if (navigator.share) navigator.share({ text: tx }).catch(function () {});
-        else if (navigator.clipboard) navigator.clipboard.writeText(tx).then(function () { toast('Contact copied'); });
-      }
-    });
-    $('thInfo').addEventListener('click', openInfo); $('thInfoBtn').addEventListener('click', openInfo);
-    $('infoBack').addEventListener('click', closeOv);
-    $('thAudio').addEventListener('click', function () { startCall(false); });
-    $('thVideo').addEventListener('click', function () { startCall(true); });
+    zContactsBind2(); /* Contacts part 2: now in contacts.js */
+    zCallBind1(); /* Call part 1: now in call.js */
 
     /* ---------- photos, camera, files, voice notes, location, games, AI images ---------- */
     var MEDIA_MAX = 10 * 1024 * 1024 - 200;
@@ -3652,40 +3339,7 @@ ZW|Zimbabwe|263`;
     $('gameSheet').addEventListener('click', function (e) { if (e.target === this) closeOv(); });
     $('gmTtt').addEventListener('click', function () { closeOv(); startGame(); });
 
-    /* AI images */
-    var aiBlob = null, aiStyle = '';
-    function closeAi() { $('aiView').classList.add('hidden'); }
-    function aiCount() { $('aiCount').textContent = $('aiPrompt').value.length + ' / 300'; }
-    function openAi() {
-      aiBlob = null; aiStyle = ''; $('aiPrompt').value = ''; aiCount();
-      Array.prototype.forEach.call($('aiChips').children, function (c) { c.classList.remove('active'); });
-      $('aiPrev').classList.add('hidden'); $('aiLoad').classList.add('hidden'); $('aiGo').textContent = 'Create image'; $('aiGo').disabled = false;
-      pushOv(closeAi); $('aiView').classList.remove('hidden'); setTimeout(function () { $('aiPrompt').focus(); }, 120);
-    }
-    $('aiPrompt').addEventListener('input', aiCount);
-    $('aiChips').addEventListener('click', function (e) {
-      var c = e.target.closest('button'); if (!c) return;
-      var on = !c.classList.contains('active');
-      Array.prototype.forEach.call($('aiChips').children, function (x) { x.classList.remove('active'); });
-      if (on) c.classList.add('active'); aiStyle = on ? c.getAttribute('data-s') : '';
-    });
-    $('aiGo').addEventListener('click', function () {
-      var pr = $('aiPrompt').value.trim(); if (!pr) return toast('Describe the image first');
-      var full = aiStyle ? pr + ', ' + aiStyle : pr;
-      var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 60000) : 0, go = $('aiGo');
-      go.disabled = true; go.textContent = 'Creating\u2026'; $('aiPrev').classList.add('hidden'); $('aiLoad').classList.remove('hidden'); aiBlob = null;
-      fetch('https://image.pollinations.ai/prompt/' + encodeURIComponent(full) + '?width=768&height=768&nologo=true&seed=' + Math.floor(Math.random() * 1e6), ctl ? { signal: ctl.signal } : {})
-        .then(function (r) { if (!r.ok) throw new Error('bad'); return r.blob(); })
-        .then(function (b) { if (!/^image\//.test(b.type)) throw new Error('bad'); aiBlob = b; $('aiImg').src = URL.createObjectURL(b); $('aiPrev').classList.remove('hidden'); })
-        .catch(function () { toast('Couldn\u2019t create the image. Try again in a moment.'); })
-        .then(function () { clearTimeout(t); $('aiLoad').classList.add('hidden'); go.disabled = false; go.textContent = aiBlob ? 'Try again' : 'Create image'; });
-    });
-    $('aiSend').addEventListener('click', function () {
-      var chat = openWith, blob = aiBlob; if (!blob || !chat) return;
-      closeOv();
-      prepImage(blob, 1024, 0.85).then(function (r) { return sendMedia(chat, 'image', r.blob, { m: 'image/jpeg', w: r.w, h: r.h, n: 'ai-image.jpg', ai: 1 }); })
-        .catch(function () { toast('Could not send the image'); });
-    });
+    zZanaiBind1(); /* Zanai part 1: now in zanai.js */
 
     $('btnCam').addEventListener('click', function () { toast('Camera is coming soon'); });
     $('btnPlus').addEventListener('click', function () { $('emojiBox').classList.add('hidden'); $('plusMenu').classList.toggle('hidden'); });
@@ -3777,109 +3431,16 @@ ZW|Zimbabwe|263`;
       var r = e.target.closest('.row'); if (!r) return; var a = r.getAttribute('data-a');
       if (a === 'new') { closeOv(); setTimeout(function () { $('btnNew').click(); }, 60); } else if (a === 'group') openGroupCreate(); else if (a === 'channel') openNewChannel(); else toast('Communities are coming soon');
     });
-    ['Chats', 'Status', 'Notifications', 'Calls'].forEach(function (n) { var tb = $('tab' + n); if (tb) tb.addEventListener('click', function () { showTab(n.toLowerCase()); }); });
+    zHomeBind3(); /* Home part 3: now in home.js */
 
-    function contacts() { try { return JSON.parse(localStorage.getItem('zaply_contacts') || '{}'); } catch (e) { return {}; } }
-    var csT = 0;
-    function syncSavedContacts() {
-      clearTimeout(csT);
-      csT = setTimeout(function () {
-        if (!getToken()) return;
-        var ph = Object.keys(contacts()).filter(function (k) { return /^\+\d{7,15}$/.test(k); });
-        chatCall('contacts_sync', { phones: ph }).catch(function () {});
-      }, 800);
-    }
-    setTimeout(syncSavedContacts, 6000);
-    function savedName(ph) { var c = contacts()[ph]; return c ? (c.first + ' ' + c.last).trim() : ''; }
+    zContactsBind3(); /* Contacts part 3: now in contacts.js */
     function flag(iso) { return String.fromCodePoint.apply(null, iso.toUpperCase().split('').map(function (ch) { return 127397 + ch.charCodeAt(0); })); }
     function openPage(id) { pushOv(function () { $(id).classList.add('hidden'); }); $(id).classList.remove('hidden'); }
     Array.prototype.forEach.call(document.querySelectorAll('.pgback'), function (b) { b.addEventListener('click', closeOv); });
     $('netRetry').addEventListener('click', function () {
       fetch(location.origin + '/', { mode: 'no-cors', cache: 'no-store' }).then(function () { $('netBanner').classList.add('hidden'); toast('Back online. Tap Next to continue.'); }).catch(function () { toast('Still no internet connection'); });
     });
-    /* profile details of the other person */
-    var oi = openInfo;
-    openInfo = function () {
-      if (openWith && /^c:/.test(openWith) && window.chanInfoOpen) return window.chanInfoOpen(openWith);
-      if (openUser && openUser.group) return openGroupInfo();
-      oi(); if (!openUser) return;
-      chatCall('blockstate', { with: openUser.phone }).then(function (r) { curBlocked = !!r.blocked; setBlockedUI(); }).catch(function () {});
-    };
-    $('thInfo').removeEventListener('click', oi); $('thInfoBtn').removeEventListener('click', oi);
-    $('thInfo').addEventListener('click', function () { openInfo(); });
-    (function () {
-      function closeDd() { var d = document.getElementById('zdd'); if (d) d.remove(); }
-      document.addEventListener('click', closeDd);
-      $('thInfoBtn').addEventListener('click', function (e) {
-        return; e.stopPropagation(); if (document.getElementById('zdd')) return closeDd();
-        if (!openUser) return; if (openUser.group) return openInfo();
-        var ph = openUser.phone, fn = (openUser.name || ph || '').split(' ')[0];
-        $('sBlockT').textContent = (curBlocked ? 'Unblock ' : 'Block ') + fn;
-        var items = [['View profile', function () { openInfo(); }],
-          [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', function () { $('sNotif').click(); }],
-          [isLocked(ph) ? 'Unlock chat' : 'Lock chat', function () { $('sLock').click(); }],
-          [curBlocked ? 'Unblock' : 'Block', function () { $('sBlock').click(); }],
-          ['Report', function () { $('sReport').click(); }]];
-        var d = mk('div', ''); d.id = 'zdd';
-        items.forEach(function (it) { var b = mk('button', '', it[0]); b.addEventListener('click', function (ev) { ev.stopPropagation(); closeDd(); it[1](); }); d.appendChild(b); });
-        document.body.appendChild(d);
-      });
-    })();
-    $('infoView').addEventListener('click', function (e) {
-      if (!openUser) return; var id = (e.target.closest('[id]') || {}).id, rw = e.target.closest('.srow'); if (rw) id = rw.id;
-      if (id === 'sCall') { closeOv(); setTimeout(function () { startCall(false); }, 200); }
-      else if (id === 'sVideoBtn') { closeOv(); setTimeout(function () { startCall(true); }, 200); }
-      else if (id === 'sSaveBtn') openSave();
-      else if (id === 'sDisap') { var v = localStorage.getItem('zaply_dis_' + openUser.phone) || 'off'; Array.prototype.forEach.call(document.getElementsByName('dis'), function (r) { r.checked = r.value === v; }); openPage('disapView'); }
-      else if (id === 'sRead') { $('rrToggle').checked = localStorage.getItem('zaply_rr') !== 'off'; $('rrName').textContent = (openUser.name || openUser.phone || '').split(' ')[0]; openPage('readView'); }
-      else if (id === 'sEnc') {
-        var who = openUser;
-        $('encWho').textContent = 'You, ' + (who.name || who.phone || ''); openPage('encView');
-        $('encCodeBox').classList.add('hidden');
-        E2E.fingerprint(who.phone).then(function (g) {
-          var fn2 = (who.name || who.phone || '').split(' ')[0];
-          $('encCode').innerHTML = ''; $('encCodeBox').classList.remove('hidden');
-          if (!g) { $('encCode').style.display = 'none'; $('encCodeNote').textContent = fn2 + ' has not set up encryption yet. They need to open the latest Zanply.'; return; }
-          $('encCode').style.display = ''; g.forEach(function (n) { $('encCode').appendChild(mk('span', '', n)); });
-          $('encCodeNote').textContent = 'To verify, compare this code with the one on ' + fn2 + '\u2019s phone. If they match, your chat is end-to-end encrypted. If it ever changes, one of you signed in on a new device.';
-        }).catch(function () {});
-      }
-      else if (id === 'sBlock') { if (curBlocked) doUnblock(); else openBlockSheet(); }
-      else if (id === 'sGroup') openGroupCreate(openUser.phone);
-      else if (id === 'sReport') { $('rpText').value = ''; openPage('reportView'); }
-    });
-    Array.prototype.forEach.call(document.getElementsByName('dis'), function (r) { r.addEventListener('change', function () { try { localStorage.setItem('zaply_dis_' + openUser.phone, r.value); } catch (e) {} }); });
-    $('disLearn').addEventListener('click', function (e) { e.preventDefault(); toast('Messages in this chat disappear after the time you choose.'); });
-    $('rrToggle').addEventListener('change', function () { try { localStorage.setItem('zaply_rr', this.checked ? 'on' : 'off'); } catch (e) {}
-      try { thCache.forEach(function (m) { if (m && m.mine && m.st) { var el = document.querySelector('#msgs .bub[data-id="' + m.id + '"] small .tk'); if (el) el.replaceWith(tickEl(m.st)); } }); } catch (e) {}
-      toast(this.checked ? 'Read receipts are on' : 'Read receipts are off. You also won\u2019t see blue ticks.', true); });
-    $('rpSend').addEventListener('click', function () {
-      var tx = $('rpText').value.trim(); if (!tx) return toast('Please write what you want to report');
-      this.disabled = true; var b = this;
-      chatCall('report', { to: openUser.phone, text: tx }).then(function () {
-        b.disabled = false; closeOv(); toast('Report submitted successfully. Our team will review your report and reply to you within 24 hours.', true);
-      }).catch(function (e) { b.disabled = false; toast(e && e.offline ? 'No internet connection. Try again.' : 'Could not send your report. Please try again.'); });
-    });
-    try { if (window.ZanplyNative && ZanplyNative.saveContact) { $('svPhoneAdd').checked = true; (($('svPhoneAdd').closest('label')) || $('svPhoneAdd').parentNode).style.display = 'none'; } } catch (e) {}
-    var svSel = $('svCountry');
-    COUNTRIES.forEach(function (c) { var o = document.createElement('option'); o.value = c.iso; o.textContent = c.name + ' ' + flag(c.iso) + ' +' + c.code; svSel.appendChild(o); });
-    function openSave() {
-      var u = openUser, c = countryOf(u.phone), d = (u.phone || '').replace(/\D/g, ''), sv = contacts()[u.phone];
-      var nm = sv ? (sv.first + ' ' + sv.last).trim() : (u.name && u.name !== u.phone ? u.name : ''), sp = nm.indexOf(' ');
-      $('svFirst').value = sv ? sv.first : (sp > -1 ? nm.slice(0, sp) : nm); $('svLast').value = sv ? sv.last : (sp > -1 ? nm.slice(sp + 1) : '');
-      if (c) svSel.value = c.iso; $('svPhone').value = c ? d.slice(c.code.length) : d;
-      openPage('saveView');
-    }
-    $('svSave').addEventListener('click', function () {
-      var a = contacts(), c = byIso(svSel.value), first = $('svFirst').value.trim(), last = $('svLast').value.trim();
-      a[openUser.phone] = { first: first, last: last, iso: svSel.value, number: $('svPhone').value.trim(), cc: c ? c.code : '' };
-      try { localStorage.setItem('zaply_contacts', JSON.stringify(a)); } catch (e) {} syncSavedContacts();
-      var full = (first + ' ' + last).trim() || openUser.phone; openUser.name = full; $('thName').textContent = full; setAv($('thAv'), openUser);
-      var wantPhone = (!!(window.ZanplyNative && ZanplyNative.saveContact) || $('svPhoneAdd').checked) && (first || last);
-      var tel = c && a[openUser.phone].number ? '+' + c.code + a[openUser.phone].number.replace(/\D/g, '').replace(/^0+/, '') : openUser.phone;
-      if (wantPhone) addToPhoneContacts(first, last, tel); /* must run inside this tap so the phone allows the share sheet */
-      renderChats(); closeOv(); if (!(window.ZanplyNative && ZanplyNative.saveContact)) toast(wantPhone ? 'Saved. Tap Save in your phone’s Contacts to finish.' : 'Contact saved', true);
-    });
+    zContactsBind4(); /* Contacts part 4: now in contacts.js */
 
     /* ================= per-chat settings on the contact page: contacts, notifications, media, kept messages, chat lock, advanced privacy ================= */
     function pcGet(k, ph) { return !!lsGet('zaply_' + k, {})[ph]; }
@@ -3988,105 +3549,7 @@ ZW|Zimbabwe|263`;
       });
       box.addEventListener('copy', function (e) { if (openWith && acpOn(openWith)) e.preventDefault(); });
     })();
-    function openKept() {
-      zOpenPage('Starred messages', function (b) {
-        var items = [];
-        try {
-          for (var i = 0; i < localStorage.length; i++) {
-            var key = localStorage.key(i);
-            if (!key || key.indexOf('zaply_kept_') !== 0) continue;
-            var ph = key.slice('zaply_kept_'.length), map = lsGet(key, {}) || {};
-            Object.keys(map).forEach(function (id) { var k = map[id]; if (k) items.push({ ph: ph, id: id, k: k }); });
-          }
-        } catch (e) {}
-        items.sort(function (x, y) { return new Date(y.k.at) - new Date(x.k.at); });
-        if (!items.length) return zempty(b, 'No starred messages. Press and hold a message in a chat to star it.');
-        items.forEach(function (it) {
-          var k = it.k, r = mk('div', 'row'); r.style.padding = '12px 16px'; var mid = mk('div', 'mid');
-          var who = '';
-          try { who = (openUser && openUser.phone === it.ph) ? labelOf(openUser) : labelOf((allChats || []).filter(function (x) { return x.phone === it.ph; })[0] || { phone: it.ph }); } catch (e) { who = it.ph; }
-          mid.appendChild(mk('b', '', (k.mine ? 'You' : shortUser(who)) + (k.mine && who ? ' \u2192 ' + shortUser(who) : '')));
-          mid.appendChild(mk('span', '', previewOf(k.body))); r.appendChild(mid); r.appendChild(mk('time', '', new Date(k.at).toLocaleDateString()));
-          r.addEventListener('click', function () { zsheet('Starred message', [['Remove from starred', function () { var mm = keptMap(it.ph); delete mm[it.id]; lsSet('zaply_kept_' + it.ph, mm); r.remove(); if (!b.querySelector('.row')) zempty(b, 'No starred messages.'); }]]); });
-          b.appendChild(r);
-        });
-      });
-    }
-    /* contact page rows */
-    function infoLinks() { var out = []; (thCache || []).forEach(function (m) { if (m && typeof m.body === 'string' && m.body.indexOf('__') !== 0) (m.body.match(/https?:\/\/[^\s]+/g) || []).forEach(function (u) { if (out.indexOf(u) < 0) out.push(u); }); }); return out; }
-    function openLinks() {
-      zOpenPage('Shared links', function (b) {
-        var l = infoLinks(); if (!l.length) return zempty(b, 'No links shared in this chat yet.');
-        l.forEach(function (u) { var r = mk('div', 'row'); r.style.padding = '14px 16px'; var mid = mk('div', 'mid'); mid.appendChild(blueLink(u, u)); r.appendChild(mid); b.appendChild(r); });
-      });
-    }
-    $('infoMenu').addEventListener('click', function () { zsheet('Contact', [['Share contact', function () { $('sShare').click(); }], ['Report', function () { $('sReport').click(); }], [$('sBlockT').textContent, function () { $('sBlock').click(); }]]); });
-    function mediaStats() { var ph = 0, vd = 0; (thCache || []).forEach(function (m) { if (m && typeof m.body === 'string' && m.body.indexOf('__media__') === 0) { var t = parseTail(m.body, 9); if (!t) return; if (t.k === 'image') ph++; else if (t.k === 'video') vd++; } else if (m && typeof m.body === 'string' && m.body.indexOf('__album__') === 0) { var al1 = parseTail(m.body, 9); ph += (al1 && al1.i ? al1.i.length : 0); } }); return { ph: ph, vd: vd }; }
-    function mediaImgs() { return Array.prototype.slice.call(document.querySelectorAll('#msgs .bub.media img')).filter(function (i) { return i.src; }); }
-    function openMediaGrid() {
-      zOpenPage('Shared media', function (b) {
-        var im = mediaImgs(); if (!im.length) return zempty(b, 'No photos loaded in this chat yet.');
-        var g = mk('div', 'mgrid'); g.style.padding = '12px'; im.forEach(function (i) { var t = mk('div', 'mt'), c = document.createElement('img'); c.src = i.src; t.appendChild(c); t.addEventListener('click', function () { openViewer(i.src, 'photo'); }); g.appendChild(t); }); b.appendChild(g);
-      });
-    }
-    function renderInfoMedia() {
-      var box = $('inMedia'); if (!box) return; box.innerHTML = ''; var s = mediaStats();
-      var hd = mk('div', 'srow'); hd.innerHTML = '<i class="g"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg></i>';
-      var parts = []; if (s.ph) parts.push(s.ph + (s.ph === 1 ? ' photo' : ' photos')); if (s.vd) parts.push(s.vd + (s.vd === 1 ? ' video' : ' videos')); if (!parts.length) parts.push('0 photos, 0 videos');
-      var rt = mk('span', 'rt'); rt.appendChild(mk('b', '', 'Shared Media')); rt.appendChild(mk('small', '', parts.join(', '))); hd.appendChild(rt);
-      hd.insertAdjacentHTML('beforeend', '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>'); box.appendChild(hd);
-      var im = mediaImgs(), total = s.ph + s.vd;
-      if (im.length) { var g = mk('div', 'mgrid'); im.slice(0, total > 4 ? 3 : 4).forEach(function (i) { var t = mk('div', 'mt'), c = document.createElement('img'); c.src = i.src; t.appendChild(c); g.appendChild(t); }); if (total > 4) g.appendChild(mk('div', 'mt', '+' + (total - 3))); box.appendChild(g); }
-      box.onclick = openMediaGrid;
-    }
-    $('sMoreBtn').addEventListener('click', function () { $('infoMenu').click(); });
-    $('sMsgBtn').addEventListener('click', function () { $('infoBack').click(); });
-    $('sShareBtn').addEventListener('click', function () { $('sShare').click(); });
-    function refreshInfoRows() {
-      if (!openUser || openUser.group) return; var ph = openUser.phone;
-      $('sAddC').style.display = savedName(ph) ? 'none' : '';
-      $('sNotifS').textContent = isMuted(ph) ? 'Muted' : 'On';
-      $('sMediaS').textContent = mediaOff(ph) ? 'Off' : 'On';
-      $('sLockSw').classList.toggle('on', isLocked(ph));
-      $('sAdvS').textContent = acpOn(ph) ? 'On' : 'Off';
-      $('sNotifSw').classList.toggle('on', !isMuted(ph));
-      $('sKeptS').textContent = String(Object.keys(keptMap(ph)).length);
-      var dv = localStorage.getItem('zaply_dis_' + ph) || 'off', de = document.querySelector('input[name="dis"][value="' + dv + '"]');
-      $('sDisapS').textContent = dv === 'off' ? 'Off' : ((de && de.parentNode && de.parentNode.textContent.trim()) || dv);
-      var bio = ((cp0(ph) || {}).bio || '').trim(); $('sAboutS').textContent = bio; $('sAbout').parentNode.style.display = bio ? '' : 'none';
-      renderInfoMedia();
-      var nl = infoLinks().length; $('sLinksS').textContent = nl ? nl + (nl === 1 ? ' link' : ' links') : 'No links'; $('sLinks').style.display = nl ? '' : 'none';
-      $('inAv').classList.toggle('onl', !!(typeof ONL !== 'undefined' && ONL && ONL[ph]));
-    }
-    var _oi2 = openInfo; openInfo = function () { _oi2.apply(this, arguments); try { refreshInfoRows(); } catch (e) {} };
-    $('infoView').addEventListener('click', function (e) {
-      var rw = e.target.closest('.srow'); if (!rw || !openUser || openUser.group) return; var ph = openUser.phone, id = rw.id;
-      if (id === 'sAbout') $('sProfileBtn').click();
-      else if (id === 'sLinks') openLinks();
-      else if (id === 'sAddC') openSave();
-      else if (id === 'sNotif') {
-        var H = 3600000, D = 24 * H;
-        var go = function (ms, label) { return [label, function () { setMute(ph, Date.now() + ms); refreshInfoRows(); renderChats(); toast('Muted ' + (ms > 3650 * D ? 'always' : 'for ' + label.toLowerCase()), true); }]; };
-        var items = [go(8 * H, '8 hours'), go(7 * D, '1 week'), go(36500 * D, 'Always')];
-        if (isMuted(ph)) { setMute(ph, 0); refreshInfoRows(); renderChats(); return toast('Notifications are on', true); }
-        zsheet('Notifications', items);
-      }
-      else if (id === 'sMedia') {
-        if (acpOn(ph)) return toast('Turn off Advanced chat privacy to change this.');
-        pcSet('mvoff', ph, !pcGet('mvoff', ph)); refreshInfoRows(); toast(pcGet('mvoff', ph) ? 'Photos from this chat won\u2019t download or save by themselves' : 'Media visibility is on', true);
-      }
-      else if (id === 'sKept') openKept();
-      else if (id === 'sLock') {
-        var want = !isLocked(ph);
-        lockAuth().then(function () {
-          pcSet('clock', ph, want); unlockedChats[ph] = 1; refreshInfoRows(); renderChats(); toast(want ? 'Chat locked. It\u2019s now in Locked chats.' : 'Chat unlocked', true);
-        }).catch(lockFail);
-      }
-      else if (id === 'sAdv') {
-        if (acpOn(ph)) { pcSet('acp', ph, false); applyThreadPrivacy(openUser); refreshInfoRows(); return toast('Advanced chat privacy is off', true); }
-        zconfirm('Advanced chat privacy stops this chat from being exported, blocks saving and auto-downloading its photos, and stops copying its messages.', function () { pcSet('acp', ph, true); applyThreadPrivacy(openUser); refreshInfoRows(); toast('Advanced chat privacy is on', true); }, 'Turn on');
-      }
-    });
+    zContactsBind5(); /* Contacts part 5: now in contacts.js */
 
     /* ================= new chat-list look: pins, swipe actions, stories strip, filter chips, bottom bar ================= */
     function pinsGet() { var a = lsGet('zaply_pins', []); return Array.isArray(a) ? a : []; }
@@ -4159,11 +3622,11 @@ ZW|Zimbabwe|263`;
       $('fFav').innerHTML = chipHtml('M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z', 'Favorites', 0);
     };
     var _rc = renderChats; renderChats = function () { try { _rc(); } catch (e) { chatSig = null; try { console.error(e); if (window.zDiag) window.zDiag('Chat list error: ' + ((e && e.message) || e)); } catch (x) {} } try { renderStories(); } catch (e) {} };
-    var _st2 = showTab; showTab = function (t) { _st2(t); $('storyStrip').classList.toggle('hidden', t !== 'chats'); };
-    $('btnBell').addEventListener('click', function () { showTab('notifications'); });
+    zHomeBind4(); /* Home part 4: now in home.js */
+    zNotificationbellBind1(); /* Notificationbell part 1: now in notificationbell.js */
     $('btnPremium').addEventListener('click', function () { try { showTab('settings'); } catch (e) {} setTimeout(openPremium, 60); });
-    $('tabAi').addEventListener('click', function () { zOpenPage('Zanply AI', function (b) { zempty(b, 'Zanply AI is coming soon.'); }); });
-    $('tabExplore').addEventListener('click', function () { zOpenPage('Explore', function (b) { zempty(b, 'Explore is coming soon.'); }); });
+    zZanaiBind2(); /* Zanai part 2: now in zanai.js */
+    zExploreBind1(); /* Explore part 1: now in explore.js */
     try { updateCounts(); renderStories(); } catch (e) {}
 
     /* ===== v2 chat list: long-press selection bar (replaces swipe buttons), pinned mark, stories only for status, starred tab ===== */
@@ -4226,8 +3689,7 @@ ZW|Zimbabwe|263`;
     });
     /* cleared chats: hide messages older than the clear time */
     var _am2 = addMsg; addMsg = function (m) { try { if (openUser && m) { var t = (lsGet('zaply_cleared', {}) || {})[openUser.phone]; var at = new Date(m.at || m.created_at || 0).getTime(); if (t && at && at <= t) return null; } } catch (e) {} return _am2(m); };
-    /* bottom bar: Status tab becomes Starred messages */
-    (function () { var t = $('tabStatus'); if (!t) return; var n = t.cloneNode(false); n.id = 'tabStatus'; n.innerHTML = '<span class="ni"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></span><span class="nl">Starred</span>'; t.parentNode.replaceChild(n, t); n.addEventListener('click', function () { openKept(); }); })();
+    zWalletBind1(); /* Wallet part 1: now in wallet.js */
     try { renderChats(); } catch (e) {}
 
     /* ================= chat screen look: date pills + call card ================= */
@@ -4254,34 +3716,7 @@ ZW|Zimbabwe|263`;
     };
     /* A web app is not allowed to write into the phone's address book directly. The closest thing the phone allows is
        handing it a contact card (.vcf): the phone's Contacts app opens it and the person taps Save once. */
-    function addToPhoneContacts(first, last, tel) {
-      if (window.ZanplyNative && ZanplyNative.saveContact) {
-        var done = function () {
-          var r = ''; try { r = ZanplyNative.saveContact(first, last, tel); } catch (e) {}
-          toast(r === 'saved' ? 'Saved to your phone contacts' : r === 'exists' ? 'Saved. This number is already in your phone contacts' : 'Saved. Tap Save in your phone’s Contacts to finish', true);
-        };
-        var ok = false; try { ok = ZanplyNative.contactsGranted(); } catch (e) {}
-        if (ok) done(); else askContactsThen(function () { done(); });
-        return;
-      }
-      var clean = function (x) { return String(x || '').replace(/[\r\n]+/g, ' ').replace(/([,;\\])/g, '\\$1'); };
-      var full = (first + ' ' + last).trim();
-      function viaCard() {
-        var card = 'BEGIN:VCARD\r\nVERSION:3.0\r\nN:' + clean(last) + ';' + clean(first) + ';;;\r\nFN:' + clean(full) + '\r\nTEL;TYPE=CELL:' + tel + '\r\nEND:VCARD\r\n';
-        var fname = (full.replace(/[^\w\- ]+/g, '').trim() || 'contact') + '.vcf', file = null; try { file = new File([card], fname, { type: 'text/vcard' }); } catch (e) {}
-        if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(function () {}); return; }
-        try { var url = URL.createObjectURL(new Blob([card], { type: 'text/vcard' })), a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 4000); } catch (e) {}
-      }
-      /* Android: open the Contacts app's "new contact" screen with the name and number already filled in (tap Save once) */
-      if (/Android/i.test(navigator.userAgent)) {
-        var u = 'intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;S.name=' + encodeURIComponent(full) + ';S.phone=' + encodeURIComponent(tel) + ';end';
-        var left = false; var hid = function () { if (document.hidden) left = true; }; document.addEventListener('visibilitychange', hid);
-        setTimeout(function () { document.removeEventListener('visibilitychange', hid); if (!left) viaCard(); }, 1800);
-        try { window.location.href = u; } catch (e) { viaCard(); }
-        return;
-      }
-      viaCard();
-    }
+    /* Contacts part 6: now in contacts.js */
 
     /* ---------- profiles ---------- */
     var PIC = {
@@ -4360,212 +3795,9 @@ ZW|Zimbabwe|263`;
         .then(function () { b.disabled = false; });
     });
 
-    /* ---------- call log (Calls tab) ---------- */
-    var CALLS_KEY = 'zaply_calls', curCall = null, pendingKey = null;
-    function callLog() { try { return JSON.parse(localStorage.getItem(CALLS_KEY) || '[]'); } catch (e) { return []; } }
-    /* only calls after this moment are listed as missed, so old call bubbles in old chats don't all turn into "missed" */
-    function callsSince() { try { var s = +localStorage.getItem('zaply_calls_since'); if (!s) { s = Date.now(); localStorage.setItem('zaply_calls_since', String(s)); } return s; } catch (e) { return 0; } }
-    callsSince();
-    function callEntry(key) { return callLog().filter(function (x) { return x.key === key; })[0]; }
-    function logCall(e) {
-      var a = callLog(), i = -1;
-      for (var k = 0; k < a.length; k++) if (a[k].key === e.key) { i = k; break; }
-      if (i > -1) a[i] = Object.assign(a[i], e); else a.push(e);
-      a.sort(function (x, y) { return y.at - x.at; });
-      try { localStorage.setItem(CALLS_KEY, JSON.stringify(a.slice(0, 200))); } catch (x) {}
-      if (!$('paneCalls').classList.contains('hidden')) renderCalls();
-    }
-    function setCallStatus(key, status) { var e = key && callEntry(key); if (e && e.status === 'ringing') logCall({ key: key, status: status }); }
-    var callFilt = 'all';
-    function fmtWhen(t) {
-      var d = new Date(t), n = new Date(), y = new Date(n.getTime() - 864e5), hm = hhmm(t);
-      function same(a, b) { return a.toDateString() === b.toDateString(); }
-      return same(d, n) ? hm : same(d, y) ? 'Yesterday, ' + hm : d.getDate() + ' ' + MONTHS[d.getMonth()] + ', ' + hm;
-    }
+    zCallBind2(); /* Call part 2: now in call.js */
     function fmtDur(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-    function callBack(c) {
-      openThread({ phone: c.phone, name: savedName(c.phone) || c.name || '' });
-      setTimeout(function () { startCall(!!c.video); }, 350);
-    }
-    function renderCalls() {
-      var box = $('callList'); box.innerHTML = '';
-      var a = callLog().filter(function (c) { return callFilt === 'all' || c.status === 'missed'; });
-      if (!a.length) { box.appendChild(mk('div', 'empty', callFilt === 'missed' ? 'No missed calls.' : 'No calls yet. Calls you make or receive in Zanply will show up here.')); return; }
-      a.forEach(function (c) {
-        var missed = c.status === 'missed', nm = savedName(c.phone) || c.name || c.phone, noun = c.video ? 'video call' : 'call';
-        var label = c.dir === 'out' ? (c.status === 'answered' ? 'Outgoing ' + noun : 'No answer')
-          : c.status === 'declined' ? 'Declined' : missed ? 'Missed ' + noun : 'Incoming ' + noun;
-        var r = mk('div', 'row'); r.appendChild(avatar({ name: nm, phone: c.phone }));
-        var mid = mk('div', 'mid'); mid.appendChild(mk('b', missed ? 'miss' : '', nm));
-        mid.appendChild(mk('span', missed ? 'miss' : '', (c.dir === 'out' ? '↗ ' : '↙ ') + label + (c.dur ? ' · ' + fmtDur(c.dur) : '') + ' · ' + fmtWhen(c.at)));
-        r.appendChild(mid);
-        var cb = mk('button', 'cb'); cb.setAttribute('aria-label', 'Call back');
-        cb.innerHTML = c.video ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>'
-          : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="' + PIC.phone + '"/></svg>';
-        cb.addEventListener('click', function (e) { e.stopPropagation(); callBack(c); });
-        r.appendChild(cb);
-        r.addEventListener('click', function () { openThread({ phone: c.phone, name: savedName(c.phone) || c.name || '' }); });
-        box.appendChild(r);
-      });
-    }
-    [['cfAll', 'all'], ['cfMissed', 'missed']].forEach(function (f) {
-      $(f[0]).addEventListener('click', function () {
-        callFilt = f[1];
-        [['cfAll', 'all'], ['cfMissed', 'missed']].forEach(function (g) { $(g[0]).classList.toggle('active', g[1] === callFilt); });
-        renderCalls();
-      });
-    });
-
-    function isCallMsg(b) { return typeof b === 'string' && b.indexOf('__call__') === 0; }
-    var rang = {}, pendingCall = null;
-    function callApi(video) {
-      return apiFetch('/call', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: getToken(), video: !!video }) })
-        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Could not start the call'); return j; }); });
-    }
-    var co = null, cvTimer = null, cvT0 = 0, ringT = null, pendingWho = null;
-    function loadDaily(cb) {
-      if (window.DailyIframe) return cb();
-      var s = document.createElement('script'); s.src = 'https://unpkg.com/@daily-co/daily-js'; s.onload = cb;
-      s.onerror = function () { toast('Could not load calls. Check your internet'); closeOv(); };
-      document.head.appendChild(s);
-    }
-    function others() { return co ? Object.keys(co.participants()).filter(function (k) { return k !== 'local'; }).length : 0; }
-    function callOn() {
-      clearTimeout(ringT); if (cvTimer || !others()) return; cvT0 = Date.now(); if (curCall && !curCall.t0) curCall.t0 = cvT0;
-      cvTimer = setInterval(function () { var s = Math.floor((Date.now() - cvT0) / 1000); $('cvStat').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + s % 60).slice(-2); }, 1000);
-    }
-    function onTrack(e) {
-      var tr = e.track, p = e.participant; if (!tr || !p) return; var ms = new MediaStream([tr]);
-      if (tr.kind === 'video') {
-        var v = p.local ? $('cvLocal') : $('cvRemote'); v.srcObject = ms;
-        if (!p.local) { v.classList.remove('hidden'); $('cvLocal').classList.add('pip'); $('cvAv').classList.add('hidden'); }
-      } else if (!p.local) { $('cvAudio').srcObject = ms; }
-      callOn();
-    }
-    function endCall() {
-      clearTimeout(ringT); clearInterval(cvTimer); cvTimer = null;
-      if (curCall) {
-        var dur = curCall.t0 ? Math.round((Date.now() - curCall.t0) / 1000) : 0;
-        logCall({ key: curCall.key, status: dur ? 'answered' : (curCall.out ? 'noanswer' : 'missed'), dur: dur }); curCall = null;
-      }
-      if (co) { try { co.leave(); co.destroy(); } catch (e) {} co = null; }
-      ['cvLocal', 'cvRemote'].forEach(function (i) { $(i).srcObject = null; }); $('cvAudio').srcObject = null;
-      $('callView').classList.add('hidden');
-    }
-    function callIcons() {
-      [['aSpk', 'cvSpk'], ['aVid', 'cvVid'], ['aMute', 'cvMute'], ['aMore', 'cvMore'], ['aAdd', 'cvAdd'], ['aEnd', 'cvEnd']].forEach(function (p) { if (!$(p[0]).firstChild) $(p[0]).innerHTML = $(p[1]).innerHTML; });
-    }
-    function openCall(url, video, who, caller, logKey) {
-      who = who || {}; pushOv(endCall); callIcons();
-      curCall = logKey ? { key: logKey, out: !!caller, t0: 0 } : null;
-      setAv($('cvAv'), who); $('cvAv').classList.remove('hidden'); $('cvName').textContent = who.name || who.phone || '';
-      $('cvStat').textContent = caller ? 'Calling' : 'Connecting'; $('cvRemote').classList.add('hidden'); $('cvLocal').classList.remove('pip');
-      $('callView').className = video ? 'cvvid' : 'cvaud'; $('aMute').classList.remove('on');
-      $('cvVid').classList.toggle('on', false); $('cvMute').classList.remove('on'); $('callView').classList.remove('hidden');
-      loadDaily(function () {
-        co = window.DailyIframe.createCallObject();
-        co.on('track-started', onTrack).on('participant-joined', callOn).on('joined-meeting', callOn)
-          .on('participant-left', function (e) { if (e.participant && !e.participant.local) closeOv(); })
-          .on('error', function () { toast('Call failed'); closeOv(); });
-        co.join((function () { var o = { url: url, startVideoOff: !video }; if (stSet().lessData) o.sendSettings = { video: { maxQuality: 'low' } }; return o; })()).catch(function () { toast('Could not join the call'); closeOv(); });
-        if (caller) ringT = setTimeout(function () { if (!others()) { toast('No answer'); closeOv(); } }, 45000);
-      });
-    }
-    function startCall(video) {
-      if (!openWith) return;
-      if (!navigator.onLine) return toast('No internet connection');
-      toast('Calling\u2026'); var to = openWith, who = openUser;
-      callApi(video).then(function (j) {
-        return chatCall('send', { to: to, body: '__call__' + JSON.stringify({ u: j.url, v: video ? 1 : 0 }) }).then(function () {
-          var key = 'o' + Date.now() + Math.random().toString(36).slice(2, 6);
-          logCall({ key: key, phone: to, name: (who && who.name) || '', dir: 'out', video: !!video, at: Date.now(), status: 'noanswer', dur: 0 });
-          openCall(j.url, video, who, true, key);
-        });
-      }).catch(function (e) { toast(e && e.offline ? 'No internet connection' : (e.message || 'Could not start the call')); });
-    }
-    function ringFor(body, at, who) {
-      if (rang[body]) return;
-      var d; try { d = JSON.parse(body.slice(8)); } catch (e) { return; }
-      who = who || {}; var t = new Date(at).getTime();
-      if (Date.now() - t > 45000) { /* too old to ring: it came in while the app was closed, so it is a missed call */
-        rang[body] = 1;
-        var old = callEntry(body);
-        if (who.phone && t >= callsSince() && (!old || old.status === 'ringing'))
-          logCall({ key: body, phone: who.phone, name: who.name || '', dir: 'in', video: !!d.v, at: t, status: 'missed', dur: 0 });
-        return;
-      }
-      rang[body] = 1; pendingCall = d; pendingKey = body; pendingWho = who;
-      if (who.phone) logCall({ key: body, phone: who.phone, name: who.name || '', dir: 'in', video: !!d.v, at: t, status: 'ringing', dur: 0 });
-      showIncoming(d, who);
-      try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
-      setTimeout(function () { if (pendingCall === d) { pendingCall = null; hideIncoming(); setCallStatus(body, 'missed'); } }, 40000);
-    }
-    var icStream = null, PERSON = '<svg viewBox="0 0 24 24" width="62%" height="62%" fill="#ff7eb3"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>';
-    function stopIcCam() {
-      if (icStream) { icStream.getTracks().forEach(function (t) { t.stop(); }); icStream = null; }
-      $('icVid').srcObject = null; $('icVid').classList.add('hidden');
-    }
-    function hideIncoming() { $('incoming').classList.add('hidden'); stopIcCam(); stopAudio(); try { window.ZanplyNative && ZanplyNative.ringStop(); } catch (e) {} }
-    function fmtPhone(ph) {
-      var c = countryOf(ph), d = (ph || '').replace(/\D/g, '');
-      return c ? '+' + c.code + ' ' + d.slice(c.code.length).replace(/^(\d{3})(\d+)$/, '$1 $2') : (ph || '');
-    }
-    function showIncoming(d, who) {
-      try { callFx(); } catch (e) {}
-      var c = countryOf(who.phone), sn = savedName(who.phone), nm = sn || who.name || '';
-      $('icNum').textContent = fmtPhone(who.phone) || nm || 'Unknown number';
-      $('icWho').textContent = nm ? '~ ' + nm : '';
-      $('icMeta').textContent = [c ? c.name : '', sn ? 'In your contacts' : 'Not a contact'].filter(Boolean).join(' \u2022 ');
-      var av = $('icAv');
-      if (nm) setAv(av, { name: nm, phone: who.phone }); else { av.innerHTML = PERSON; av.style.background = '#3b1b2b'; }
-      $('icNo').innerHTML = $('cvEnd').innerHTML;
-      $('icYes').innerHTML = (d.v ? $('thVideo') : $('thAudio')).innerHTML;
-      $('incoming').className = d.v ? 'icvid' : 'icaud';
-      $('icVidOff').classList.toggle('hidden', !d.v); $('icVidOffT').textContent = 'Turn off your video';
-      stopIcCam();
-      if (d.v && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }).then(function (st) {
-          if (pendingCall !== d) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
-          icStream = st; $('icVid').srcObject = st; $('icVid').classList.remove('hidden');
-        }).catch(function () {});
-      }
-    }
-    $('icVidOff').addEventListener('click', function () {
-      if (!icStream) return;
-      var tr = icStream.getVideoTracks()[0]; if (!tr) return;
-      tr.enabled = !tr.enabled; $('icVid').classList.toggle('hidden', !tr.enabled);
-      $('icVidOffT').textContent = tr.enabled ? 'Turn off your video' : 'Turn on your video';
-    });
-    $('icNo').addEventListener('click', function () { pendingCall = null; hideIncoming(); setCallStatus(pendingKey, 'declined'); });
-    function acceptIncoming() { var d = pendingCall, k = pendingKey; pendingCall = null; hideIncoming(); if (d) openCall(d.u, d.v, pendingWho, false, k); }
-    (function () {
-      var y0 = null, moved = false, btn = $('icYes');
-      btn.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; moved = false; }, { passive: true });
-      btn.addEventListener('touchmove', function (e) {
-        if (y0 == null) return; var dy = e.touches[0].clientY - y0;
-        if (dy < -6) { moved = true; btn.style.transform = 'translateY(' + Math.max(dy, -160) + 'px)'; }
-      }, { passive: true });
-      btn.addEventListener('touchend', function (e) {
-        var dy = y0 == null ? 0 : e.changedTouches[0].clientY - y0; btn.style.transform = ''; y0 = null;
-        if (dy < -90) { e.preventDefault(); acceptIncoming(); }
-      });
-      btn.addEventListener('click', function () { if (moved) { moved = false; return; } acceptIncoming(); });
-    })();
-    $('icMsg').addEventListener('click', function () {
-      var w = pendingWho; pendingCall = null; hideIncoming(); setCallStatus(pendingKey, 'declined');
-      if (w && w.phone) openThread({ phone: w.phone, name: w.name || '' });
-    });
-    $('cvEnd').addEventListener('click', closeOv);
-    $('cvMute').addEventListener('click', function () { if (!co) return; var on = co.localAudio(); co.setLocalAudio(!on); this.classList.toggle('on', on); });
-    $('cvVid').addEventListener('click', function () { if (!co) return; var on = co.localVideo(); co.setLocalVideo(!on); this.classList.toggle('on', on); });
-    $('cvFlip').addEventListener('click', function () { if (co) co.cycleCamera().catch(function () {}); });
-    $('cvSpk').addEventListener('click', function () { toast('Use your volume buttons to change loudness'); });
-    ['cvAdd', 'cvFx', 'cvMore'].forEach(function (i) { $(i).addEventListener('click', function () { toast('Coming soon'); }); });
-    $('aEnd').addEventListener('click', closeOv);
-    $('aMute').addEventListener('click', function () { if (!co) return; var on = co.localAudio(); co.setLocalAudio(!on); this.classList.toggle('on', on); $('cvMute').classList.toggle('on', on); });
-    $('aVid').addEventListener('click', function () { if (!co) return; co.setLocalVideo(true); $('callView').className = 'cvvid'; });
-    $('aSpk').addEventListener('click', function () { toast('Use your volume buttons to change loudness'); });
-    ['aMore', 'aShare', 'aAdd', 'aMin'].forEach(function (i) { $(i).addEventListener('click', function () { toast('Coming soon'); }); });
+    zCallBind3(); /* Call part 3: now in call.js */
 
     /* ---------- notifications ---------- */
     function b64ToU8(b) {
@@ -5214,60 +4446,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
     zBusinessBind2(); /* Business part 2: now in business.js */
     zProfileBind2(); /* Profile part 2: now in profile.js */
 
-    /* =============================== NEW CONTACT =============================== */
-    function openNewContact() {
-      zOpenPage('New Contact', function (b) {
-        var w = mk('div'); w.style.padding = '12px 20px 28px'; b.appendChild(w);
-        var sel = byIso((cur && cur.iso) || (countryOf(myPhone) || {}).iso || 'KE') || COUNTRIES[0];
-        var fi = zin('First name', 'text', 40), la = zin('Last name', 'text', 40), un = zin('Username (optional)', 'text', 30);
-        [fi, la].forEach(function (i) { i.style.marginBottom = '10px'; i.setAttribute('autocapitalize', 'words'); });
-        un.style.marginBottom = '10px'; un.setAttribute('autocapitalize', 'none'); un.addEventListener('input', function () { un.value = un.value.replace(/^@/, '').replace(/[^a-zA-Z0-9.]/g, '').toLowerCase(); });
-        var nr = mk('div', 'zl', 'Name'); nr.style.margin = '4px 0 6px'; w.appendChild(nr); w.appendChild(fi); w.appendChild(la);
-        var ul = mk('div', 'zl', 'Username'); ul.style.margin = '4px 0 6px'; w.appendChild(ul); w.appendChild(un);
-        var pl = mk('div', 'zl', 'Phone number'); pl.style.margin = '4px 0 6px'; w.appendChild(pl);
-        var prow = mk('div'); prow.style.cssText = 'display:flex;gap:10px;align-items:stretch'; w.appendChild(prow);
-        var cb = mk('button', 'zin'); cb.style.cssText = 'width:auto;white-space:nowrap;text-align:left;cursor:pointer'; var ph = zin('Phone number', 'tel', 15); ph.inputMode = 'tel'; ph.style.flex = '1';
-        function paintC() { cb.textContent = flag(sel.iso) + '  +' + sel.code + '  \u25BE'; } paintC();
-        cb.addEventListener('click', function () {
-          zOpenPage('Select country', function (bb) {
-            var s = mk('input', 'zin'); s.placeholder = 'Search country'; s.style.cssText = 'margin:10px 16px;width:calc(100% - 32px)'; bb.appendChild(s); var l = mk('div'); bb.appendChild(l);
-            function pc() { l.innerHTML = ''; var t = s.value.toLowerCase().trim(); COUNTRIES.forEach(function (c) { if (t && c.name.toLowerCase().indexOf(t) < 0 && c.code.indexOf(t.replace('+', '')) < 0) return; var r = mk('button', 'zcrow'); r.appendChild(mk('span', '', flag(c.iso))); r.lastChild.style.fontSize = '24px'; r.appendChild(mk('span', '', c.name)); r.appendChild(mk('b', '', '+' + c.code)); r.addEventListener('click', function () { sel = c; paintC(); closeOv(); }); l.appendChild(r); }); }
-            s.addEventListener('input', pc); pc();
-          });
-        });
-        prow.appendChild(cb); prow.appendChild(ph);
-        var swr = mk('div'); swr.style.marginTop = '14px'; var syncOn = true; zswitchRow(swr, 'Sync contact to phone', 'Also save this contact in your phone\u2019s Contacts', true, function (v) { syncOn = v; }); w.appendChild(swr);
-        var m = mk('div', 'zerr'); w.appendChild(m);
-        var sv = mk('button', 'gbtn', 'Save'); sv.style.marginTop = '10px'; w.appendChild(sv); setTimeout(function () { fi.focus(); }, 80);
-        sv.addEventListener('click', function () {
-          m.textContent = ''; var first = capName(fi.value).trim(), last = capName(la.value).trim(), digits = ph.value.replace(/\D/g, '').replace(/^0+/, '');
-          if (!first && !last) { m.textContent = 'Enter a first or last name.'; return; }
-          if (digits.length < 6 || digits.length > 13) { m.textContent = 'Enter a valid phone number.'; return; }
-          var tel = '+' + sel.code + digits;
-          if (tel === myPhone) { m.textContent = 'That is your own number.'; return; }
-          function go() {
-            sv.disabled = true;
-            var a = contacts(); a[tel] = { first: first, last: last, iso: sel.iso, number: digits, cc: sel.code, username: un.value.trim() };
-            try { localStorage.setItem('zaply_contacts', JSON.stringify(a)); } catch (e) {} syncSavedContacts();
-            if (syncOn) { try { addToPhoneContacts(first, last, tel); } catch (e) {} }
-            chatCall('start', { phone: tel }).then(function (r) { return r.user; }, function (e) { if (e && e.status === 404) return null; throw e; }).then(function (user) {
-              sv.disabled = false; try { renderChats(); } catch (e) {}
-              wboard(function (d, close) {
-                d.appendChild(mk('div', '', 'Contact saved successfully')).style.cssText = 'font-size:17px;font-weight:600;margin:4px 0 14px';
-                var l = mk('div', 'zline');
-                if (user) {
-                  var back = mk('button', 'rbtn', 'Back'), msg = mk('button', 'primary rbtn', 'Message'); back.style.flex = msg.style.flex = '1';
-                  back.addEventListener('click', function () { close(); closeOv(); }); msg.addEventListener('click', function () { close(); closeOv(); setTimeout(function () { user.name = (first + ' ' + last).trim() || user.name; openThread(user); }, 60); });
-                  l.appendChild(back); l.appendChild(msg);
-                } else { var ok = mk('button', 'primary', 'OK'); ok.style.flex = '1'; ok.addEventListener('click', function () { close(); closeOv(); }); l.appendChild(ok); }
-                d.appendChild(l);
-              });
-            }).catch(function (e) { sv.disabled = false; if (isOffErr(e)) noNet(go); else m.textContent = (e && e.message) || 'Could not save the contact.'; });
-          }
-          needNet(go);
-        });
-      });
-    }
+    /* Contacts part 7: now in contacts.js */
 
     zProfileBind3(); /* Profile part 3: now in profile.js */
 
@@ -5338,26 +4517,7 @@ id:`Selamat datang di Zanply|Baca <a href="#">Kebijakan Privasi</a> kami. Ketuk 
   function sheet(build) { var w = document.createElement('div'); w.className = 'v3sheet'; var d = document.createElement('div'); w.appendChild(d); w.addEventListener('click', function (e) { if (e.target === w) w.remove(); }); build(d, function () { w.remove(); }); document.body.appendChild(w); return w; }
   /* channel code (patches over the chat list, the chat page and channel info) now lives in channel.js */
 
-  /* ---------- notifications (bell) ---------- */
-  function notifs() { var a = lsGet('zaply_appnotifs', []); return Array.isArray(a) ? a : []; }
-  window.addAppNotif = function (icon, title, text, key) {
-    var a = notifs(); if (key && a.some(function (n) { return n.key === key; })) return;
-    a.unshift({ icon: icon, title: title, text: text, at: Date.now(), key: key || '' }); lsSet('zaply_appnotifs', a.slice(0, 100)); bellDot();
-  };
-  function bellDot() { var n = notifs().length, seen = lsGet('zaply_notif_seen', 0); $('btnBell').classList.toggle('hasnew', n > seen); }
-  function renderNotifs() {
-    var box = $('paneNotifications'); box.innerHTML = ''; var a = notifs();
-    if (!a.length) { box.appendChild(mk('div', 'empty', 'No notifications yet. Verification badges and account updates will show here.')); }
-    a.forEach(function (n) { var r = mk('div', 'v3notif'); r.innerHTML = '<div class="ic">' + esc(n.icon || '\uD83D\uDD14') + '</div><div><b>' + esc(n.title) + '</b><small>' + esc(n.text) + '</small><small>' + esc(new Date(n.at).toLocaleString()) + '</small></div>'; box.appendChild(r); });
-    lsSet('zaply_notif_seen', a.length); bellDot();
-  }
-  var _st3 = showTab; showTab = function (t) { _st3(t); if (t === 'notifications') renderNotifs(); };
-  var _cm = cacheMyProf;
-  cacheMyProf = function (Pf) {
-    try { if (Pf && Pf.verified) addAppNotif('\u2705', 'Verification badge', 'Your account now has the verified badge.', 'verified'); if (Pf && Pf.acct === 'business') addAppNotif('\uD83C\uDFEA', 'Business account', 'Your Zanply Business account is active.', 'biz'); } catch (e) {}
-    return _cm.apply(this, arguments);
-  };
-  bellDot();
+  zNotificationbellInner(esc); /* Notificationbell part 2: now in notificationbell.js */
 
   /* ---------- Forward & Share ---------- */
   window.openForward = function (text) {
