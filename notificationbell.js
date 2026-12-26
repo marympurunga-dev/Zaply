@@ -17,7 +17,11 @@ body{box-sizing:border-box;min-height:100vh;min-height:100dvh}
 /* dark mode: pure black background, no green glow at the top */
 @media (prefers-color-scheme: dark){html:root:not([data-theme="light"]){--bg:#000!important}html:root:not([data-theme="light"]) body #appView::before{display:none!important}}
 html:root[data-theme="dark"]{--bg:#000!important}
-html:root[data-theme="dark"] body #appView::before{display:none!important}`
+html:root[data-theme="dark"] body #appView::before{display:none!important}
+/* home list (chats, groups, channels): flat rows instead of cards */
+html body #appView #paneChats .row{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:10px 4px!important}
+html body #appView #paneChats .row:active{background:rgba(127,127,127,.12)!important}
+html body #appView #paneChats :has(> .row){gap:0!important}`
 ];
 function zNotificationbellCss(n) {
   var s = document.createElement('style'); s.setAttribute('data-notificationbell', n); s.textContent = ZNOTIFICATIONBELL_CSS[n];
