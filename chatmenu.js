@@ -105,12 +105,16 @@ function zChatmenuInner(esc) {
     x.addEventListener('click', function () { clearHl(); bar.remove(); });
     setTimeout(function () { inp.focus(); }, 50);
   };
+  /* tapping the photo, name or status of a one-to-one chat opens contact info */
+  document.addEventListener('click', function (e) {
+    if (!openUser || openUser.group || isChan(openUser) || !e.target.closest('#thAv,#thName,#thPhone')) return;
+    e.stopImmediatePropagation(); openInfo();
+  }, true);
   $('thInfoBtn').addEventListener('click', function (e) {
     e.stopImmediatePropagation(); e.stopPropagation();
     var old = document.getElementById('zdd'); if (old) return old.remove();
     if (!openUser) return;
     var u = openUser, ph = u.phone, items = [];
-    function moreItems() { var it = [['Report', function () { if (u.group) return toast('Open a member profile to report'); openPageSafe('reportView'); }], [curBlocked ? 'Unblock' : 'Block', function () { if (u.group) return toast('Blocking is for one-to-one chats'); $('sBlock').click(); }], ['Clear chat', clearOpenChat]]; if (u.group) it.shift(), it.shift(); return it; }
     function openPageSafe(id) { $('rpText').value = ''; openPage(id); }
     function muteToggle() {
       if (isMuted(ph)) { setMute(ph, 0); renderChats(); return toast('Notifications on', true); }
@@ -130,21 +134,25 @@ function zChatmenuInner(esc) {
       }
     } else {
       var isSaved = false; try { isSaved = !!savedName(ph); } catch (e) {}
-      items = [['New group', function () { openNewGroup(ph); }, 'sep'],
-        [isSaved ? 'View contact' : 'Add to contacts', function () { openSave(); }],
-        ['Search', function () { chatSearch(); }],
+      items = [['View contact', function () { openInfo(); }]];
+      if (!isSaved) items.push(['Add to contacts', function () { openSave(); }]);
+      items.push(
+        ['Search conversation', function () { chatSearch(); }],
         ['Media, links, and docs', function () { zsheet('Media, links and docs', [['Media', openMediaGrid], ['Links', openLinks], ['Docs', openDocs]]); }],
         [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', muteToggle],
         ['Disappearing messages', function () { var v = 'off'; try { v = localStorage.getItem('zaply_dis_' + ph) || 'off'; } catch (e) {} Array.prototype.forEach.call(document.getElementsByName('dis'), function (r) { r.checked = r.value === v; }); openPage('disapView'); }],
-        ['Chat theme', function () { window.__cw = ph; openWallpaper(); }, 'sep'],
-        ['More', moreItems, 'more']];
+        ['Chat theme', function () { window.__cw = ph; openWallpaper(); }],
+        ['New group', function () { openNewGroup(ph); }, 'sep'],
+        ['Clear chat', clearOpenChat, 'dng'],
+        [curBlocked ? 'Unblock contact' : 'Block contact', function () { $('sBlock').click(); }, 'dng'],
+        ['Report contact', function () { openPageSafe('reportView'); }, 'dng']);
     }
     var d = mk('div', ''); d.id = 'zdd';
     function fill(list) {
       d.innerHTML = '';
       list.forEach(function (it) {
         var b = mk('button', it[2] || '', it[0]);
-        b.addEventListener('click', function (ev) { ev.stopPropagation(); if (it[2] === 'more') { fill(it[1]()); return; } d.remove(); it[1](); });
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it[1](); });
         d.appendChild(b);
       });
     }
