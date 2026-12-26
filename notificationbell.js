@@ -4,6 +4,9 @@
    while the page loaded (variable values, listeners, timers) are in the zNotificationbellBind* functions, which index.html calls at the exact place in the
    app script where that code used to be, so the order of everything is unchanged. */
 
+/* "is this a channel?" - defined here so it exists from the start; channel.js defines the same function again when it loads */
+function isCh(c) { return !!(c && window.isChan && window.isChan(c)); }
+
 /* ===== notificationbell styles =====
    Each entry is a run of rules taken out of index.html. index.html keeps a <script>zNotificationbellCss(n)</script> at the exact place the run used to be, so the
    order of every style rule in the page (and so the way rules override each other) is exactly what it was. */
