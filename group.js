@@ -630,3 +630,13 @@ function openNewGroup(pre) {
     });
   }
 }
+
+/* ---------- Screen markup ----------
+   The HTML of this feature's screens. index.html calls zGroupHtml(n) at the exact place each screen sits in the page,
+   and the markup is written there while the page is being parsed, so the page is built exactly as before. */
+var ZGROUP_HTML = [
+/* groupView */ String.raw`<div id="groupView" class="th hidden"><div class="th-head"><button class="pgback" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><b>New group</b></div><div class="pg"><input id="grName" type="text" maxlength="80" placeholder="Group name"><p class="sub" style="margin:4px 0 10px">Add members (people you already chat with)</p><div id="grList"></div><div class="msg" id="grMsg"></div><button class="primary" id="grCreate">Create group</button></div></div>`,
+/* ginfoView */ String.raw`<div id="ginfoView" class="th hidden"><div class="th-head"><button class="pgback" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><div class="itl" style="font-size:20px;font-weight:600">Group info</div></div><div class="sset" id="giBody"></div></div>`,
+/* createView */ String.raw`<div id="createView" class="th hidden"><div class="th-head"><button id="crBack" aria-label="Back"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button><b>Create</b></div><div style="padding:12px"><div class="row" data-a="new"><div class="av" style="background:#21c063">💬</div><div class="mid"><b>New chat</b><span>Message someone by phone number</span></div></div><div class="row" data-a="group"><div class="av" style="background:#3b82f6">👥</div><div class="mid"><b>Create group</b><span>Chat with many people</span></div></div><div class="row" data-a="channel"><div class="av" style="background:#8b5cf6">📢</div><div class="mid"><b>Create channel</b><span>Broadcast to followers</span></div></div><div class="row" data-a="community"><div class="av" style="background:#f59e0b">🏘</div><div class="mid"><b>Create community</b><span>Bring groups together</span></div></div></div></div>`
+];
+function zGroupHtml(n) { document.write(ZGROUP_HTML[n]); }

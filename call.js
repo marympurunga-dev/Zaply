@@ -293,3 +293,35 @@ function zCallCss(n) {
       $('aSpk').addEventListener('click', function () { toast('Use your volume buttons to change loudness'); });
       ['aMore', 'aShare', 'aAdd', 'aMin'].forEach(function (i) { $(i).addEventListener('click', function () { toast('Coming soon'); }); });
     }
+
+/* ---------- Screen markup ----------
+   The HTML of this feature's screens. index.html calls zCallHtml(n) at the exact place each screen sits in the page,
+   and the markup is written there while the page is being parsed, so the page is built exactly as before. */
+var ZCALL_HTML = [
+/* callView */ String.raw`<div id="callView" class="hidden"><video id="cvRemote" autoplay playsinline class="hidden"></video><video id="cvLocal" autoplay playsinline muted></video><audio id="cvAudio" autoplay playsinline></audio>
+    <div class="av big" id="cvAv"></div>
+    <div id="cvTop"><b id="cvName" style="font-size:18px"></b><div id="cvStat">Calling</div></div>
+    <button class="cvb aui amin" id="aMin" aria-label="Minimize"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M22 3.41 16.71 8.7 20 12h-8V4l3.29 3.29L20.59 2 22 3.41zM3.41 22l5.29-5.29L12 20v-8H4l3.29 3.29L2 20.59 3.41 22z"/></svg></button>
+    <button class="cvb aui aadd" id="aAdd" aria-label="Add person"></button>
+    <div id="aPanel" class="aui">
+      <div class="ab"><button class="cvb" id="aSpk" aria-label="Speaker"></button><span>Speaker</span></div>
+      <div class="ab"><button class="cvb" id="aVid" aria-label="Video"></button><span>Video</span></div>
+      <div class="ab"><button class="cvb" id="aMute" aria-label="Mute"></button><span>Mute</span></div>
+      <div class="ab"><button class="cvb" id="aMore" aria-label="More"></button><span>More</span></div>
+      <div class="ab"><button class="cvb" id="aShare" aria-label="Share"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M16 5l-1.42 1.42-1.59-1.59V16h-1.98V4.83L9.42 6.42 8 5l4-4 4 4zm4 5v11c0 1.1-.9 2-2 2H6c-1.11 0-2-.9-2-2V10c0-1.11.89-2 2-2h3v2H6v11h12V10h-3V8h3c1.1 0 2 .89 2 2z"/></svg></button><span>Share</span></div>
+      <div class="ab"><button class="cvb" id="aEnd" aria-label="End"></button><span>End</span></div>
+    </div>
+    <div id="cvSide"><button class="cvb" id="cvAdd"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></button><button class="cvb" id="cvFlip"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 0 1 6 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg></button><button class="cvb" id="cvFx"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg></button></div>
+    <div id="cvBar"><button class="cvb" id="cvMore"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button><button class="cvb" id="cvVid"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button><button class="cvb on" id="cvSpk"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></button><button class="cvb" id="cvMute"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" ><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg></button><button class="cvb" id="cvEnd"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="transform:rotate(135deg)"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></button></div></div>`,
+/* incoming */ String.raw`<div id="incoming" class="hidden icaud">
+    <video id="icVid" class="hidden" autoplay muted playsinline></video><div class="ic-shade"></div>
+    <div class="ic-top"><div id="icNum"></div><div id="icWho"></div><div id="icMeta"></div></div>
+    <div class="ic-mid"><div class="av" id="icAv"></div>
+      <button id="icVidOff" class="hidden"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2L2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/></svg><span id="icVidOffT">Turn off your video</span></button></div>
+    <div class="ic-bar">
+      <div class="ic-b"><button id="icNo" class="rnd" style="background:#e5173f" aria-label="Decline"></button><span>Decline</span></div>
+      <div class="ic-b"><button id="icYes" class="rnd" style="background:#1fa855" aria-label="Accept"></button><span>Swipe up to accept</span></div>
+      <div class="ic-b"><button id="icMsg" class="rnd" style="background:#22282d" aria-label="Message"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg></button><span>Message</span></div>
+    </div></div>`
+];
+function zCallHtml(n) { document.write(ZCALL_HTML[n]); }
