@@ -1,10 +1,10 @@
-// Tests the browser-side encryption code that lives in index.html (between the E2E markers).
+// Tests the browser-side encryption code that lives in core.js (between the E2E markers).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
 
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8');
 const code = html.slice(html.indexOf('/*E2E-START*/'), html.indexOf('/*E2E-END*/'));
 
 // A tiny in-memory "server" for public keys plus a fake key store per person.
