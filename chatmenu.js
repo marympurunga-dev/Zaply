@@ -69,6 +69,15 @@ function zChatmenuInner(esc) {
       l.forEach(function (x) { var r = mk('div', 'row'); r.style.padding = '14px 16px'; var mid = mk('div', 'mid'); mid.appendChild(mk('b', '', x.t.n || 'File')); mid.appendChild(mk('span', '', (x.t.s ? fmtSize(x.t.s) + ' \u00B7 ' : '') + (x.m.mine ? 'You' : 'Them') + ' \u00B7 ' + hhmm(x.m.at))); r.appendChild(mid); b.appendChild(r); });
     });
   }
+  /* the pinned message of this chat (pins are kept on this phone, one for each chat) */
+  function openPinned(ph) {
+    var pm = lsGet('zaply_pm_' + ph, null);
+    if (!pm) return toast('No pinned message. Press and hold a message to pin it.', true);
+    zsheet('Pinned messages', [
+      [pm.txt || 'Pinned message', function () { var el = document.querySelector('#msgs .bub[data-id="' + pm.id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); else toast('That message is not loaded in this chat', true); }],
+      ['Unpin', function () { lsSet('zaply_pm_' + ph, null); if (window.ZV3) window.ZV3.pinBarUpdate(); toast('Unpinned', true); }]
+    ]);
+  }
   var REASONS = ['Spam', 'Abuse or harassment', 'Hate speech', 'Threats or violence', 'Murder or threat to kill', 'Scam or fraud', 'Fake account', 'Impersonation', 'Pretending to be someone I know', 'Sexual content', 'Nudity', 'Child safety concern', 'Self-harm or suicide', 'Terrorism or extremism', 'Illegal goods or drugs', 'Weapons', 'Human trafficking', 'Stalking', 'Blackmail or extortion', 'Bullying', 'Doxxing or sharing private info', 'False information', 'Phishing links', 'Malware', 'Unwanted messages', 'Selling something without permission', 'Fake giveaway or prize', 'Offensive language', 'Graphic violence', 'Hacked account', 'Underage user', 'Copyright or stolen content', 'Intellectual property theft', 'Fake verification badge', 'Fake business', 'Money request', 'Romance scam', 'Job scam', 'Investment scam', 'Loan scam', 'Gambling', 'Animal cruelty', 'Discrimination', 'Racism', 'Religious hate', 'Didn\u2019t sign in / not my account', 'Unwanted calls', 'Repeated unwanted contact', 'Inappropriate profile photo', 'Other'];
   (function () {
     var pg = document.querySelector('#reportView .pg'); if (!pg) return;
@@ -134,18 +143,18 @@ function zChatmenuInner(esc) {
       }
     } else {
       var isSaved = false; try { isSaved = !!savedName(ph); } catch (e) {}
-      items = [['View contact', function () { openInfo(); }]];
-      if (!isSaved) items.push(['Add to contacts', function () { openSave(); }]);
-      items.push(
+      items = [['View contact', function () { openInfo(); }],
         ['Search conversation', function () { chatSearch(); }],
-        ['Media, links, and docs', function () { zsheet('Media, links and docs', [['Media', openMediaGrid], ['Links', openLinks], ['Docs', openDocs]]); }],
+        ['Shared media, links and docs', function () { zsheet('Shared media, links and docs', [['Media', openMediaGrid], ['Links', openLinks], ['Docs', openDocs]]); }],
+        ['Pinned messages', function () { openPinned(ph); }],
         [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', muteToggle],
         ['Disappearing messages', function () { var v = 'off'; try { v = localStorage.getItem('zaply_dis_' + ph) || 'off'; } catch (e) {} Array.prototype.forEach.call(document.getElementsByName('dis'), function (r) { r.checked = r.value === v; }); openPage('disapView'); }],
-        ['Chat theme', function () { window.__cw = ph; openWallpaper(); }],
-        ['New group', function () { openNewGroup(ph); }, 'sep'],
-        ['Clear chat', clearOpenChat, 'dng'],
+        ['Change chat wallpaper', function () { window.__cw = ph; openWallpaper(); }],
+        ['Clear conversation', clearOpenChat, 'dng'],
         [curBlocked ? 'Unblock contact' : 'Block contact', function () { $('sBlock').click(); }, 'dng'],
-        ['Report contact', function () { openPageSafe('reportView'); }, 'dng']);
+        ['Report contact', function () { openPageSafe('reportView'); }, 'dng'],
+        ['New group', function () { openNewGroup(ph); }]];
+      if (!isSaved) items.push(['Add to contacts', function () { openSave(); }]);
     }
     var d = mk('div', ''); d.id = 'zdd';
     function fill(list) {
