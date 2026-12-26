@@ -11,7 +11,9 @@ var ZNOTIFICATIONBELL_CSS = [
 String.raw`.v3notif{display:flex;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
 .v3notif .ic{width:42px;height:42px;border-radius:50%;background:rgba(37,211,102,.18);color:#25d366;display:flex;align-items:center;justify-content:center;flex:none;font-size:20px}
 .v3notif small{display:block;color:var(--muted);margin-top:2px}
-#btnBell.hasnew{position:relative}#btnBell.hasnew::after{content:'';position:absolute;top:10px;right:11px;width:10px;height:10px;border-radius:50%;background:#ef4444}`
+#btnBell.hasnew{position:relative}#btnBell.hasnew::after{content:'';position:absolute;top:10px;right:11px;width:10px;height:10px;border-radius:50%;background:#ef4444}
+/* page is at least screen height, so the three-dots menu is not cut off on short pages */
+body{box-sizing:border-box;min-height:100vh;min-height:100dvh}`
 ];
 function zNotificationbellCss(n) {
   var s = document.createElement('style'); s.setAttribute('data-notificationbell', n); s.textContent = ZNOTIFICATIONBELL_CSS[n];
