@@ -759,7 +759,7 @@ function zChatsCss(n) {
         if (withChat && pinsGet().indexOf(c.phone) > -1) { r.classList.add('pinned'); r.appendChild(mk('span', 'pintag', '\uD83D\uDCCC Pinned')); }
         if (withChat && isMuted(c.phone)) r.classList.add('muted');
         r.appendChild(avatar(c));
-        var mid = mk('div', 'mid'); mid.appendChild(mk('b', '', shortUser(labelOf(c))));
+        var mid = mk('div', 'mid'); mid.appendChild(mk('b', '', (c.group || savedName(c.phone) || c.username) ? labelOf(c) : (c.hid ? 'Hidden number' : fmtPhone(c.phone))));
         if (withChat) { try { folderTags(c).forEach(function (t) { mid.lastChild.appendChild(t); }); } catch (e) {} }
         var pv = mk('span', '', withChat ? ((c.mine && !(!c.group && !isCallMsg(c.last))) ? 'You: ' : (!c.mine && c.group && c.from ? c.from + ': ' : '')) + previewOf(c.last) : c.phone);
         if (withChat && c.mine && !c.group && !isCallMsg(c.last)) { var tkl = tickEl(c.st === 0 ? 0 : (c.st || 1)); tkl.classList.add('lt'); pv.insertBefore(tkl, pv.firstChild); }

@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Zanply</title>
   <script>try{var __t=localStorage.getItem('zaply_apptheme');if(__t==='light'||__t==='dark')document.documentElement.setAttribute('data-theme',__t);var __d=__t==='dark'||(__t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.classList.add(__d?'isdark':'islight');}catch(e){}</script>
-  <script src="/chats.js?v=2"></script>
+  <script src="/chats.js?v=3"></script>
   <script src="/group.js?v=4"></script>
   <script src="/status.js?v=1"></script>
   <script src="/setting.js?v=1"></script>
@@ -124,7 +124,7 @@
     .row { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
     .av { flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--acc,#21c063); color: #06140c; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; }
     .row .mid { flex: 1; min-width: 0; }
-    .row .mid b { display: block; font-size: 16px; }
+    .row .mid b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .row .mid span { display: block; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .row time { color: var(--muted); font-size: 12px; }
     .empty { text-align: center; color: var(--muted); padding: 48px 12px; line-height: 1.5; }
