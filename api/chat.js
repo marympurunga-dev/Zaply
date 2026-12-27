@@ -1568,7 +1568,8 @@ module.exports = async (req, res) => {
         const ps = {}; pr.forEach((r) => { ps[r.phone] = parseExtra(r.extra).pset || {}; });
         const mine = ps[me] || {}, theirs = ps[b.to] || {};
         if (mine.hide_typing && (await isPremium(me))) return res.json({ ok: true });
-        const low = (v) => String(v || 'Contacts').toLowerCase();
+        /* typing shows to anyone you chat with, unless a narrower setting was chosen */
+        const low = (v) => String(v || 'Everyone').toLowerCase();
         if (!rulePass(low(mine.typ_see), await relation(me, b.to))) return res.json({ ok: true });
         if (!rulePass(low(theirs.typ_view), await relation(b.to, me))) return res.json({ ok: true });
         await rt.signal([b.to], 'typing', { from: me });
