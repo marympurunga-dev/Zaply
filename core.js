@@ -471,12 +471,33 @@
     /* ---------- real-time (Ably): instant messages, ticks, online / last seen ----------
        The server sends a tiny "something changed" signal; the app then fetches the real data exactly as before.
        If real-time is not connected the old polling keeps working, just a little slower to react. */
+    (function () {
+      var s = document.createElement('style');
+      s.textContent = '#threadView #thPhone.istyping{color:#25d366!important;font-weight:600}.tybub{align-self:flex-start;flex:none;width:max-content;margin:2px 0 6px 12px;padding:13px 14px;border-radius:4px 18px 18px 18px;background:#202c33;display:flex;gap:4px}html.islight .tybub{background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.15)}.tybub.hidden{display:none}.tybub i{width:8px;height:8px;border-radius:50%;background:#8696a0;animation:tybounce 1.2s infinite ease-in-out}.tybub i:nth-child(2){animation-delay:.15s}.tybub i:nth-child(3){animation-delay:.3s}@keyframes tybounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}';
+      document.head.appendChild(s);
+    })();
+    /* the "other person is typing" bubble, just under the last message */
+    window.zpTypingBubble = function (on) {
+      var b = document.getElementById('tyBub'), box = $('msgs');
+      if (!b) { if (!on) return; b = mk('div', 'tybub hidden'); b.id = 'tyBub'; b.setAttribute('aria-label', 'Typing'); b.appendChild(mk('i')); b.appendChild(mk('i')); b.appendChild(mk('i')); box.insertAdjacentElement('afterend', b); }
+      var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      b.classList.toggle('hidden', !on); if (atEnd) box.scrollTop = box.scrollHeight;
+    };
     var RT = (function () {
       var rt = null, selfCh = null, watched = {}, want = {}, authBusy = false, authAgain = false, chatsT = 0, retryT = 0;
       function up() { return !!(rt && rt.connection && rt.connection.state === 'connected'); }
       function watchList() { return Object.keys(want).slice(-40); }
       /* inside a chat the list is hidden, so let the message load first */
       function refreshChats() { clearTimeout(chatsT); chatsT = setTimeout(function () { try { loadChats(); } catch (e) {} }, openWith ? 1500 : 120); }
+      /* who is typing now, so the chat list can say so on their row */
+      var typT = {};
+      window.zpTypers = {};
+      function listTyping(who, on) {
+        clearTimeout(typT[who]);
+        if (on) { window.zpTypers[who] = 1; typT[who] = setTimeout(function () { listTyping(who, false); }, 5000); }
+        else delete window.zpTypers[who];
+        try { renderChats(); } catch (e) {}
+      }
       function showLive(who, lm) {
         E2E.decrypt(who, lm.body).then(function (t) {
           /* only if nothing is missing before it; otherwise the normal fetch brings everything in order */
@@ -490,9 +511,11 @@
       function onInbox(m) {
         var from = m && m.data && m.data.from;
         if (m && m.name === 'typing') {
-          if (from && from === openWith) { try { var tp = $('thPhone'); tp.textContent = 'typing\u2026'; tp.classList.add('pon'); window.__typWho = from; window.__typUntil = Date.now() + 4000; clearTimeout(window.__typT); window.__typT = setTimeout(function () { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} }, 4000); } catch (e) {} }
+          if (from) listTyping(from, true);
+          if (from && from === openWith) { try { var tp = $('thPhone'); tp.textContent = 'typing....'; tp.classList.add('pon', 'istyping'); window.zpTypingBubble(true); window.__typWho = from; window.__typUntil = Date.now() + 5000; clearTimeout(window.__typT); window.__typT = setTimeout(function () { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} }, 5000); } catch (e) {} }
           return;
         }
+        if (from && window.zpTypers[from]) listTyping(from, false);
         if (from && from === window.__typWho && Date.now() < window.__typUntil) { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} } /* their message arrived: typing is over */
         if (openWith && (from === openWith || !from)) {
           var lm = m && m.name === 'msg' && m.data && m.data.m;

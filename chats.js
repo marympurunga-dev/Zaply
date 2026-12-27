@@ -766,6 +766,7 @@ function zChatsCss(n) {
         if (withChat) { try { folderTags(c).forEach(function (t) { mid.lastChild.appendChild(t); }); } catch (e) {} }
         var pv = mk('span', '', withChat ? ((c.mine && !(!c.group && !isCallMsg(c.last))) ? 'You: ' : (!c.mine && c.group && c.from ? c.from + ': ' : '')) + previewOf(c.last) : c.phone);
         if (withChat && c.mine && !c.group && !isCallMsg(c.last)) { var tkl = tickEl(c.st === 0 ? 0 : (c.st || 1)); tkl.classList.add('lt'); pv.insertBefore(tkl, pv.firstChild); }
+        if (withChat && !c.group && window.zpTypers && window.zpTypers[c.phone]) { pv.textContent = 'typing...'; pv.style.cssText = 'color:#25d366;font-weight:600'; }
         mid.appendChild(pv);
         r.appendChild(mid);
         if (withChat) {
@@ -1069,7 +1070,7 @@ function zChatsCss(n) {
       if (ph !== openWith || isGroupId(ph)) return; var t = presText(p);
       $('thAv').classList.toggle('onl', t === 'online');
       if (window.__typWho === ph && Date.now() < window.__typUntil) return; /* keep "typing\u2026" on screen */
-      $('thPhone').textContent = t; $('thPhone').classList.toggle('pon', t === 'online');
+      $('thPhone').textContent = t; $('thPhone').classList.remove('istyping'); if (window.zpTypingBubble) window.zpTypingBubble(false); $('thPhone').classList.toggle('pon', t === 'online');
     }
     /* what to show the instant a chat opens: "online" if we already know they are online (chat list / real-time),
        otherwise their saved last seen, otherwise nothing (never a stale "last seen" for someone who is online) */
@@ -1132,7 +1133,7 @@ function zChatsCss(n) {
     function openThread(u) {
       if ($('threadView').classList.contains('hidden')) pushOv(closeThread);
       markSeen(u.phone); openWith = u.phone; try { window.zpLastChat = u.phone; window.zpPeerWall && window.zpPeerWall(u.phone); } catch (e) {} saveScreen(); lastId = 0; $('msgs').innerHTML = ''; thCache = []; gameEls = {}; openUser = u;
-      var svn = u.group ? '' : savedName(u.phone); if (svn) u.name = svn; $('thName').textContent = shortUser(labelOf(u)); $('thPhone').textContent = ''; $('thPhone').classList.remove('pon'); window.__typUntil = 0; $('thAv').classList.remove('onl'); setAv($('thAv'), u);
+      var svn = u.group ? '' : savedName(u.phone); if (svn) u.name = svn; $('thName').textContent = shortUser(labelOf(u)); $('thPhone').textContent = ''; $('thPhone').classList.remove('pon', 'istyping'); if (window.zpTypingBubble) window.zpTypingBubble(false); window.__typUntil = 0; $('thAv').classList.remove('onl'); setAv($('thAv'), u);
       $('thVideo').style.display = u.group ? 'none' : ''; $('thAudio').style.display = u.group ? 'none' : '';
       curBlocked = false; setBlockedUI();
       try { applyGroupSend(u.group ? u.phone : null); } catch (e) {}
