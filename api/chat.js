@@ -1718,7 +1718,16 @@ module.exports = async (req, res) => {
           if (e && e.code === 'ER_BAD_FIELD_ERROR') [r] = await plainInsert(); else throw e;
         }
       }
-      await rt.signal([b.to], 'msg', { from: me });
+      /* send the message itself (encrypted as received) so an open chat can show it at once.
+         prev = the message before it, so the app never skips one it has not received. Ably limits event size, so big bodies are fetched. */
+      const live = { from: me };
+      if (rt.on() && body.length <= 16000) {
+        try {
+          const [pv] = await db().query('SELECT MAX(id) AS id FROM messages WHERE ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?)) AND id < ?', [me, b.to, b.to, me, r.insertId]);
+          live.m = { id: Number(r.insertId), prev: Number(pv[0] && pv[0].id) || 0, body, at: new Date().toISOString() };
+        } catch (e) {}
+      }
+      await rt.signal([b.to], 'msg', live);
       await notify(me, b.to, body);
       await bizAutoReply(me, b.to, r.insertId);
       return res.json({ message: { id: r.insertId, mine: true, body, at: new Date().toISOString(), st: 1 } });
