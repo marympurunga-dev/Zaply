@@ -73,7 +73,7 @@ function zComposerCss(n) {
       $('btnPlus').addEventListener('click', function () { $('emojiBox').classList.add('hidden'); $('plusMenu').classList.toggle('hidden'); });
       $('btnCamera').addEventListener('click', function () { if (openWith) { camChat = openWith; $('fileCam').click(); } });
       $('btnGallery').addEventListener('click', function () { if (openWith) { camChat = openWith; $('fileImg').click(); } });
-      $('btnMic').addEventListener('click', function () { startRec(); });
+      $('btnMic').addEventListener('click', function () { startRec(); }); /* press-and-hold is handled in voice.js */
       $('btnEmoji').addEventListener('click', function () { $('plusMenu').classList.add('hidden'); $('emojiBox').classList.toggle('hidden'); });
       $('btnLike').addEventListener('click', function () { if (openWith) queueMsg(openWith, '\ud83d\udc4d'); });
         /* Message box: when you start typing it takes the space of the side buttons (they fold into a ">" button), like a chat app should. */

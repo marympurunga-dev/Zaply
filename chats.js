@@ -222,7 +222,10 @@ String.raw`#threadView{background:#0b1115!important}`,
 String.raw`#threadView .th-head{background:#0e1519!important;border:0!important;box-shadow:none!important;min-height:64px;align-items:center;gap:0!important;padding:calc(8px + env(safe-area-inset-top,0px)) 4px 8px 2px!important}
 #threadView .th-head #thBack{color:#fff!important;padding:8px 2px 8px 6px!important}
 #threadView .th-head .av{width:42px!important;height:42px!important;font-size:18px!important;margin:0 12px 0 4px!important;border-radius:50%!important;box-shadow:none!important}
-#threadView .th-head:has(#thPhone.pon) #thAv::after{display:none!important}
+#threadView .th-head #thAv{position:relative;overflow:visible}
+html body #threadView .th-head #thAv.onl::after{content:'';display:block!important;position:absolute;right:-1px;bottom:-1px;width:10px!important;height:10px!important;border-radius:50%;background:#25d366;border:2px solid var(--card,#fff)!important}
+#threadView .th-head:has(#thPhone.pon) #thAv:not(.onl)::after{display:none!important}
+html body #threadView #thHeadBar.th-head .thinfo small.pon{color:#1fa855!important}
 #threadView .th-head .thinfo{flex:1;min-width:0}
 #threadView #thName{color:#fff!important;font-size:21px!important;font-weight:500!important}
 #threadView #thPhone{color:#8696a0!important;font-size:13px!important}
@@ -921,17 +924,27 @@ function zChatsCss(n) {
     function addMsg(m) {
       if (m.id <= lastId) return false;
       lastId = m.id; if (msgExpired(m)) return false; thCache.push(m);
+      var b = buildBubble(m); if (b) $('msgs').appendChild(b);
+      return true;
+    }
+    var REPLY_RE = /^\u21A9 \u201C([^\n]*)\u201D\n/;
+    function buildBubble(m) {
       var wasCall = isCallMsg(m.body);
       if (isCallMsg(m.body)) { if (!m.mine) ringFor(m.body, m.at, openUser); m = Object.assign({}, m, { body: '\ud83d\udcde Call' }); }
       var b, bd = typeof m.body === 'string' ? m.body : '';
-      if (bd.indexOf('__game__') === 0) { b = renderGame(m); if (!b) return true; }
+      if (bd === '__deleted__') b = mk('div', 'bub gone' + (m.mine ? ' mine' : ''), previewOf(bd));
+      else if (bd.indexOf('__game__') === 0) { b = renderGame(m); if (!b) return null; }
       else if (bd.indexOf('__chpost__') === 0 && window.chRefCard) b = window.chRefCard(m);
       else if (bd.indexOf('__media__') === 0) b = renderMedia(m);
       else if (bd.indexOf('__album__') === 0) b = renderAlbum(m);
       else if (bd.indexOf('__loc__') === 0) b = renderLoc(m);
-      else b = mk('div', 'bub' + (m.mine ? ' mine' : '') + (isStickerBody(m.body) ? ' stk' : ''), m.body);
-      var sm = mk('small', '', hhmm(m.at)); b.appendChild(sm);
-      if (m.mine && m.st && !wasCall && bd.indexOf('__game__') !== 0 && !(openUser && openUser.group)) sm.appendChild(tickEl(m.st));
+      else {
+        b = mk('div', 'bub' + (m.mine ? ' mine' : '') + (isStickerBody(m.body) ? ' stk' : ''), m.body);
+        /* a reply travels as ordinary text with the quote on its first line; draw that line as a tappable quote */
+        var rq = REPLY_RE.exec(bd); if (rq) { b.textContent = ''; b.appendChild(mk('span', 'rq', '\u21A9 \u201C' + rq[1] + '\u201D')); b.appendChild(document.createTextNode(bd.slice(rq[0].length))); }
+      }
+      var sm = mk('small', '', (m.edited && openWith && !/^c:/.test(openWith) ? 'edited ' : '') + hhmm(m.at)); b.appendChild(sm);
+      if (m.mine && m.st && !wasCall && bd !== '__deleted__' && bd.indexOf('__game__') !== 0 && !(openUser && openUser.group)) sm.appendChild(tickEl(m.st));
       if (m.id) b.setAttribute('data-id', String(m.id)); if (m.views != null) b.setAttribute('data-views', String(m.views)); if (m.edited) b.setAttribute('data-ed', '1');
       if (m.id && openWith && keptMap(openWith)[m.id]) b.classList.add('kept');
       if (openUser && openUser.group && !m.mine && m.from) b.insertBefore(mk('span', 'gfrom', m.from), b.firstChild);
@@ -939,13 +952,52 @@ function zChatsCss(n) {
       if (m.id && openWith && /^c:/.test(openWith) && window.chanRxRow) b.appendChild(window.chanRxRow(m.id));
       if (m.id && openWith && /^c:/.test(openWith) && window.chDiscBtn) { try { b.appendChild(window.chDiscBtn(m.id)); } catch (e) {} }
       b.setAttribute('data-at', String(new Date(m.at).getTime())); if (Date.now() - new Date(m.at).getTime() < 15000) b.classList.add('fresh');
-      $('msgs').appendChild(b);
-      return true;
+      paintRx(b, m.rx);
+      return b;
+    }
+    function paintRx(b, rx) {
+      var old = b.querySelector('.mrxw'); if (old) old.remove();
+      var list = rx ? [rx.them, rx.me].filter(Boolean) : []; if (!list.length) return;
+      var n = {}; list.forEach(function (e) { n[e] = (n[e] || 0) + 1; });
+      var chip = mk('button', 'mrx' + (rx.me ? ' own' : '')); chip.type = 'button';
+      Object.keys(n).forEach(function (e) { var s = mk('span', '', e); s.appendChild(mk('i', '', String(n[e]))); chip.appendChild(s); });
+      chip.setAttribute('aria-label', 'Reactions: ' + Object.keys(n).map(function (e) { return e + ' ' + n[e]; }).join(', ') + '. Tap to see who reacted');
+      var line = mk('div', 'mrxw'); line.appendChild(chip); b.appendChild(line); /* a full-width line, so the chip always sits under the message */
+    }
+    /* draw one message again after it was edited, deleted or reacted to */
+    function repaintMsg(m, whole) {
+      var el = document.querySelector('#msgs .bub[data-id="' + m.id + '"]'); if (!el) return;
+      if (!whole) return paintRx(el, m.rx);
+      var n = buildBubble(m); if (!n) return; n.classList.remove('fresh'); if (el.classList.contains('vsel')) n.classList.add('vsel'); el.replaceWith(n);
+    }
+    function setDeleted(m, ph) {
+      m.body = '__deleted__'; m.del = 1; m.edited = false; m.rx = null;
+      var km = keptMap(ph); if (km[m.id]) { delete km[m.id]; lsSet('zaply_kept_' + ph, km); }
+      var pm = lsGet('zaply_pm_' + ph, null); if (pm && pm.id === m.id) { lsSet('zaply_pm_' + ph, null); if (window.ZV3) window.ZV3.pinBarUpdate(); }
+      repaintMsg(m, true);
+    }
+    /* what the server says changed since a message was loaded */
+    function applyChanges(changes, ids, who) {
+      var jobs = thCache.filter(function (m) { return m && ids.indexOf(m.id) > -1; }).map(function (m) {
+        var c = changes[m.id] || {}, rx = c.rx && (c.rx.me || c.rx.them) ? c.rx : null;
+        if (c.d) { if (m.del) return null; setDeleted(m, who); return true; }
+        if (window.zRxPending && window.zRxPending[m.id]) rx = m.rx || null; /* my own change is still on its way */
+        var rxNew = JSON.stringify(rx) !== JSON.stringify(m.rx || null);
+        return (c.e ? E2E.decrypt(who, c.body) : Promise.resolve(null)).then(function (t) {
+          if (who !== openWith) return false;
+          var edited = t != null && (t !== m.body || !m.edited);
+          if (edited) { m.body = t; m.edited = true; }
+          if (rxNew) m.rx = rx;
+          if (edited || rxNew) repaintMsg(m, edited);
+          return edited || rxNew;
+        }, function () { return false; });
+      }).filter(Boolean);
+      return Promise.all(jobs).then(function (done) { if (who === openWith && done.some(Boolean)) saveThread(who); });
     }
     /* message ticks: 1 grey = sent, 2 grey = delivered (their app is open), 2 blue = read */
     function tickEl(st) {
       if (st >= 3 && localStorage.getItem('zaply_rr') === 'off') st = 2;
-      var s = document.createElement('span'); s.className = 'tk' + (st >= 3 ? ' r' : '');
+      var s = document.createElement('span'); s.className = 'tk' + (st >= 3 ? ' r' : ''); s.title = st >= 3 ? 'Read' : st === 2 ? 'Delivered' : st === 1 ? 'Sent' : 'Sending'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', s.title);
       if (!st || st < 1) { s.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.4V8l2.4 1.5"/></svg>'; return s; }
       s.innerHTML = st >= 2
         ? '<svg viewBox="0 0 20 12" width="20" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.2 6.4l3.4 3.4L11 1.6"/><path d="M6.4 6.4l3.4 3.4 6.4-8.2"/></svg>'
@@ -969,8 +1021,10 @@ function zChatsCss(n) {
       if (fmBusy && Date.now() - fmBusy < 5000) { fmAgain = true; return; } fmBusy = Date.now();
       var track = /^c:/.test(who) ? ((window.chFeed && window.chFeed.track) ? window.chFeed.track(who) : thCache.filter(function (m) { return m && typeof m.id === 'number'; }).map(function (m) { return m.id; }).slice(-40)) : isGroupId(who) ? [] : thCache.filter(function (m) { return m && m.mine && m.st && m.st < 3 && typeof m.id === 'number'; }).map(function (m) { return m.id; }).slice(-100);
       var tk = null;
-      chatCall('history', { with: who, after: lastId, track: track }).then(function (res) {
-        tk = res.ticks || null;
+      var dm = !/^c:/.test(who) && !isGroupId(who), have = dm ? thCache.filter(function (m) { return m && typeof m.id === 'number'; }).map(function (m) { return m.id; }).slice(-200) : [];
+      var seen = chatOnScreen(); unseenFetch = !seen;
+      chatCall('history', { with: who, after: lastId, track: track, have: have, seen: seen }).then(function (res) {
+        tk = res.ticks || null; var chg = res.changes || null;
         try { if (window.chFeed) window.chFeed.res(who, res); } catch (e) {}
         if (res.rx) { try { window.chanRxMerge(res.rx); } catch (e) {} }
         if (res.vw) { try { window.chanViewsMerge(res.vw); } catch (e) {} }
@@ -980,18 +1034,27 @@ function zChatsCss(n) {
         return Promise.all(res.messages.map(function (m) {
           if (isGroupId(who) || isCallMsg(m.body)) return m;
           return E2E.decrypt(who, m.body).then(function (t) { return Object.assign({}, m, { body: t }); });
-        }));
+        })).then(function (msgs) { msgs.chg = chg; return msgs; });
       }).then(function (msgs) {
         if (who !== openWith) return;
         var added = false, addedN = 0, wasNear = window.chFeed ? window.chFeed.near(who) : true;
         msgs.forEach(function (m) { if (addMsg(m)) { added = true; addedN++; if (!m.mine && Date.now() - new Date(m.at).getTime() < 20000 && !isCallMsg(m.body)) { try { incomingFx(isGroupId(who), who); } catch (e) {} } } });
         if (tk) applyTicks(tk, who);
+        if (msgs.chg) applyChanges(msgs.chg, have.concat(msgs.map(function (m) { return m.id; })), who);
         var feedOn = !!(window.chFeed && /^c:/.test(who));
         if (added) { if (!feedOn) $('msgs').scrollTop = $('msgs').scrollHeight; saveThread(who); try { localStorage.setItem('zaply_sid_' + who, String(lastId)); } catch (e) {} }
         if (feedOn) { try { window.chFeed.after(who, wasNear, addedN); } catch (e) {} }
       }).catch(function () { try { if (window.chFeed && /^c:/.test(who)) window.chFeed.fail(who); } catch (e) {} }).then(function () { fmBusy = 0; if (fmAgain) { fmAgain = false; fetchMsgs(); } });
     }
-    var fmBusy = 0, fmAgain = false;
+    var fmBusy = 0, fmAgain = false, unseenFetch = false;
+    /* is the person really looking at this chat? (app in front, and nothing such as a page or the app lock covering the messages) */
+    function chatOnScreen() {
+      try {
+        if (document.visibilityState !== 'visible' || $('threadView').classList.contains('hidden')) return false;
+        var r = $('msgs').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!hit && $('threadView').contains(hit);
+      } catch (e) { return false; }
+    }
 
     /* ----- online / last seen (header of a chat) ----- */
     function presText(p) {
@@ -1002,7 +1065,12 @@ function zChatsCss(n) {
       if (d.getTime() >= t0 - 864e5) return 'last seen yesterday at ' + tm;
       return 'last seen ' + d.toLocaleDateString() + ' at ' + tm;
     }
-    function presShow(ph, p) { if (ph !== openWith || isGroupId(ph)) return; var t = presText(p); $('thPhone').textContent = t; $('thPhone').classList.toggle('pon', t === 'online'); }
+    function presShow(ph, p) {
+      if (ph !== openWith || isGroupId(ph)) return; var t = presText(p);
+      $('thAv').classList.toggle('onl', t === 'online');
+      if (window.__typWho === ph && Date.now() < window.__typUntil) return; /* keep "typing\u2026" on screen */
+      $('thPhone').textContent = t; $('thPhone').classList.toggle('pon', t === 'online');
+    }
     /* what to show the instant a chat opens: "online" if we already know they are online (chat list / real-time),
        otherwise their saved last seen, otherwise nothing (never a stale "last seen" for someone who is online) */
     function presOpenNow(ph) {
@@ -1064,7 +1132,7 @@ function zChatsCss(n) {
     function openThread(u) {
       if ($('threadView').classList.contains('hidden')) pushOv(closeThread);
       markSeen(u.phone); openWith = u.phone; try { window.zpLastChat = u.phone; window.zpPeerWall && window.zpPeerWall(u.phone); } catch (e) {} saveScreen(); lastId = 0; $('msgs').innerHTML = ''; thCache = []; gameEls = {}; openUser = u;
-      var svn = u.group ? '' : savedName(u.phone); if (svn) u.name = svn; $('thName').textContent = shortUser(labelOf(u)); $('thPhone').textContent = ''; $('thPhone').classList.remove('pon'); setAv($('thAv'), u);
+      var svn = u.group ? '' : savedName(u.phone); if (svn) u.name = svn; $('thName').textContent = shortUser(labelOf(u)); $('thPhone').textContent = ''; $('thPhone').classList.remove('pon'); window.__typUntil = 0; $('thAv').classList.remove('onl'); setAv($('thAv'), u);
       $('thVideo').style.display = u.group ? 'none' : ''; $('thAudio').style.display = u.group ? 'none' : '';
       curBlocked = false; setBlockedUI();
       try { applyGroupSend(u.group ? u.phone : null); } catch (e) {}
@@ -1102,7 +1170,28 @@ function zChatsCss(n) {
     function setOutbox(a) { try { localStorage.setItem('zaply_out', JSON.stringify(a)); } catch (e) {} }
     function pendBubble(it) {
       var b = mk('div', 'bub mine pending', previewOf(it.body, true)); b.setAttribute('data-t', it.t); var psm = mk('small', '', hhmm(parseInt(it.t, 10) || Date.now())); psm.appendChild(tickEl(0)); b.appendChild(psm);
+      paintFail(b, it);
       $('msgs').appendChild(b); $('msgs').scrollTop = $('msgs').scrollHeight;
+    }
+    /* a message the server has not accepted: say so, and offer Retry and Delete */
+    function paintFail(b, it) {
+      var old = b.querySelector('.msfail'); if (old) old.remove();
+      b.classList.toggle('failed', !!it.f); b.classList.toggle('msbad', !!it.f); if (!it.f) return;
+      var row = mk('div', 'msfail'); row.setAttribute('role', 'alert'); row.appendChild(mk('span', '', '\u26A0 Not sent. ' + it.f));
+      var again = mk('button', '', 'Retry'), del = mk('button', '', 'Delete'); again.type = del.type = 'button';
+      again.addEventListener('click', function (e) { e.stopPropagation(); retryMsg(it.t); });
+      del.addEventListener('click', function (e) { e.stopPropagation(); zconfirm('Delete this unsent message?', function () { dropPending(it); }, 'Delete'); });
+      row.appendChild(again); row.appendChild(del); b.appendChild(row);
+    }
+    function patchOut(t, fn) {
+      var a = outbox(), hit = null; a.forEach(function (x) { if (x.t === t) { fn(x); hit = x; } }); setOutbox(a);
+      var el = document.querySelector('.bub[data-t="' + t + '"]'); if (!el || !hit) return;
+      var box = $('msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+      paintFail(el, hit); if (atEnd) box.scrollTop = box.scrollHeight; /* keep Retry and Delete above the composer */
+    }
+    function retryMsg(t) {
+      patchOut(t, function (x) { delete x.f; delete x.n; delete x.net; });
+      if (navigator.onLine === false) toast('No internet. It will send when you are back online.'); flushOutbox();
     }
     function dropPending(it) {
       setOutbox(outbox().filter(function (x) { return x.t !== it.t; }));
@@ -1128,7 +1217,7 @@ function zChatsCss(n) {
     function deliverItem(it) {
       var plainBody = it.body;
       var prep = (isGroupId(it.to) || isCallMsg(plainBody)) ? Promise.resolve(plainBody) : E2E.encrypt(it.to, plainBody);
-      return prep.then(function (wire) { return chatCall('send', Object.assign(it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }, it.disc ? { disc: it.disc } : {})); }).then(function (res) { return { res: res, plainBody: plainBody }; });
+      return prep.then(function (wire) { return chatCall('send', Object.assign(it.silent ? { to: it.to, body: wire, silent: 1 } : { to: it.to, body: wire }, { cid: it.t }, it.disc ? { disc: it.disc } : {})); }).then(function (res) { return { res: res, plainBody: plainBody }; });
     }
     function afterDelivered(it, res, plainBody) {
       try { outgoingFx(); } catch (e) {}
@@ -1146,21 +1235,27 @@ function zChatsCss(n) {
       });
     }
     function flushOutbox() {
-      if (flushing) return; var a = outbox(); if (!a.length) return;
-      flushing = true; var it = a[0];
+      if (flushing) return; var it = outbox().filter(function (x) { return !x.f; })[0]; if (!it) return;
+      flushing = true;
       deliverItem(it).then(function (r) {
         dropPending(it); afterDelivered(it, r.res, r.plainBody);
         flushing = false; flushOutbox();
       }).catch(function (e) {
         flushing = false;
-        if (e && e.e2e) { dropPending(it); toast(e.message); flushOutbox(); return; }
-        if (e && e.status >= 400 && e.status < 500 && e.status !== 401) {
-          dropPending(it);
-          if (e.status === 403 || e.status === 404) { toast(e.message); if (e.blocked) { curBlocked = true; setBlockedUI(); } }
-          flushOutbox();
+        var status = (e && e.status) || 0;
+        if (status === 401) return;
+        /* refused for good: keep the message, marked as not sent, and carry on with the next one */
+        if ((e && e.e2e) || (status >= 400 && status < 500 && status !== 429)) {
+          patchOut(it.t, function (x) { x.f = e.message || 'The server did not accept it.'; });
+          if (e.blocked && it.to === openWith) { curBlocked = true; setBlockedUI(); }
+          return flushOutbox();
         }
+        /* no connection or a server problem: keep trying, but stop pretending after five attempts while online */
+        if (navigator.onLine === false) return;
+        patchOut(it.t, function (x) { x.n = (x.n || 0) + 1; if (x.n >= 5) { x.f = 'Could not reach the server.'; x.net = 1; } });
       });
     }
+    function retryOnline() { outbox().filter(function (x) { return x.net; }).forEach(function (x) { patchOut(x.t, function (y) { delete y.f; delete y.n; delete y.net; }); }); flushOutbox(); }
 
 
 
@@ -1175,8 +1270,10 @@ function zChatsCss(n) {
         if (openWith) fetchMsgs(); else if (!$('paneChats').classList.contains('hidden') && pollN % 2 === 0) loadChats();
       }, 1000);
       document.addEventListener('visibilitychange', function () { if (!document.hidden && !$('appView').classList.contains('hidden')) { if (openWith) fetchMsgs(); else loadChats(); } });
-      window.addEventListener('online', flushOutbox);
+      window.addEventListener('online', retryOnline);
       setInterval(flushOutbox, 5000);
+      /* messages fetched while the chat was not on screen are marked read once it is */
+      setInterval(function () { if (unseenFetch && openWith && chatOnScreen()) { unseenFetch = false; fetchMsgs(); } }, 1000);
     }
 
 /* ---------- Screen markup ----------

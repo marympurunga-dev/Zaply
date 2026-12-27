@@ -479,9 +479,10 @@
       function onInbox(m) {
         var from = m && m.data && m.data.from;
         if (m && m.name === 'typing') {
-          if (from && from === openWith) { try { var tp = $('thPhone'); tp.textContent = 'typing\u2026'; tp.classList.add('pon'); clearTimeout(window.__typT); window.__typT = setTimeout(function () { try { presShow(from, presOpenNow(from)); } catch (e) {} }, 4000); } catch (e) {} }
+          if (from && from === openWith) { try { var tp = $('thPhone'); tp.textContent = 'typing\u2026'; tp.classList.add('pon'); window.__typWho = from; window.__typUntil = Date.now() + 4000; clearTimeout(window.__typT); window.__typT = setTimeout(function () { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} }, 4000); } catch (e) {} }
           return;
         }
+        if (from && from === window.__typWho && Date.now() < window.__typUntil) { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} } /* their message arrived: typing is over */
         if (openWith && (from === openWith || !from)) fetchMsgs();
         refreshChats();
       }
@@ -732,7 +733,7 @@
     zMyprofileBind1(); /* Myprofile part 1: now in myprofile.js */
 
     zCallBind2(); /* Call part 2: now in call.js */
-    function fmtDur(s) { return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    function fmtDur(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
     zCallBind3(); /* Call part 3: now in call.js */
 
     zPushBind1(); /* Push part 1: now in push.js */

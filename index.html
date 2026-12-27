@@ -10,7 +10,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <title>Zanply</title>
   <script>try{var __t=localStorage.getItem('zaply_apptheme');if(__t==='light'||__t==='dark')document.documentElement.setAttribute('data-theme',__t);var __d=__t==='dark'||(__t!=='light'&&!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches));document.documentElement.classList.add(__d?'isdark':'islight');}catch(e){}</script>
-  <script src="/chats.js?v=2"></script>
+  <script src="/chats.js?v=4"></script>
   <script src="/group.js?v=4"></script>
   <script src="/status.js?v=1"></script>
   <script src="/setting.js?v=1"></script>
@@ -41,7 +41,7 @@
   <script src="/auth.js?v=2"></script>
   <script src="/countries.js?v=2"></script>
   <script src="/editor.js?v=1"></script>
-  <script src="/voice.js?v=1"></script>
+  <script src="/voice.js?v=2"></script>
   <script src="/location.js?v=1"></script>
   <script src="/games.js?v=2"></script>
   <script src="/stats.js?v=1"></script>
@@ -52,8 +52,8 @@
   <script src="/install.js?v=1"></script>
   <script src="/i18n.js?v=1"></script>
   <script src="/viewer.js?v=2"></script>
-  <script src="/media.js?v=1"></script>
-  <script src="/composer.js?v=1"></script>
+  <script src="/media.js?v=3"></script>
+  <script src="/composer.js?v=2"></script>
   <script src="/myprofile.js?v=1"></script>
   <script src="/chatlock.js?v=1"></script>
   <script src="/chatselect.js?v=1"></script>
@@ -61,7 +61,7 @@
   <script src="/chatmenu.js?v=1"></script>
   <script src="/attach.js?v=1"></script>
   <script src="/chatinfo.js?v=1"></script>
-  <script src="/msgmenu.js?v=1"></script>
+  <script src="/msgmenu.js?v=5"></script>
   <script src="/applock.js?v=1"></script>
   <style>
     :root {
@@ -549,13 +549,17 @@ html.noanim-stk .stkbar,html.noanim-stk .stkbar *,html.noanim-stk #msgs .bub.stk
   <div id="netBanner" class="netb hidden"><span>No internet connection</span><button id="netRetry">Try again</button></div>
 
   <script src="https://cdn.ably.com/lib/ably.min-1.js" async onerror="window.__ablyFail=(window.__ablyFail||'')+'cdn.ably.com ';var s=document.createElement('script');s.async=true;s.src='https://cdn.jsdelivr.net/npm/ably@1.2.50/build/ably.min-1.js';s.onerror=function(){window.__ablyFail+='jsdelivr ';var t=document.createElement('script');t.async=true;t.src='https://unpkg.com/ably@1.2.50/build/ably.min-1.js';t.onerror=function(){window.__ablyFail+='unpkg'};document.head.appendChild(t)};document.head.appendChild(s)"></script>
-  <script src="/core.js?v=1"></script>
+  <script src="/core.js?v=3"></script>
 <script src="/channel.js?v=3"></script>
 <script>zStatusCss(6)</script>
 <script>zStatusCss(7)</script>
 <script>zMediaCss(5)</script>
 <script>zStatusCss(8)</script><script>zChannelCss(0)</script>
 <script src="/log.js?v=1"></script>
+<script src="/shared.js?v=1"></script>
+<script src="/clearfiles.js?v=1"></script>
+<script src="/privacyfix.js?v=1"></script>
+<script src="/polish.js?v=1"></script>
 <script>zStatusInit()</script>
 <script src="/safety.js?v=1"></script>
 <div id="fbCaptcha"></div>

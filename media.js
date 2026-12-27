@@ -43,6 +43,7 @@ function zMediaCss(n) {
     function parseTail(body, n) { try { return JSON.parse(body.slice(n)); } catch (e) { return null; } }
     function previewOf(b, pending) {
       if (typeof b !== 'string') return '';
+      if (b === '__deleted__') return '\ud83d\udeab This message was deleted';
       if (b.indexOf('__call__') === 0) return '\ud83d\udcde Call';
       if (b.indexOf('__loc__') === 0) { var lc0 = parseTail(b, 7); return '\ud83d\udccd ' + ((lc0 && lc0.t) ? String(lc0.t).replace(/\s+/g, ' ').slice(0, 60) : 'Location'); }
       if (b.indexOf('__fwd__') === 0) { var fw0 = parseTail(b, 7) || {}; return '\u21AA ' + String(fw0.t || 'Forwarded post').replace(/\s+/g, ' ').slice(0, 60); }
@@ -215,9 +216,24 @@ function zMediaCss(n) {
     /* ---------- part 2 of 2 (was lines 1810-1921 of the main script) ---------- */
     var curAudio, curBtn, FWD_SVG, ONE_SVG, MIC_SVG, PLAY_SVG, VID_SVG, DLD_SVG;
     function stopAudio() { if (curAudio) { try { curAudio.pause(); } catch (e) {} curAudio = null; } if (curBtn) { curBtn.textContent = '\u25b6'; curBtn = null; } }
-    function waveBars(seed) {
+    function waveBars(seed, peaks) {
       var h = 7, i; seed = String(seed || 'x'); for (i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-      var w = mk('div', 'wv'); for (i = 0; i < 34; i++) { h = (h * 1664525 + 1013904223) >>> 0; var bar = mk('i'); bar.style.height = (4 + (h >>> 24) % 18) + 'px'; w.appendChild(bar); } return w;
+      var real = /^\d{34}$/.test(peaks || ''); /* messages recorded before the waveform was measured keep the plain bars */
+      var w = mk('div', 'wv'); for (i = 0; i < 34; i++) { h = (h * 1664525 + 1013904223) >>> 0; var bar = mk('i'); bar.style.height = (real ? 4 + (+peaks[i]) * 2 : 4 + (h >>> 24) % 18) + 'px'; w.appendChild(bar); } return w;
+    }
+    /* playback speed, the same for every voice message */
+    function voiceRate() { var r = 1; try { r = +localStorage.getItem('zaply_rate') || 1; } catch (e) {} return r === 1.5 || r === 2 ? r : 1; }
+    function nextRate() {
+      var r = voiceRate(); r = r === 1 ? 1.5 : r === 1.5 ? 2 : 1; try { localStorage.setItem('zaply_rate', String(r)); } catch (e) {}
+      if (curAudio) curAudio.playbackRate = r;
+      Array.prototype.forEach.call(document.querySelectorAll('.mrate'), function (b) { b.textContent = r + '\u00d7'; });
+    }
+    /* received voice messages not yet played on this phone (only ones that arrived after this feature did) */
+    function heardMap() { try { return JSON.parse(localStorage.getItem('zaply_heard') || '{}') || {}; } catch (e) { return {}; } }
+    function voiceSince() { try { var t = +localStorage.getItem('zaply_heard_since'); if (!t) { t = Date.now(); localStorage.setItem('zaply_heard_since', String(t)); } return t; } catch (e) { return Infinity; } }
+    function markHeard(id, el) {
+      var h = heardMap(); if (!h[id]) { h[id] = 1; var k = Object.keys(h); if (k.length > 2000) delete h[k[0]]; try { localStorage.setItem('zaply_heard', JSON.stringify(h)); } catch (e) {} }
+      if (el) { el.classList.remove('unplayed'); var d = el.querySelector('.mnew'); if (d) d.remove(); }
     }
     function renderMedia(m) {
       var meta = parseTail(m.body, 9), chat = openWith, b = mk('div', 'bub media' + (m.mine ? ' mine' : ''));
@@ -287,18 +303,23 @@ function zMediaCss(n) {
         var row = mk('div', 'maud ' + (m.mine ? 'mine' : 'rx')), btn = mk('button', 'mplay', '\u25b6'), bar = mk('div', 'mbar'), kn = mk('i', 'kn'), dur = mk('span', 'mdur', fmtDur(meta.d));
         var av = mk('div', 'mav'), who = m.mine ? (window.zMyStoryAv ? window.zMyStoryAv() : avatar({ phone: myPhone, name: 'Me' })) : avatar(openUser || { phone: chat, name: chat });
         av.appendChild(who); var mc = mk('span', 'mmic'); mc.innerHTML = MIC_SVG; av.appendChild(mc);
-        bar.appendChild(waveBars(meta.id || m.id)); bar.appendChild(kn);
+        bar.appendChild(waveBars(meta.id || m.id, meta.p)); bar.appendChild(kn);
         if (!m.mine && autoDl('audio')) mediaBlob(meta, chat).catch(function () {});
         row.appendChild(av); row.appendChild(btn); row.appendChild(bar); row.appendChild(dur); b.appendChild(row);
+        var foot = mk('div', 'mfoot'); row.appendChild(foot); foot.appendChild(dur);
+        var rate = mk('button', 'mrate', voiceRate() + '\u00d7'); rate.type = 'button'; rate.setAttribute('aria-label', 'Playback speed'); rate.addEventListener('click', function (e) { e.stopPropagation(); nextRate(); }); foot.appendChild(rate);
+        if (!m.mine && m.at && new Date(m.at).getTime() > voiceSince() && !heardMap()[meta.id]) { row.classList.add('unplayed'); var dot = mk('span', 'mnew'); dot.title = 'Not played yet'; dot.setAttribute('role', 'img'); dot.setAttribute('aria-label', 'Not played yet'); foot.appendChild(dot); }
+        var paint = function (f) { Array.prototype.forEach.call(bar.querySelectorAll('.wv i'), function (x, n) { x.classList.toggle('on', n < f * 34); }); };
         btn.addEventListener('click', function () {
           if (curAudio && curAudio._id === meta.id) { if (curAudio.paused) curAudio.play(); else curAudio.pause(); return; }
           stopAudio(); btn.textContent = '\u2026';
           mediaObjUrl(meta, chat).then(function (url) {
-            var a = new Audio(url); a._id = meta.id; curAudio = a; curBtn = btn;
+            var a = new Audio(url); a._id = meta.id; curAudio = a; curBtn = btn; a.defaultPlaybackRate = a.playbackRate = voiceRate();
+            a.addEventListener('playing', function () { a.playbackRate = voiceRate(); if (!m.mine) markHeard(meta.id, row); });
             a.addEventListener('play', function () { btn.textContent = '\u23f8'; });
             a.addEventListener('pause', function () { if (!a.ended) btn.textContent = '\u25b6'; });
-            a.addEventListener('timeupdate', function () { kn.style.left = Math.min(100, a.currentTime / (meta.d || a.duration || 1) * 100) + '%'; dur.textContent = fmtDur(a.currentTime); });
-            a.addEventListener('ended', function () { btn.textContent = '\u25b6'; kn.style.left = '0'; dur.textContent = fmtDur(meta.d); });
+            a.addEventListener('timeupdate', function () { var f = a.currentTime / (meta.d || a.duration || 1); paint(f); kn.style.left = Math.min(100, f * 100) + '%'; dur.textContent = fmtDur(a.currentTime); });
+            a.addEventListener('ended', function () { btn.textContent = '\u25b6'; paint(0); kn.style.left = '0'; dur.textContent = fmtDur(meta.d); });
             return a.play();
           }).catch(function () { btn.textContent = '\u25b6'; toast('Could not play this voice message'); });
         });
@@ -325,6 +346,10 @@ function zMediaCss(n) {
       FWD_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M14 9V5l7 7-7 7v-4.1c-5 0-8.5 1.6-11 5.1 1-5 4-10 11-11z"/></svg>';
       ONE_SVG = '<svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.6 3.1" stroke-linecap="round"/><text x="12" y="16.6" text-anchor="middle" font-size="12.5" font-weight="700" fill="currentColor" font-family="sans-serif">1</text></svg>';
       MIC_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>';
+      var vs = document.createElement('style');
+      vs.textContent = '.maud .mfoot{grid-area:dur;display:flex;align-items:center;gap:8px;min-height:26px}html body #msgs .bub .maud button.mrate{width:auto;min-width:40px;min-height:24px;margin:0;padding:1px 8px!important;border:0;border-radius:999px;background:rgba(127,127,127,.25);color:inherit;font-size:12px!important;font-weight:700}' +
+        '#msgs .maud .mbar{min-width:0}#msgs .maud .wv{min-width:0}#msgs .maud .wv i{flex:1 1 0;min-width:1px;max-width:3px}.maud .wv i.on{opacity:1}.maud .mnew{width:9px;height:9px;border-radius:50%;background:#34b7f1}.maud.unplayed .kn{background:#34b7f1!important}.maud.unplayed .mmic{color:#34b7f1}';
+      document.head.appendChild(vs); voiceSince();
       PLAY_SVG = '<svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
       VID_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
       DLD_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';

@@ -60,7 +60,7 @@ function zMsgmenuInner(ico, P) {
   msBarEl.innerHTML = ib2('msBack', P.back, 'Back') + '<b id="msN">1</b>' + ib2('msReply', P.reply, 'Reply') + ib2('msStar', P.star, 'Star') + ib2('msPin', P.pin, 'Pin') + ib2('msDel', P.del, 'Delete') + ib2('msFwd', P.fwd, 'Forward') + ib2('msMore', P.dots, 'More');
   document.body.appendChild(msBarEl);
   function msMsgs() { return msSel.map(function (id) { return (thCache || []).filter(function (x) { return x && x.id === id; })[0]; }).filter(Boolean); }
-  function msTxt(m) { return (typeof m.body === 'string' && m.body.indexOf('__') !== 0) ? m.body : (typeof m.body === 'string' ? previewOf(m.body) : ''); }
+  function msTxt(m) { if (!m) return ''; return (typeof m.body === 'string' && m.body.indexOf('__') !== 0) ? m.body : (typeof m.body === 'string' ? previewOf(m.body) : ''); }
   function msPaint() {
     var on = msSel.length > 0; msBarEl.classList.toggle('on', on); $('msN').textContent = msSel.length;
     Array.prototype.forEach.call(document.querySelectorAll('#msgs .bub[data-id]'), function (b) { b.classList.toggle('vsel', msSel.indexOf(+b.getAttribute('data-id')) > -1); });
@@ -93,11 +93,28 @@ function zMsgmenuInner(ico, P) {
   /* reply */
   var replyBar = document.createElement('div'); replyBar.id = 'replyBar'; replyBar.innerHTML = '<span></span><button aria-label="Cancel">\u2715</button>'; $('comp').parentNode.insertBefore(replyBar, $('comp'));
   var replyTo = null;
-  replyBar.querySelector('button').addEventListener('click', function () { replyTo = null; replyBar.classList.remove('on'); });
+  var replyId = 0, QUOTE_RE = /^\u21A9 \u201C([^\n]*)\u201D\n/;
+  function noQuote(t) { return String(t).replace(QUOTE_RE, ''); }
+  function quoteOf(m) { return noQuote(msTxt(m)).replace(/\s+/g, ' ').slice(0, 60); }
+  function peerName() { try { return savedName(openUser.phone) || openUser.name || openUser.phone; } catch (e) { return 'Contact'; } }
+  function cancelReply() { replyTo = null; replyBar.classList.remove('on'); }
+  function startReply(m) {
+    if (editing) stopEdit();
+    replyTo = quoteOf(m); replyId = m.id;
+    var box = replyBar.firstChild; box.textContent = ''; box.appendChild(mk('b', '', m.mine ? 'You' : (openUser && openUser.group ? (m.from || 'Member') : peerName()))); box.appendChild(mk('small', '', replyTo));
+    replyBar.classList.add('on'); $('msgInput').focus();
+  }
+  function jumpTo(id) {
+    var el = id && document.querySelector('#msgs .bub[data-id="' + id + '"]'); if (!el) return toast('The original message is not available here');
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 1400);
+  }
+  replyBar.setAttribute('title', 'Tap to see the original message');
+  replyBar.querySelector('button').addEventListener('click', function (e) { e.stopPropagation(); cancelReply(); });
+  replyBar.addEventListener('click', function (e) { if (!e.target.closest('button')) jumpTo(replyId); });
   function applyReply() { if (!replyTo) return; var inp = $('msgInput'); if (inp.value.trim()) { inp.value = '\u21A9 \u201C' + replyTo + '\u201D\n' + inp.value; } replyTo = null; replyBar.classList.remove('on'); }
   $('btnSendMsg').addEventListener('click', applyReply, true);
   var _sm = sendMsg; sendMsg = function () { applyReply(); return _sm.apply(this, arguments); };
-  $('msReply').addEventListener('click', function () { var m = msMsgs()[0]; if (!m) return; replyTo = msTxt(m).replace(/\s+/g, ' ').slice(0, 60); replyBar.firstChild.textContent = '\u21A9 ' + replyTo; replyBar.classList.add('on'); msClear(); $('msgInput').focus(); });
+  $('msReply').addEventListener('click', function () { var m = msMsgs()[0]; if (!m) return; msClear(); startReply(m); });
   $('msStar').addEventListener('click', function () {
     var ph = openWith, map = keptMap(ph), ms = msMsgs(), all = ms.every(function (m) { return map[m.id]; });
     ms.forEach(function (m) { if (all) delete map[m.id]; else map[m.id] = { body: m.body, at: m.at, mine: !!m.mine }; var el = document.querySelector('#msgs .bub[data-id="' + m.id + '"]'); if (el) el.classList.toggle('kept', !all); });
@@ -109,7 +126,183 @@ function zMsgmenuInner(ico, P) {
       var m = delMap(); ids.forEach(function (i) { m[i] = 1; var el = document.querySelector('#msgs .bub[data-id="' + i + '"]'); if (el) el.remove(); }); lsSet('zaply_del_' + openWith, m); msClear(); toast('Deleted', true);
     }, 'Delete');
   });
-  $('msFwd').addEventListener('click', function () { var t = msMsgs().map(msTxt).filter(Boolean).join('\n'); msClear(); openForward(t); });
+  $('msFwd').addEventListener('click', function () {
+    if ($('threadView').classList.contains('chanview')) { var t = msMsgs().map(msTxt).filter(Boolean).join('\n'); msClear(); return openForward(t); }
+    var list = msMsgs().filter(canForward).sort(function (a, b) { return a.id - b.id; }), chat = openWith; msClear();
+    if (!list.length) return toast('Nothing to forward');
+    openForward(function (ph) {
+      list.reduce(function (p, m) {
+        return p.then(function () {
+          var bd = String(m.body);
+          if (bd.indexOf('__media__') !== 0) return queueMsg(ph, bd.indexOf('__') === 0 && bd.indexOf('__loc__') !== 0 && bd.indexOf('__fwd__') !== 0 ? previewOf(bd) : bd);
+          var meta = parseTail(bd, 9);
+          return mediaBlob(meta, chat).then(function (bl) { var mt = Object.assign({}, meta); ['id', 'c', 'e', 'vo'].forEach(function (k) { delete mt[k]; }); return sendMedia(ph, meta.k, new Blob([bl], { type: meta.m || '' }), mt); }).catch(function () { toast('Could not forward that'); });
+        });
+      }, Promise.resolve());
+    });
+  });
+  function canForward(m) { var b = String((m && m.body) || ''); if (!b || b === '__deleted__' || /^__(call|game)__/.test(b)) return false; if (b.indexOf('__media__') === 0) { var j = parseTail(b, 9); return !!j && !j.vo; } return true; }
+
+  /* ---------- reactions, edit, delete for everyone (one-to-one chats) ---------- */
+  var QUICK = ['\ud83d\udc4d', '\u2764\ufe0f', '\ud83d\ude02', '\ud83d\ude2e', '\ud83d\ude22', '\ud83d\ude4f'],
+    MORE = ['\ud83d\udd25', '\ud83c\udf89', '\ud83d\udc4f', '\ud83d\ude0d', '\ud83d\ude0a', '\ud83d\ude01', '\ud83d\ude05', '\ud83e\udd14', '\ud83d\ude0e', '\ud83d\ude2d', '\ud83d\ude21', '\ud83d\udc4e', '\ud83d\udcaf', '\ud83d\udc40', '\ud83e\udd1d', '\ud83d\udcaa', '\ud83e\udd73', '\u2705'],
+    IC_EDIT = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z';
+  var EDIT_MS = 15 * 60000, UNSEND_MS = 48 * 3600000;
+  function isDm() { return !!(openUser && !openUser.group && !isChan(openUser) && openWith); }
+  function fresh(m, ms) { return Date.now() - new Date(m.at).getTime() < ms; }
+  function gone(m) { return m.body === '__deleted__'; }
+  function mediaMeta(m) { return String(m.body).indexOf('__media__') === 0 ? parseTail(m.body, 9) : null; }
+  function canEdit(m) {
+    if (!isDm() || !m.mine || gone(m) || !fresh(m, EDIT_MS) || !msCanSend()) return false;
+    var meta = mediaMeta(m); return meta ? !meta.vo && !!meta.t : String(m.body).indexOf('__') !== 0;
+  }
+  function canUnsend(m) { return isDm() && m.mine && !gone(m) && fresh(m, UNSEND_MS) && !/^__(call|game)__/.test(String(m.body)); }
+  function react(m, emoji) {
+    var who = openWith, mine = (m.rx && m.rx.me) || '', next = mine === emoji ? '' : emoji, before = m.rx || null;
+    function set(v) { var rx = { me: v, them: (m.rx && m.rx.them) || '' }; m.rx = rx.me || rx.them ? rx : null; if (openWith === who) { repaintMsg(m); saveThread(who); } }
+    var P2 = window.zRxPending || (window.zRxPending = {}), seq = P2[m.id] = (P2[m.id] || 0) + 1, box = $('msgs'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    msClear(); set(next); if (atEnd) box.scrollTop = box.scrollHeight;
+    chatCall('msg_react', { with: who, id: m.id, emoji: next }).then(function () { if (P2[m.id] === seq) delete P2[m.id]; }, function (e) { if (P2[m.id] === seq) { delete P2[m.id]; set((before && before.me) || ''); } toast(e.message || 'Could not react'); });
+  }
+  function unsend(list) {
+    var who = openWith;
+    zconfirm('Delete ' + (list.length > 1 ? list.length + ' messages' : 'this message') + ' for everyone?', function () {
+      msClear(); if (editing) stopEdit();
+      Promise.all(list.map(function (m) {
+        var meta = mediaMeta(m);
+        return chatCall('msg_unsend', { with: who, id: m.id, media: meta ? meta.id : 0 }).then(function () { if (openWith === who) { setDeleted(m, who); saveThread(who); } });
+      })).then(function () { toast('Deleted for everyone', true); loadChats(); }, function (e) { toast(e.message || 'Could not delete'); });
+    }, 'Delete');
+  }
+  var editing = null, editBar = document.createElement('div'); editBar.id = 'editBar'; editBar.innerHTML = '<span></span><button aria-label="Cancel editing">\u2715</button>'; $('comp').parentNode.insertBefore(editBar, $('comp'));
+  function setInput(v) { var i = $('msgInput'); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); }
+  function stopEdit() { if (!editing) return; var d = editing.draft; editing = null; editBar.classList.remove('on'); setInput(d); }
+  function startEdit(m) {
+    stopEdit(); replyTo = null; replyBar.classList.remove('on'); msClear();
+    var meta = mediaMeta(m), text = meta ? meta.t : noQuote(m.body), head = meta ? '' : String(m.body).slice(0, String(m.body).length - text.length);
+    editing = { m: m, who: openWith, draft: $('msgInput').value, text: text, head: head };
+    editBar.firstChild.textContent = '\u270f\ufe0f Editing: ' + String(text).replace(/\s+/g, ' ').slice(0, 60); editBar.classList.add('on');
+    setInput(text); $('msgInput').focus();
+  }
+  function saveEdit() {
+    var ed = editing, text = $('msgInput').value.trim(); if (!ed || ed.busy) return;
+    if (!text) return toast('A message cannot be empty');
+    if (text === ed.text) return stopEdit();
+    var meta = mediaMeta(ed.m), body = meta ? '__media__' + JSON.stringify(Object.assign(meta, { t: text })) : ed.head + text;
+    if (!meta && body.indexOf('__') === 0) return toast('A message cannot start with two underscores');
+    ed.busy = true;
+    E2E.encrypt(ed.who, body).then(function (wire) { return chatCall('msg_edit', { with: ed.who, id: ed.m.id, body: wire }); }).then(function () {
+      ed.m.body = body; ed.m.edited = true; if (openWith === ed.who) { repaintMsg(ed.m, true); saveThread(ed.who); } if (editing === ed) stopEdit(); loadChats();
+    }, function (e) { ed.busy = false; toast(e.message || 'Could not edit'); });
+  }
+  editBar.querySelector('button').addEventListener('click', stopEdit);
+  /* while editing, Send (and Enter, if that setting is on) saves the edit instead of sending a new message */
+  window.addEventListener('click', function (e) { if (!editing || !e.target.closest || !e.target.closest('#btnSendMsg')) return; e.preventDefault(); e.stopImmediatePropagation(); saveEdit(); }, true);
+  window.addEventListener('keydown', function (e) {
+    if (!editing || e.target !== $('msgInput')) return;
+    if (e.key === 'Escape') return stopEdit();
+    var es = false; try { es = !!chatSet().enterSend; } catch (x) {}
+    if (e.key === 'Enter' && es && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.stopImmediatePropagation(); saveEdit(); }
+  }, true);
+  /* ---------- message information: only what the server has confirmed ---------- */
+  function when(t) { var d = new Date(t); return isNaN(d.getTime()) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' }); }
+  function messageInfo(m) {
+    var who = openWith;
+    zOpenPage('Message info', function (body) {
+      var prev = mk('div', 'mi-msg', noQuote(msTxt(m)).slice(0, 300)), list = mk('div', 'mi-list'); body.appendChild(prev); body.appendChild(list);
+      function row(label, value) { var r = mk('div', 'mi-row'); r.appendChild(mk('b', '', label)); r.appendChild(mk('span', '', value)); list.appendChild(r); }
+      if (!m.mine) return row('Sent', when(m.at));
+      function load() {
+        list.textContent = ''; row('Sent', when(m.at)); var wait = mk('div', 'mi-row', 'Checking with the server\u2026'); list.appendChild(wait);
+        chatCall('msg_info', { with: who, id: m.id }).then(function (r) {
+          list.textContent = '';
+          var hide = r.readHidden || localStorage.getItem('zaply_rr') === 'off';
+          row('Read', hide ? 'Not available (read receipts are off)' : r.read ? (when(r.readAt) || 'Read (time not recorded)') : 'Not yet');
+          row('Delivered', r.delivered ? (when(r.deliveredAt) || 'Delivered (time not recorded)') : 'Not yet');
+          row('Sent', when(r.sent));
+        }, function (e) {
+          wait.textContent = 'Could not get delivery details. ' + ((e && e.status && e.message) || 'Check your internet.');
+          var b = mk('button', 'mi-retry', 'Try again'); b.addEventListener('click', load); list.appendChild(b);
+        });
+      }
+      load();
+    });
+  }
+
+  /* ---------- who reacted ---------- */
+  function byEl(el) { var id = +el.getAttribute('data-id'); return (thCache || []).filter(function (x) { return x && x.id === id; })[0]; }
+  function canReact(m) { return !!m && isDm() && !gone(m) && typeof m.id === 'number' && msCanSend(); }
+  function showReactions(el) {
+    var m = byEl(el); if (!m || !m.rx) return;
+    var rows = [], n = (m.rx.me ? 1 : 0) + (m.rx.them ? 1 : 0), mine = m.rx.me;
+    if (mine) rows.push([mine + '  You' + (canReact(m) ? ' \u00B7 tap to remove' : ''), function () { if (canReact(m) && m.rx && m.rx.me) react(m, m.rx.me); }]);
+    if (m.rx.them) rows.push([m.rx.them + '  ' + peerName(), function () {}]);
+    if (canReact(m)) rows.push([mine ? 'Change my reaction' : 'Add my reaction', function () { var live = document.querySelector('#msgs .bub[data-id="' + m.id + '"]'); if (live) setTimeout(function () { msClear(); msgBar(live, { touch: true }); }, 50); }]);
+    zsheet('Reactions (' + n + ')', rows);
+  }
+  /* ---------- taps: reaction chip, quoted message, double tap for a heart ---------- */
+  var msgsBox = $('msgs'), lastTap = { id: 0, at: 0 }, HEART = '\u2764\ufe0f';
+  msgsBox.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('.bub[data-id]'); if (!el) return;
+    if (e.target.closest('.mrx')) { e.stopPropagation(); return showReactions(el); }
+    if (e.target.closest('.rq')) {
+      var m = byEl(el), q = m && QUOTE_RE.exec(String(m.body)); if (!q) return;
+      var hit = (thCache || []).filter(function (x) { return x && x.id < m.id && quoteOf(x) === q[1]; }).pop(); return jumpTo(hit && hit.id);
+    }
+    if (e.target.closest('button,a,input,audio,video,img,canvas,.mbar,.chal,.mvx')) return; /* these already do something on a tap */
+    var id = +el.getAttribute('data-id'), now = Date.now();
+    if (lastTap.id !== id || now - lastTap.at > 320) { lastTap = { id: id, at: now }; return; }
+    lastTap = { id: 0, at: 0 }; var msg = byEl(el); if (!canReact(msg)) return;
+    try { window.getSelection().removeAllRanges(); } catch (x) {}
+    var pop = mk('div', 'zheart', HEART), r = el.getBoundingClientRect(); pop.style.left = (r.left + r.width / 2) + 'px'; pop.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(pop); setTimeout(function () { pop.remove(); }, 700);
+    if (!msg.rx || msg.rx.me !== HEART) react(msg, HEART);
+  });
+  /* ---------- swipe a message from left to right to reply ---------- */
+  var sw = null, arrow = mk('div', 'zswa', '\u21A9'), TRIGGER = 56;
+  function swipeEnd(go) {
+    var s = sw; sw = null; if (!s || !s.on) return;
+    s.el.style.transition = 'transform .18s ease-out'; s.el.style.transform = ''; arrow.remove(); setTimeout(function () { s.el.style.transition = ''; }, 200);
+    if (go && s.dx >= TRIGGER) { var m = byEl(s.el); if (m) startReply(m); }
+  }
+  msgsBox.addEventListener('touchstart', function (e) {
+    swipeEnd(false);
+    if (e.touches.length !== 1 || msSel.length || $('threadView').classList.contains('chanview') || !msCanSend()) return;
+    var el = e.target.closest && e.target.closest('.bub[data-id]');
+    if (!el || el.classList.contains('gone') || e.target.closest('input,textarea,video[controls],.mbar,.mrx')) return;
+    var t = e.touches[0]; sw = { el: el, x: t.clientX, y: t.clientY, dx: 0, on: false };
+  }, { passive: true });
+  msgsBox.addEventListener('touchmove', function (e) {
+    if (!sw) return; if (e.touches.length !== 1) return swipeEnd(false);
+    var t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+    if (!sw.on) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (dx <= 0 || Math.abs(dy) * 1.5 > dx || document.getElementById('zcm')) { sw = null; return; } /* scrolling, or a swipe the other way */
+      sw.on = true; var r = sw.el.getBoundingClientRect(); arrow.style.left = (r.left + 4) + 'px'; arrow.style.top = (r.top + r.height / 2 - 16) + 'px'; document.body.appendChild(arrow);
+    }
+    if (e.cancelable) e.preventDefault();
+    var was = sw.dx >= TRIGGER; sw.dx = Math.max(0, Math.min(80, dx));
+    sw.el.style.transform = 'translateX(' + sw.dx + 'px)'; arrow.style.opacity = Math.min(1, sw.dx / TRIGGER); arrow.classList.toggle('go', sw.dx >= TRIGGER);
+    if (!was && sw.dx >= TRIGGER && navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} }
+  }, { passive: false });
+  msgsBox.addEventListener('touchend', function (e) { if (sw && sw.on && e.cancelable) e.preventDefault(); swipeEnd(true); });
+  msgsBox.addEventListener('touchcancel', function () { swipeEnd(false); });
+  var st = document.createElement('style');
+  st.textContent = '#zcm{animation:zcmIn .16s cubic-bezier(.2,.9,.3,1.2) both;overscroll-behavior:contain}@keyframes zcmIn{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}' +
+    '#zcm .zrx{display:flex;flex-wrap:wrap;justify-content:space-between;max-width:280px;padding:2px 6px 6px;border-bottom:1px solid rgba(127,127,127,.25);margin-bottom:4px}' +
+    'html body #zcm .zrx button{width:38px;min-width:38px;height:42px;min-height:42px;padding:0!important;justify-content:center;font-size:23px!important;border-radius:50%}html body #zcm .zrx button.on{background:rgba(37,211,102,.3)}' +
+    'html body #msgs .bub button.mrx{display:flex;gap:8px;align-items:center;width:max-content;min-width:0;min-height:28px;margin:4px 0 0;padding:2px 9px!important;border:1px solid rgba(127,127,127,.35);border-radius:999px;background:var(--card,#fff);color:var(--text,#111);font-size:15px!important;line-height:1.3;cursor:pointer;animation:zcmIn .2s both}#msgs .bub .mrxw{display:flex;flex:0 0 100%;width:100%}#msgs .bub.mine .mrxw{justify-content:flex-end}html body #msgs .bub button.mrx.own{border-color:#25d366}.mrx i{font-style:normal;font-size:12px;margin-left:3px;opacity:.75}' +
+    '#msgs .bub{touch-action:pan-y}#msgs .bub .rq{display:block;border-left:3px solid #25d366;background:rgba(127,127,127,.18);border-radius:6px;padding:3px 8px;margin-bottom:4px;font-size:.88em;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:240px}' +
+    '#msgs .bub.flash{animation:zflash 1.4s}@keyframes zflash{0%,60%{box-shadow:0 0 0 4px rgba(37,211,102,.75)}100%{box-shadow:0 0 0 4px rgba(37,211,102,0)}}' +
+    '.zswa{position:fixed;z-index:30;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.35);color:#fff;font-size:19px;pointer-events:none}.zswa.go{background:#25d366}' +
+    '.zheart{position:fixed;z-index:100;font-size:52px;pointer-events:none;transform:translate(-50%,-50%);animation:zheart .7s ease-out both}@keyframes zheart{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-100%) scale(1)}}' +
+    'html body #threadView #replyBar,html body #threadView #editBar{position:relative;z-index:7;flex:none;background:var(--card,#fff);color:var(--text,#111);box-shadow:0 1px 6px rgba(0,0,0,.2);margin:6px 8px calc(var(--dockH,60px) + 4px)!important}#replyBar{cursor:pointer}#replyBar>span b{display:block;color:#25d366;font-size:13px}#replyBar>span small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}' +
+    '#msgs .bub.gone{font-style:italic;opacity:.7}#msgs .bub{-webkit-touch-callout:none}' +
+    '#editBar{display:none;align-items:center;gap:8px;padding:8px 14px;border-left:4px solid #25d366;background:rgba(127,127,127,.15);margin:0 10px 4px;border-radius:10px;font-size:14px}#editBar.on{display:flex}#editBar span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#editBar button{border:0;background:none;color:inherit;font-size:18px;padding:0 6px}' +
+    '.mi-msg{margin:12px 16px;padding:10px 14px;border-radius:12px;background:rgba(127,127,127,.18);white-space:pre-wrap;word-break:break-word}.mi-row{display:flex;flex-direction:column;gap:3px;padding:12px 18px;border-bottom:1px solid rgba(127,127,127,.2)}.mi-row span{opacity:.75;font-size:14px}.mi-retry{margin:12px 18px}' +
+    '#msgs .bub.msbad{box-shadow:0 0 0 2px #e5484d}#msgs .bub.msbad small .tk,#msgs .bub.pending.media.failed small .tk{display:none}#msgs .bub.pending.media.failed small::after{content:" \\26A0 Not sent";color:#e5484d;font-weight:700}' +
+    '#msgs .bub .msfail{display:flex;flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:#b42318;background:#fff1f0;border-radius:8px;padding:5px 8px}.msfail span{flex:1 1 100%}html body #msgs .bub .msfail button{width:auto;min-width:64px;min-height:32px;margin:0;padding:3px 12px!important;border:1px solid #b42318;border-radius:999px;background:none;color:#b42318;font-size:13px!important}' +
+    '@media (prefers-reduced-motion:reduce){#zcm,#msgs .bub .mrx,.zheart{animation:none}}';
+  document.head.appendChild(st);
   /* ---------- Patch 5: one list of message actions for the long-press / right-click menu and the More menu.
      Every row calls a handler that already exists (Reply, Forward, Star and Delete click their own buttons in the selection bar). ---------- */
   var IC_COPY = 'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
@@ -119,7 +312,7 @@ function zMsgmenuInner(ico, P) {
   /* the text a person can copy: a normal message, or the caption of a photo, video, file or album. Pictures, videos and files themselves have no text. */
   function msCopyText(m) {
     var b = m && m.body; if (typeof b !== 'string') return '';
-    if (b.indexOf('__') !== 0) return b;
+    if (b.indexOf('__') !== 0) return noQuote(b);
     if (b.indexOf('__media__') === 0 || b.indexOf('__album__') === 0) { try { var j = JSON.parse(b.slice(b.indexOf('__', 2) + 2)); return (j && typeof j.t === 'string') ? j.t.trim() : ''; } catch (e) { return ''; } }
     return '';
   }
@@ -133,11 +326,12 @@ function zMsgmenuInner(ico, P) {
     var ms = msMsgs(), ph = openWith, out = []; if (!ms.length || !ph) return out;
     var one = ms.length === 1 ? ms[0] : null, priv = acpOn(ph), km = keptMap(ph), starred = ms.every(function (m) { return km[m.id]; });
     function add(key, label, icon, fn, danger) { out.push({ key: key, label: label, icon: icon, fn: fn, danger: !!danger }); }
-    if (full && one && msCanSend()) add('reply', 'Reply', P.reply, function () { $('msReply').click(); });
+    var live = ms.every(function (m) { return !gone(m); });
+    if (full && one && live && msCanSend()) add('reply', 'Reply', P.reply, function () { $('msReply').click(); });
     var ct = (selTxt && one) ? selTxt : ms.map(msCopyText).filter(Boolean).join('\n');
-    if (ct && !priv) add('copy', 'Copy', IC_COPY, function () { msClear(); copyText(ct, 'Copied'); });
-    if (full) add('fwd', 'Forward', P.fwd, function () { $('msFwd').click(); });
-    if (one && !/^__(call|game)__/.test(String(one.body || ''))) {
+    if (ct && !priv && live) add('copy', 'Copy text', IC_COPY, function () { msClear(); copyText(ct, 'Copied'); });
+    if (full && ms.some(canForward)) add('fwd', 'Forward', P.fwd, function () { $('msFwd').click(); });
+    if (one && live && !/^__(call|game)__/.test(String(one.body || ''))) {
       var pm = lsGet('zaply_pm_' + ph, null), isP = !!(pm && pm.id === one.id);
       add('pin', isP ? 'Unpin' : 'Pin', P.pin, function () {
         var m = one; msClear();
@@ -145,18 +339,21 @@ function zMsgmenuInner(ico, P) {
         pinBarUpdate(); toast(isP ? 'Unpinned' : 'Pinned', true);
       });
     }
-    if (full) add('star', starred ? 'Unstar' : 'Star', P.star, function () { $('msStar').click(); });
+    if (full && live) add('star', starred ? 'Unstar' : 'Star', P.star, function () { $('msStar').click(); });
     var chv = $('threadView').classList.contains('chanview');
     if (one && chv) add('info', 'Message info', IC_INFO, function () { var m = one; msClear(); var rows = [['Sent: ' + new Date(m.at).toLocaleString(), function () {}], ['Views: ' + (Number(m.views) || 0), function () {}]]; if (m.edited) rows.push(['Edited', function () {}]); zsheet('Message info', rows); });
-    else if (one) add('info', 'Message info', IC_INFO, function () { var m = one; msClear(); zsheet('Message info', [['Sent: ' + new Date(m.at).toLocaleString(), function () {}], ['Status: ' + (m.mine ? (m.st >= 3 ? 'Read' : m.st === 2 ? 'Delivered' : 'Sent') : 'Received'), function () {}]]); });
-    if (one) {
-      var vel = document.querySelector('#msgs .bub[data-id="' + one.id + '"] audio');
-      if (vel) add('tr', 'Transcribe', IC_TR, function () { var m = one; msClear(); window.zpTranscribe(m, vel); });
+    else if (one && isDm()) add('info', 'Message info', IC_INFO, function () { var m = one; msClear(); messageInfo(m); });
+    else if (one) add('info', 'Message info', IC_INFO, function () { var m = one; msClear(); zsheet('Message info', [['Sent: ' + new Date(m.at).toLocaleString(), function () {}], ['Delivery and read times are not tracked in groups', function () {}]]); });
+    if (full && one && canEdit(one)) add('edit', 'Edit message', IC_EDIT, function () { startEdit(one); });
+    if (one && live) {
+      var vm = mediaMeta(one);
+      if (vm && vm.k === 'audio') { if (window.zpTranscribe) add('tr', 'Transcribe', IC_TR, function () { var m = one, chat = openWith; msClear(); mediaObjUrl(vm, chat).then(function (url) { if (openWith === chat) window.zpTranscribe(m, { src: url }); }, function () { toast('Could not load this voice message'); }); }); }
       else if (msTxt(one) && msCopyText(one)) add('tr', 'Translate', IC_TR, function () { var m = one, t = msCopyText(m); msClear(); window.zpTranslate(m, t); });
     }
     if (full) add('select', 'Select', IC_SEL, function () {});
-    if (full) add('del', 'Delete', P.del, function () { $('msDel').click(); }, true);
-    if (!full) { var ord = chv ? ['info', 'copy', 'tr'] : ['info', 'copy', 'tr', 'pin']; out = out.filter(function (x) { return ord.indexOf(x.key) > -1; }).sort(function (x, y) { return ord.indexOf(x.key) - ord.indexOf(y.key); }); }
+    if (full) add('del', isDm() ? 'Delete for me' : 'Delete', P.del, function () { $('msDel').click(); }, true);
+    if (ms.every(canUnsend)) add('delall', 'Delete for everyone', P.del, function () { unsend(ms); }, true);
+    if (!full) { var ord = chv ? ['info', 'copy', 'tr'] : ['info', 'copy', 'tr', 'pin', 'delall']; out = out.filter(function (x) { return ord.indexOf(x.key) > -1; }).sort(function (x, y) { return ord.indexOf(x.key) - ord.indexOf(y.key); }); }
     return out;
   }
   var ctxEl = null, ctxOff = [];
@@ -178,6 +375,15 @@ function zMsgmenuInner(ico, P) {
       b.innerHTML = ico(it.icon, 20) + '<span></span>'; b.lastChild.textContent = it.label;
       b.addEventListener('click', function (e) { e.stopPropagation(); closeCtx(); it.fn(); }); d.appendChild(b);
     });
+    var one = ms.length === 1 ? ms[0] : null;
+    if (one && isDm() && !gone(one) && typeof one.id === 'number' && msCanSend()) {
+      var row = document.createElement('div'); row.className = 'zrx';
+      var addRx = function (em) { var b = document.createElement('button'); b.type = 'button'; b.textContent = em; b.setAttribute('aria-label', 'React ' + em); if (one.rx && one.rx.me === em) b.className = 'on'; b.addEventListener('click', function (e) { e.stopPropagation(); closeCtx(); react(one, em); }); row.appendChild(b); };
+      QUICK.forEach(addRx);
+      var more = document.createElement('button'); more.type = 'button'; more.textContent = '\uff0b'; more.setAttribute('aria-label', 'More emoji');
+      more.addEventListener('click', function (e) { e.stopPropagation(); more.remove(); MORE.forEach(addRx); var over = d.getBoundingClientRect().bottom - (window.innerHeight - 8); if (over > 0) d.style.top = Math.max(8, parseFloat(d.style.top) - over) + 'px'; });
+      row.appendChild(more); d.insertBefore(row, d.firstChild);
+    }
     d.style.visibility = 'hidden'; document.body.appendChild(d); ctxEl = d;
     var vw = window.innerWidth, vh = window.innerHeight, w = d.offsetWidth, h = d.offsetHeight, r = el.getBoundingClientRect(), left, top;
     if (ev && ev.mouse && (ev.x || ev.y)) { left = ev.x; top = ev.y; if (top + h > vh - 8) top = ev.y - h; }
@@ -212,6 +418,6 @@ function zMsgmenuInner(ico, P) {
   pinBar.addEventListener('click', function () { var pm = lsGet('zaply_pm_' + openWith, null); var el = pm && document.querySelector('#msgs .bub[data-id="' + pm.id + '"]'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   var _am3 = addMsg;
   addMsg = function (m) { try { if (m && m.id && openWith && (lsGet('zaply_del_' + openWith, {}) || {})[m.id]) { if (m.id > lastId) lastId = m.id; return false; } } catch (e) {} return _am3(m); };
-  var _ct = closeThread; closeThread = function () { var __cs = document.getElementById('csBar'); if (__cs) __cs.remove(); msClear(); replyTo = null; replyBar.classList.remove('on'); return _ct.apply(this, arguments); };
+  var _ct = closeThread; closeThread = function () { stopEdit(); closeCtx(); var __cs = document.getElementById('csBar'); if (__cs) __cs.remove(); msClear(); replyTo = null; replyBar.classList.remove('on'); return _ct.apply(this, arguments); };
   return { pinBarUpdate: pinBarUpdate };
 }
