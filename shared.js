@@ -166,13 +166,10 @@
     document.body.appendChild(box); pushOv(close); load();
   }
 
-  /* header button, shown only in one-to-one chats */
-  var info = $('thInfoBtn');
-  if (info) {
-    var btn = mk('button'); btn.id = 'thShared'; btn.type = 'button'; btn.setAttribute('aria-label', 'Search and shared content');
-    btn.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>';
-    info.parentNode.insertBefore(btn, info); btn.onclick = open;
-    var sync = function () { btn.style.display = openUser && !openUser.group && !/^c:/.test(openWith || '') ? '' : 'none'; };
-    new MutationObserver(sync).observe($('thName'), { childList: true, characterData: true, subtree: true }); sync();
-  }
+  /* no header button: the chat menu's "Shared media" entry opens this screen in one-to-one chats */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#zdd button');
+    if (!b || b.textContent !== 'Shared media, links and docs' || !openUser || openUser.group) return;
+    e.stopImmediatePropagation(); b.parentNode.remove(); open();
+  }, true);
 })();
