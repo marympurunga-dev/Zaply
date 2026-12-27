@@ -473,13 +473,13 @@
        If real-time is not connected the old polling keeps working, just a little slower to react. */
     (function () {
       var s = document.createElement('style');
-      s.textContent = '#threadView #thPhone.istyping{color:#25d366!important;font-weight:600}.tybub{align-self:flex-start;flex:none;width:max-content;margin:2px 0 6px 12px;padding:13px 14px;border-radius:4px 18px 18px 18px;background:#202c33;display:flex;gap:4px}html.islight .tybub{background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.15)}.tybub.hidden{display:none}.tybub i{width:8px;height:8px;border-radius:50%;background:#8696a0;animation:tybounce 1.2s infinite ease-in-out}.tybub i:nth-child(2){animation-delay:.15s}.tybub i:nth-child(3){animation-delay:.3s}@keyframes tybounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}';
+      s.textContent = '#threadView #thPhone.istyping{color:#25d366!important;font-weight:600}.tybub{order:999;align-self:flex-start;flex:none;width:max-content;margin:2px 0;padding:13px 14px;border-radius:4px 18px 18px 18px;background:#202c33;display:flex;gap:4px}html.islight .tybub{background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.15)}.tybub.hidden{display:none}.tybub i{width:8px;height:8px;border-radius:50%;background:#8696a0;animation:tybounce 1.2s infinite ease-in-out}.tybub i:nth-child(2){animation-delay:.15s}.tybub i:nth-child(3){animation-delay:.3s}@keyframes tybounce{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}';
       document.head.appendChild(s);
     })();
     /* the "other person is typing" bubble, just under the last message */
     window.zpTypingBubble = function (on) {
       var b = document.getElementById('tyBub'), box = $('msgs');
-      if (!b) { if (!on) return; b = mk('div', 'tybub hidden'); b.id = 'tyBub'; b.setAttribute('aria-label', 'Typing'); b.appendChild(mk('i')); b.appendChild(mk('i')); b.appendChild(mk('i')); box.insertAdjacentElement('afterend', b); }
+      if (!b) { if (!on) return; b = mk('div', 'tybub hidden'); b.id = 'tyBub'; b.setAttribute('aria-label', 'Typing'); b.appendChild(mk('i')); b.appendChild(mk('i')); b.appendChild(mk('i')); box.appendChild(b); }
       var atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
       b.classList.toggle('hidden', !on); if (atEnd) box.scrollTop = box.scrollHeight;
     };
