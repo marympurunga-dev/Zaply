@@ -27,3 +27,14 @@
   var pg = document.querySelector('#disapView .pg');
   if (pg) pg.appendChild(mk('p', '', 'This only hides messages on this phone. The other person and the Zanply server still keep them.'));
 })();
+
+/* tell the other person I'm typing, at most once every 3 seconds (the server applies the privacy rules) */
+(function () {
+  var last = 0, who = '';
+  document.addEventListener('input', function (e) {
+    if (!e.target || e.target.id !== 'msgInput' || !e.target.value.trim() || !openWith || /^(g:|c:)/.test(openWith)) return;
+    if (who === openWith && Date.now() - last < 3000) return;
+    who = openWith; last = Date.now();
+    chatCall('typing', { to: who }).catch(function () {});
+  });
+})();
