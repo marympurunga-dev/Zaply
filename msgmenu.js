@@ -25,6 +25,10 @@ String.raw`#msBar{position:fixed;left:0;right:0;top:0;z-index:40;display:none;al
 #msBar b{font-size:22px;margin:0 auto 0 10px;min-width:28px}
 #msBar .dis{opacity:.35;pointer-events:none}
 #msMenu{position:fixed;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:41;background:#10171b;color:#fff;border-radius:14px;min-width:230px;padding:8px 0;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#msMenu{max-height:calc(100vh - 90px);overflow-y:auto}
+#msMenu .zrx{display:flex;flex-wrap:wrap;max-width:260px}
+html body #msMenu .zrx button{width:40px!important;justify-content:center;padding:6px 0!important;font-size:22px}
+html body #msMenu .zrx button.on{background:rgba(37,211,102,.3)}
 #msMenu button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font-size:17px;font-weight:600;padding:15px 22px;border-radius:0}`,
 String.raw`#pinMsgBar{display:none;align-items:center;gap:8px;padding:8px 14px;background:rgba(37,211,102,.14);font-size:14px;border-bottom:1px solid rgba(255,255,255,.08);cursor:pointer}
 #pinMsgBar.on{display:flex}#pinMsgBar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
@@ -41,7 +45,7 @@ String.raw`html body #zmbar{flex-wrap:wrap;justify-content:center;max-width:calc
 html body #zmbar button{min-width:64px;min-height:56px;justify-content:center;padding:6px 8px}`,
 String.raw`html body #zcm{border-radius:16px}
 html body #zcm button{min-height:48px}`,
-String.raw`html body #msBar:not(.chan) #msPin,html body #msBar.chan #msReply,html body #msBar.chan #msStar{display:none!important}`
+String.raw`html body #msBar:not(.chan) #msStar,html body #msBar.chan #msReply,html body #msBar.chan #msStar{display:none!important}`
 ];
 function zMsgmenuCss(n) {
   var s = document.createElement('style'); s.setAttribute('data-msgmenu', n); s.textContent = ZMSGMENU_CSS[n];
@@ -57,14 +61,15 @@ function zMsgmenuInner(ico, P) {
   'use strict';
   var msSel = [], msBarEl = document.createElement('div'); msBarEl.id = 'msBar';
   function ib2(id, path, label) { return '<button id="' + id + '" aria-label="' + label + '">' + ico(path) + '</button>'; }
-  msBarEl.innerHTML = ib2('msBack', P.back, 'Back') + '<b id="msN">1</b>' + ib2('msReply', P.reply, 'Reply') + ib2('msStar', P.star, 'Star') + ib2('msPin', P.pin, 'Pin') + ib2('msDel', P.del, 'Delete') + ib2('msFwd', P.fwd, 'Forward') + ib2('msMore', P.dots, 'More');
+  msBarEl.innerHTML = ib2('msBack', P.back, 'Back') + '<b id="msN">1</b>' + ib2('msReply', P.reply, 'Reply') + ib2('msStar', P.star, 'Star') + ib2('msDel', P.del, 'Delete') + ib2('msFwd', P.fwd, 'Forward') + ib2('msPin', P.pin, 'Pin') + ib2('msMore', P.dots, 'More');
   document.body.appendChild(msBarEl);
   function msMsgs() { return msSel.map(function (id) { return (thCache || []).filter(function (x) { return x && x.id === id; })[0]; }).filter(Boolean); }
   function msTxt(m) { if (!m) return ''; return (typeof m.body === 'string' && m.body.indexOf('__') !== 0) ? m.body : (typeof m.body === 'string' ? previewOf(m.body) : ''); }
   function msPaint() {
     var on = msSel.length > 0; msBarEl.classList.toggle('on', on); $('msN').textContent = msSel.length;
     Array.prototype.forEach.call(document.querySelectorAll('#msgs .bub[data-id]'), function (b) { b.classList.toggle('vsel', msSel.indexOf(+b.getAttribute('data-id')) > -1); });
-    $('msReply').classList.toggle('dis', msSel.length !== 1);
+    $('msReply').classList.toggle('dis', msSel.length !== 1 || !msCanSend());
+    $('msPin').classList.toggle('dis', msSel.length !== 1); $('msPin').style.display = '';
     var ph = openWith, km = ph ? keptMap(ph) : {}, all = msSel.length && msSel.every(function (i) { return km[i]; });
     $('msStar').innerHTML = ico(all ? 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' : P.star);
     var chv = $('threadView').classList.contains('chanview'); msBarEl.classList.toggle('chan', chv && on);
@@ -74,7 +79,11 @@ function zMsgmenuInner(ico, P) {
   }
   function msClear() { msSel = []; msPaint(); }
   /* channel posts: Pin and Delete in the top bar are the channel's own pin and delete-for-everyone, and only for admins who may */
-  $('msPin').addEventListener('click', function () { var id = msSel[0]; if (msSel.length !== 1 || !window.chSel) return; msClear(); window.chSel.pin(id); });
+  $('msPin').addEventListener('click', function () {
+    if (msSel.length !== 1) return;
+    if ($('threadView').classList.contains('chanview')) { var id = msSel[0]; if (!window.chSel) return; msClear(); return window.chSel.pin(id); }
+    var it = msItems(true).filter(function (x) { return x.key === 'pin'; })[0]; if (it) it.fn();
+  });
   $('msDel').addEventListener('click', function (e) {
     if (!$('threadView').classList.contains('chanview') || msSel.length !== 1 || !window.chSel || !window.chSel.can(msSel[0]).del) return;
     e.stopImmediatePropagation(); var id = msSel[0]; msClear(); window.chSel.del(id);
@@ -82,11 +91,8 @@ function zMsgmenuInner(ico, P) {
   function msToggle(id) { var i = msSel.indexOf(id); if (i > -1) msSel.splice(i, 1); else msSel.push(id); msPaint(); }
   msgBar = function (el, ev) {
     closeMsgBar(); var id = +el.getAttribute('data-id'); if (!id) return;
-    var had = msSel.length > 0;
     if (msSel.indexOf(id) < 0) msSel.push(id); msPaint();
     if (ev && ev.touch) swallowClick(600);
-    /* the menu opens on the first press, and on every right-click; a press while several messages are already selected only adds one */
-    if (ev && (!had || ev.mouse)) msCtx(el, ev);
   };
   $('msgs').addEventListener('click', function (e) { if (!msSel.length) return; var b = e.target.closest && e.target.closest('.bub[data-id]'); e.stopPropagation(); e.preventDefault(); if (b) msToggle(+b.getAttribute('data-id')); }, true);
   $('msBack').addEventListener('click', msClear);
@@ -408,7 +414,17 @@ function zMsgmenuInner(ico, P) {
   $('msMore').addEventListener('click', function (e) {
     e.stopPropagation(); closeCtx(); var old = document.getElementById('msMenu'); if (old) return old.remove();
     var d = mk('div', ''); d.id = 'msMenu';
-    msItems(false).forEach(function (it) { var b = mk('button', '', it.label); b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it.fn(); }); d.appendChild(b); });
+    var chv = $('threadView').classList.contains('chanview'), inBar = ['reply', 'fwd', 'pin', 'del', 'select'];
+    var list = chv ? msItems(false) : msItems(true).filter(function (x) { return inBar.indexOf(x.key) < 0; });
+    var ms = msMsgs(), one = ms.length === 1 ? ms[0] : null;
+    if (!chv && canReact(one)) {
+      var row = mk('div', 'zrx');
+      var addRx = function (em) { var b = mk('button', '', em); b.setAttribute('aria-label', 'React ' + em); if (one.rx && one.rx.me === em) b.className = 'on'; b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); react(one, em); }); row.appendChild(b); };
+      QUICK.forEach(addRx);
+      var more = mk('button', '', '\uff0b'); more.setAttribute('aria-label', 'More emoji'); more.addEventListener('click', function (ev) { ev.stopPropagation(); more.remove(); MORE.forEach(addRx); }); row.appendChild(more);
+      d.appendChild(row);
+    }
+    list.forEach(function (it) { var b = mk('button', '', it.label); b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it.fn(); }); d.appendChild(b); });
     if (d.firstChild) document.body.appendChild(d);
   });
   document.addEventListener('click', function (e) { var d = document.getElementById('msMenu'); if (d && !e.target.closest('#msMenu,#msMore')) d.remove(); });
