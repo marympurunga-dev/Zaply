@@ -136,6 +136,17 @@ function ensureTable() {
       await db().query("ALTER TABLE messages ADD COLUMN delivered_at TIMESTAMP NULL")
         .then(() => db().query("UPDATE messages SET delivered_at = created_at, read_at = created_at WHERE read_at IS NULL")).catch(() => {});
       await db().query("ALTER TABLE messages ADD INDEX idx_rd (receiver, delivered_at)").catch(() => {});
+      /* message actions in one-to-one chats: edit, delete for everyone, reactions */
+      /* client_id: the sending phone's own id for a message, so a retry after a lost answer never stores it twice */
+      await db().query("ALTER TABLE messages ADD COLUMN client_id VARCHAR(40) NULL").catch(() => {});
+      await db().query("ALTER TABLE messages ADD UNIQUE INDEX uq_client (sender, client_id)").catch(() => {});
+      await db().query("ALTER TABLE messages ADD COLUMN edited_at TIMESTAMP NULL").catch(() => {});
+      await db().query("ALTER TABLE messages ADD COLUMN deleted_at TIMESTAMP NULL").catch(() => {});
+      await db().query(`CREATE TABLE IF NOT EXISTS msg_reacts (
+        msg_id BIGINT NOT NULL,
+        phone VARCHAR(20) NOT NULL,
+        emoji VARCHAR(16) NOT NULL,
+        PRIMARY KEY (msg_id, phone)) DEFAULT CHARSET=utf8mb4`).catch((e) => console.error('msg_reacts:', e && e.message));
       /* deleted chats: upto_id = the last message that existed when this person deleted the chat. Anything up to it stays gone for good. */
       await db().query(`CREATE TABLE IF NOT EXISTS chat_deleted (
         owner VARCHAR(20) NOT NULL, peer VARCHAR(20) NOT NULL, upto_id BIGINT NOT NULL DEFAULT 0,
@@ -956,8 +967,15 @@ async function notifyChannel(ch, text, poster) {
     }
   } catch (e) { console.error(e); }
 }
+/* one-to-one chat mutes, so a muted chat stays silent when the app is closed */
+let dmMuteReady = null;
+const dmMuteTable = () => dmMuteReady || (dmMuteReady = db().query('CREATE TABLE IF NOT EXISTS dm_mutes (owner VARCHAR(40) NOT NULL, peer VARCHAR(40) NOT NULL, until_at BIGINT NOT NULL, PRIMARY KEY (owner, peer))').catch((e) => { dmMuteReady = null; throw e; }));
+async function dmMuted(owner, peer) {
+  try { await dmMuteTable(); const [r] = await db().query('SELECT 1 FROM dm_mutes WHERE owner = ? AND peer = ? AND until_at > ?', [owner, peer, Date.now()]); return r.length > 0; } catch (e) { console.error(e); return false; }
+}
 async function notify(from, to, text) {
   try {
+    if (String(text).indexOf('__call__') !== 0 && await dmMuted(to, from)) return; /* calls still ring */
     const u = await findUser(from);
     const name = (u && u.name) || from, isCall = String(text).indexOf('__call__') === 0;
     if (pushOn) {
@@ -1385,14 +1403,31 @@ module.exports = async (req, res) => {
       }
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       /* the chat is open on my screen, so what they sent me is read (blue ticks for them) */
-      const upd = await db().query(
-        'UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()), read_at = NOW() WHERE receiver = ? AND sender = ? AND read_at IS NULL',
+      const seen = b.seen !== false && b.seen !== 0; /* the app says false while the chat is in the background or covered */
+      const upd = await db().query(seen
+        ? 'UPDATE messages SET delivered_at = COALESCE(delivered_at, NOW()), read_at = NOW() WHERE receiver = ? AND sender = ? AND read_at IS NULL'
+        : 'UPDATE messages SET delivered_at = NOW() WHERE receiver = ? AND sender = ? AND delivered_at IS NULL',
         [me, b.with]).catch(() => null);
-      if (upd && upd[0] && upd[0].affectedRows && !(await ticksHidden(me))) await rt.signal([b.with], 'tick', { from: me });
+      if (upd && upd[0] && upd[0].affectedRows && (!seen || !(await ticksHidden(me)))) await rt.signal([b.with], 'tick', { from: me });
+      /* newest page first on a new device, or the page before a given message; always returned oldest first */
+      const before = Number(b.before) || 0, newest = before > 0 || (!!b.latest && !Number(b.after));
       const [rows] = await db().query(
         `SELECT id, sender, body, created_at, delivered_at, read_at FROM messages
-         WHERE id > ? AND ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?))
-         ORDER BY id ASC LIMIT 200`, [after, me, b.with, b.with, me]);
+         WHERE id > ? AND id < ? AND ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?))
+         ORDER BY id ${newest ? 'DESC' : 'ASC'} LIMIT 200`, [after, before || Number.MAX_SAFE_INTEGER, me, b.with, b.with, me]);
+      if (newest) rows.reverse();
+      /* edits, deletions and reactions of the messages on this screen (the ones already loaded, plus the new ones) */
+      const have = (Array.isArray(b.have) ? b.have : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(-200);
+      const seenIds = Array.from(new Set(have.concat(rows.map((m) => Number(m.id)))));
+      const changes = {};
+      if (seenIds.length) try {
+        const pair = [me, b.with, b.with, me];
+        const of = (id) => changes[id] || (changes[id] = { rx: {} });
+        const [ch] = await db().query('SELECT id, body, edited_at, deleted_at FROM messages WHERE id IN (?) AND ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?)) AND (edited_at IS NOT NULL OR deleted_at IS NOT NULL)', [seenIds, ...pair]);
+        ch.forEach((m) => { const c = of(Number(m.id)); if (m.deleted_at) c.d = 1; else { c.e = 1; c.body = m.body; } });
+        const [rx] = await db().query('SELECT r.msg_id, r.phone, r.emoji FROM msg_reacts r JOIN messages m ON m.id = r.msg_id WHERE r.msg_id IN (?) AND ((m.sender = ? AND m.receiver = ?) OR (m.sender = ? AND m.receiver = ?))', [seenIds, ...pair]);
+        rx.forEach((r) => { of(Number(r.msg_id)).rx[r.phone === me ? 'me' : 'them'] = r.emoji; });
+      } catch (e) { console.error('message changes:', e && e.message); } /* new messages must still arrive */
       const hideTk = await ticksHidden(b.with);
       const stOf = (m) => (m.read_at && !hideTk ? 3 : m.delivered_at ? 2 : 1);
       /* new tick state for my earlier messages the app is still tracking */
@@ -1402,7 +1437,7 @@ module.exports = async (req, res) => {
         const [ts] = await db().query('SELECT id, delivered_at, read_at FROM messages WHERE id IN (?) AND sender = ? AND receiver = ?', [track, me, b.with]);
         ts.forEach((m) => { ticks[m.id] = stOf(m); });
       }
-      return res.json({ ticks, messages: rows.map((m) => ({
+      return res.json({ changes, ticks, paged: true, more: newest && rows.length === 200, messages: rows.map((m) => ({
         id: m.id, mine: m.sender === me, body: m.body, at: m.created_at, st: m.sender === me ? stOf(m) : 0 })) });
     }
 
@@ -1570,6 +1605,49 @@ module.exports = async (req, res) => {
       return res.json({ ok: true, restored: added, total: rows.length });
     }
 
+    if (b.action === 'msg_info') {
+      const id = Number(b.id);
+      if (!phoneOk(b.with) || !Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Bad request.' });
+      const [rows] = await db().query('SELECT created_at, delivered_at, read_at FROM messages WHERE id = ? AND sender = ? AND receiver = ?', [id, me, b.with]);
+      const m = rows[0];
+      if (!m) return res.status(404).json({ error: 'Message not found.' });
+      const hidden = await ticksHidden(b.with);
+      /* very old messages were filled in with the sending time when ticks were added: that is not a real delivery or read time */
+      const real = (t) => (t && new Date(t).getTime() !== new Date(m.created_at).getTime() ? t : null);
+      return res.json({ sent: m.created_at, delivered: !!m.delivered_at, deliveredAt: real(m.delivered_at), read: !hidden && !!m.read_at, readAt: hidden ? null : real(m.read_at), readHidden: hidden });
+    }
+
+    if (b.action === 'msg_edit' || b.action === 'msg_unsend' || b.action === 'msg_react') {
+      const id = Number(b.id);
+      if (!phoneOk(b.with) || b.with === me || !Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Bad request.' });
+      const [found] = await db().query('SELECT sender, deleted_at, (created_at > NOW() - INTERVAL 15 MINUTE) AS can_edit, (created_at > NOW() - INTERVAL 48 HOUR) AS can_unsend FROM messages WHERE id = ? AND ((sender = ? AND receiver = ?) OR (sender = ? AND receiver = ?))', [id, me, b.with, b.with, me]);
+      const msg = found[0];
+      if (!msg) return res.status(404).json({ error: 'Message not found.' });
+      if (msg.deleted_at) return res.status(410).json({ error: 'That message was deleted.' });
+      if (b.action !== 'msg_react' && msg.sender !== me) return res.status(403).json({ error: 'You can only change your own messages.' });
+      if (b.action !== 'msg_unsend') { const bs = await blockState(me, b.with); if (bs.iBlocked || bs.blockedMe) return res.status(403).json({ error: "You can't message this person." }); }
+      if (b.action === 'msg_edit') {
+        const body = String(b.body || '').trim();
+        if (!body || body.indexOf('__') === 0) return res.status(400).json({ error: 'Bad request.' });
+        if (body.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
+        if (!Number(msg.can_edit)) return res.status(403).json({ error: 'Messages can only be edited for 15 minutes.' });
+        await db().query('UPDATE messages SET body = ?, edited_at = NOW() WHERE id = ?', [body, id]);
+      } else if (b.action === 'msg_unsend') {
+        if (!Number(msg.can_unsend)) return res.status(403).json({ error: 'Messages can only be deleted for everyone for 48 hours.' });
+        await db().query("UPDATE messages SET body = '__deleted__', deleted_at = NOW() WHERE id = ?", [id]);
+        await db().query('DELETE FROM msg_reacts WHERE msg_id = ?', [id]);
+        const mid = Number(b.media);
+        if (Number.isInteger(mid) && mid > 0) await db().query('DELETE FROM cloud_media WHERE id = ? AND owner = ? AND peer = ?', [mid, me, b.with]).catch(() => {});
+      } else {
+        const emoji = String(b.emoji || '');
+        if (emoji && (emoji.length > 16 || !/^\p{Extended_Pictographic}/u.test(emoji))) return res.status(400).json({ error: 'Bad request.' });
+        if (emoji) await db().query('REPLACE INTO msg_reacts (msg_id, phone, emoji) VALUES (?, ?, ?)', [id, me, emoji]);
+        else await db().query('DELETE FROM msg_reacts WHERE msg_id = ? AND phone = ?', [id, me]);
+      }
+      await rt.signal([b.with], 'msg', { from: me });
+      return res.json({ ok: true });
+    }
+
     if (b.action === 'send') {
       /* broadcast channels are read-only for everyone except the owner and admins: checked before anything else is read from the request */
       if (isChanId(b.to)) {
@@ -1622,7 +1700,24 @@ module.exports = async (req, res) => {
       const bs = await blockState(me, b.to);
       if (bs.iBlocked) return res.status(403).json({ error: 'You blocked this contact. Unblock them to send messages.', blocked: true });
       if (bs.blockedMe) return res.status(403).json({ error: "You can't message this person." });
-      const [r] = await db().query('INSERT INTO messages (sender, receiver, body) VALUES (?, ?, ?)', [me, b.to, body]);
+      const cid = typeof b.cid === 'string' && /^[\w-]{8,40}$/.test(b.cid) ? b.cid : '';
+      /* the same message sent again (the first answer got lost): give back the one already stored */
+      const already = async () => {
+        const [old] = await db().query('SELECT id, body, created_at, delivered_at, read_at FROM messages WHERE sender = ? AND receiver = ? AND client_id = ?', [me, b.to, cid]).catch(() => [[]]);
+        const m = old[0]; if (!m) return null;
+        return { message: { id: m.id, mine: true, body: m.body, at: m.created_at, st: m.read_at && !(await ticksHidden(b.to)) ? 3 : m.delivered_at ? 2 : 1 } };
+      };
+      if (cid) { const dup = await already(); if (dup) return res.json(dup); }
+      const plainInsert = () => db().query('INSERT INTO messages (sender, receiver, body) VALUES (?, ?, ?)', [me, b.to, body]);
+      let r;
+      if (!cid) [r] = await plainInsert();
+      else {
+        try { [r] = await db().query('INSERT INTO messages (sender, receiver, body, client_id) VALUES (?, ?, ?, ?)', [me, b.to, body, cid]); }
+        catch (e) {
+          if (e && e.code === 'ER_DUP_ENTRY') { const dup = await already(); if (dup) return res.json(dup); throw e; }
+          if (e && e.code === 'ER_BAD_FIELD_ERROR') [r] = await plainInsert(); else throw e;
+        }
+      }
       await rt.signal([b.to], 'msg', { from: me });
       await notify(me, b.to, body);
       await bizAutoReply(me, b.to, r.insertId);
@@ -1633,6 +1728,15 @@ module.exports = async (req, res) => {
       if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
       const bs = await blockState(me, b.with);
       return res.json({ blocked: bs.iBlocked });
+    }
+
+    if (b.action === 'dm_mute') {
+      if (!phoneOk(b.with)) return res.status(400).json({ error: 'Bad request.' });
+      await dmMuteTable();
+      const until = Math.floor(Number(b.until) || 0);
+      if (until > Date.now()) await db().query('INSERT INTO dm_mutes (owner, peer, until_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE until_at = VALUES(until_at)', [me, b.with, until]);
+      else await db().query('DELETE FROM dm_mutes WHERE owner = ? AND peer = ?', [me, b.with]);
+      return res.json({ ok: true });
     }
 
     if (b.action === 'block') {
@@ -2809,7 +2913,7 @@ module.exports = async (req, res) => {
       if (myChannels.length) { const ids = myChannels.map((g) => g.id); await run('DELETE FROM channel_admins WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_invites WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_bans WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_sched WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channel_subs WHERE channel_id IN (?)', [ids]); await run('DELETE FROM channels WHERE id IN (?)', [ids]); }
       if (myStatuses.length) { const ids = myStatuses.map((g) => g.id); await run('DELETE FROM status_likes WHERE status_id IN (?)', [ids]); await run('DELETE FROM status_views WHERE status_id IN (?)', [ids]); }
       const jobs = [
-        ['DELETE FROM messages WHERE sender = ? OR receiver = ?', [me, me]], ['DELETE FROM group_messages WHERE sender = ?', [me]], ['DELETE FROM group_members WHERE phone = ?', [me]],
+        ['DELETE FROM msg_reacts WHERE phone = ? OR msg_id IN (SELECT id FROM messages WHERE sender = ? OR receiver = ?)', [me, me, me]], ['DELETE FROM messages WHERE sender = ? OR receiver = ?', [me, me]], ['DELETE FROM group_messages WHERE sender = ?', [me]], ['DELETE FROM group_members WHERE phone = ?', [me]],
         ['DELETE FROM channel_subs WHERE phone = ?', [me]], ['DELETE FROM channel_admins WHERE phone = ?', [me]], ['DELETE FROM channel_sched WHERE author = ?', [me]], ['DELETE FROM channel_bans WHERE phone = ?', [me]], ['DELETE FROM statuses WHERE owner = ?', [me]], ['DELETE FROM status_likes WHERE viewer = ?', [me]], ['DELETE FROM status_views WHERE viewer = ?', [me]],
         ['DELETE FROM blocks WHERE blocker = ? OR blocked = ?', [me, me]], ['DELETE FROM saved_contacts WHERE owner = ? OR phone = ?', [me, me]],
         ['DELETE FROM chat_walls WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM chat_deleted WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM media WHERE owner = ? OR peer = ?', [me, me]], ['DELETE FROM cloud_media WHERE owner = ? OR peer = ?', [me, me]],
