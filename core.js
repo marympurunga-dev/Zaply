@@ -475,7 +475,18 @@
       var rt = null, selfCh = null, watched = {}, want = {}, authBusy = false, authAgain = false, chatsT = 0, retryT = 0;
       function up() { return !!(rt && rt.connection && rt.connection.state === 'connected'); }
       function watchList() { return Object.keys(want).slice(-40); }
-      function refreshChats() { clearTimeout(chatsT); chatsT = setTimeout(function () { try { loadChats(); } catch (e) {} }, 120); }
+      /* inside a chat the list is hidden, so let the message load first */
+      function refreshChats() { clearTimeout(chatsT); chatsT = setTimeout(function () { try { loadChats(); } catch (e) {} }, openWith ? 1500 : 120); }
+      function showLive(who, lm) {
+        E2E.decrypt(who, lm.body).then(function (t) {
+          /* only if nothing is missing before it; otherwise the normal fetch brings everything in order */
+          if (who !== openWith || t === E2E.HIDDEN || lastId < lm.prev) return;
+          if (!addMsg({ id: lm.id, mine: false, body: t, at: lm.at })) return;
+          $('msgs').scrollTop = $('msgs').scrollHeight; saveThread(who);
+          try { localStorage.setItem('zaply_sid_' + who, String(lastId)); } catch (e) {}
+          try { incomingFx(false, who); } catch (e) {}
+        }).catch(function () {});
+      }
       function onInbox(m) {
         var from = m && m.data && m.data.from;
         if (m && m.name === 'typing') {
@@ -483,7 +494,11 @@
           return;
         }
         if (from && from === window.__typWho && Date.now() < window.__typUntil) { window.__typUntil = 0; try { presShow(from, presOpenNow(from)); } catch (e) {} } /* their message arrived: typing is over */
-        if (openWith && (from === openWith || !from)) fetchMsgs();
+        if (openWith && (from === openWith || !from)) {
+          var lm = m && m.name === 'msg' && m.data && m.data.m;
+          if (lm && from === openWith && typeof lm.body === 'string' && !isCallMsg(lm.body)) showLive(from, lm);
+          fetchMsgs();
+        }
         refreshChats();
       }
       function onPres(ph, act) {

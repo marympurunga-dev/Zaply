@@ -1263,6 +1263,16 @@ function zChatsCss(n) {
     function chatsBindThread() {
       $('thBack').addEventListener('click', closeOv);
       $('btnSendMsg').addEventListener('click', sendMsg);
+      /* tell the other person I am typing: at most once every 3 seconds, one-to-one chats only */
+      var typAt = 0, typTo = '';
+      $('msgInput').addEventListener('input', function () {
+        var to = openWith;
+        if (!to || !/^\+\d{7,15}$/.test(to) || curBlocked || !$('msgInput').value.trim()) { typAt = 0; return; }
+        if (to === typTo && Date.now() - typAt < 3000) return;
+        typTo = to; typAt = Date.now();
+        chatCall('typing', { to: to }).catch(function () {});
+      });
+      $('btnSendMsg').addEventListener('click', function () { typAt = 0; });
       setInterval(function () {
         if ($('appView').classList.contains('hidden') || document.hidden) return;
         pollN++;
