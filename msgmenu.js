@@ -45,7 +45,7 @@ String.raw`html body #zmbar{flex-wrap:wrap;justify-content:center;max-width:calc
 html body #zmbar button{min-width:64px;min-height:56px;justify-content:center;padding:6px 8px}`,
 String.raw`html body #zcm{border-radius:16px}
 html body #zcm button{min-height:48px}`,
-String.raw`html body #msBar:not(.chan) #msStar,html body #msBar.chan #msReply,html body #msBar.chan #msStar{display:none!important}`
+String.raw`html body #msBar:not(.chan) #msStar,html body #msBar.chan #msEdit,html body #msBar.chan #msReply,html body #msBar.chan #msStar{display:none!important}`
 ];
 function zMsgmenuCss(n) {
   var s = document.createElement('style'); s.setAttribute('data-msgmenu', n); s.textContent = ZMSGMENU_CSS[n];
@@ -61,7 +61,7 @@ function zMsgmenuInner(ico, P) {
   'use strict';
   var msSel = [], msBarEl = document.createElement('div'); msBarEl.id = 'msBar';
   function ib2(id, path, label) { return '<button id="' + id + '" aria-label="' + label + '">' + ico(path) + '</button>'; }
-  msBarEl.innerHTML = ib2('msBack', P.back, 'Back') + '<b id="msN">1</b>' + ib2('msReply', P.reply, 'Reply') + ib2('msStar', P.star, 'Star') + ib2('msDel', P.del, 'Delete') + ib2('msFwd', P.fwd, 'Forward') + ib2('msPin', P.pin, 'Pin') + ib2('msMore', P.dots, 'More');
+  msBarEl.innerHTML = ib2('msBack', P.back, 'Back') + '<b id="msN">1</b>' + ib2('msReply', P.reply, 'Reply') + ib2('msStar', P.star, 'Star') + ib2('msEdit', 'M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4zM14 7l3 3', 'Edit') + ib2('msDel', P.del, 'Delete') + ib2('msFwd', P.fwd, 'Forward') + ib2('msPin', P.pin, 'Pin') + ib2('msMore', P.dots, 'More');
   document.body.appendChild(msBarEl);
   function msMsgs() { return msSel.map(function (id) { return (thCache || []).filter(function (x) { return x && x.id === id; })[0]; }).filter(Boolean); }
   function msTxt(m) { if (!m) return ''; return (typeof m.body === 'string' && m.body.indexOf('__') !== 0) ? m.body : (typeof m.body === 'string' ? previewOf(m.body) : ''); }
@@ -74,6 +74,7 @@ function zMsgmenuInner(ico, P) {
     $('msStar').innerHTML = ico(all ? 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z' : P.star);
     var chv = $('threadView').classList.contains('chanview'); msBarEl.classList.toggle('chan', chv && on);
     if (chv && on) { var one1 = msSel.length === 1 ? msSel[0] : 0, cs = (one1 && window.chSel) ? window.chSel.can(one1) : null; $('msPin').style.display = (cs && cs.pin) ? '' : 'none'; $('msPin').setAttribute('aria-label', cs && cs.pinned ? 'Unpin' : 'Pin'); }
+    var em = msSel.length === 1 ? msMsgs()[0] : null; showPencil(em && canEditUnread(em) ? em : null);
     var md = document.getElementById('msMenu'); if (md && !on) md.remove();
     if (!on) { try { closeCtx(); } catch (e) {} }
   }
@@ -153,14 +154,27 @@ function zMsgmenuInner(ico, P) {
   var QUICK = ['\ud83d\udc4d', '\u2764\ufe0f', '\ud83d\ude02', '\ud83d\ude2e', '\ud83d\ude22', '\ud83d\ude4f'],
     MORE = ['\ud83d\udd25', '\ud83c\udf89', '\ud83d\udc4f', '\ud83d\ude0d', '\ud83d\ude0a', '\ud83d\ude01', '\ud83d\ude05', '\ud83e\udd14', '\ud83d\ude0e', '\ud83d\ude2d', '\ud83d\ude21', '\ud83d\udc4e', '\ud83d\udcaf', '\ud83d\udc40', '\ud83e\udd1d', '\ud83d\udcaa', '\ud83e\udd73', '\u2705'],
     IC_EDIT = 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z';
-  var EDIT_MS = 15 * 60000, UNSEND_MS = 48 * 3600000;
+  var UNSEND_MS = 48 * 3600000;
   function isDm() { return !!(openUser && !openUser.group && !isChan(openUser) && openWith); }
   function fresh(m, ms) { return Date.now() - new Date(m.at).getTime() < ms; }
   function gone(m) { return m.body === '__deleted__'; }
   function mediaMeta(m) { return String(m.body).indexOf('__media__') === 0 ? parseTail(m.body, 9) : null; }
   function canEdit(m) {
-    if (!isDm() || !m.mine || gone(m) || !fresh(m, EDIT_MS) || !msCanSend()) return false;
+    if (!isDm() || !m.mine || gone(m) || typeof m.id !== 'number' || !msCanSend()) return false;
     var meta = mediaMeta(m); return meta ? !meta.vo && !!meta.t : String(m.body).indexOf('__') !== 0;
+  }
+  /* st 3 = read (blue ticks) */
+  function canEditUnread(m) { return canEdit(m) && Number(m.st || 1) < 3; }
+  /* only the server knows for sure: it records a read even when read receipts are hidden */
+  var penId = 0, penOk = false, penTimer = 0;
+  function showPencil(m) {
+    var id = m ? m.id : 0;
+    if (id !== penId) { penId = id; penOk = false; clearInterval(penTimer); if (id) { askUnread(id); penTimer = setInterval(function () { askUnread(id); }, 3000); } }
+    $('msEdit').style.display = penOk ? '' : 'none';
+  }
+  function askUnread(id) {
+    var who = openWith;
+    chatCall('msg_unread', { with: who, id: id }).then(function (r) { if (penId === id && openWith === who) { penOk = !!r.unread; $('msEdit').style.display = penOk ? '' : 'none'; } }, function () {});
   }
   function canUnsend(m) { return isDm() && m.mine && !gone(m) && fresh(m, UNSEND_MS) && !/^__(call|game)__/.test(String(m.body)); }
   function react(m, emoji) {
@@ -194,6 +208,7 @@ function zMsgmenuInner(ico, P) {
     var ed = editing, text = $('msgInput').value.trim(); if (!ed || ed.busy) return;
     if (!text) return toast('A message cannot be empty');
     if (text === ed.text) return stopEdit();
+    if (Number(ed.m.st) >= 3) { stopEdit(); return toast('That message has already been read'); }
     var meta = mediaMeta(ed.m), body = meta ? '__media__' + JSON.stringify(Object.assign(meta, { t: text })) : ed.head + text;
     if (!meta && body.indexOf('__') === 0) return toast('A message cannot start with two underscores');
     ed.busy = true;
@@ -308,6 +323,9 @@ function zMsgmenuInner(ico, P) {
     '#msgs .bub.msbad{box-shadow:0 0 0 2px #e5484d}#msgs .bub.msbad small .tk,#msgs .bub.pending.media.failed small .tk{display:none}#msgs .bub.pending.media.failed small::after{content:" \\26A0 Not sent";color:#e5484d;font-weight:700}' +
     '#msgs .bub .msfail{display:flex;flex:0 0 100%;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;font-size:13px;color:#b42318;background:#fff1f0;border-radius:8px;padding:5px 8px}.msfail span{flex:1 1 100%}html body #msgs .bub .msfail button{width:auto;min-width:64px;min-height:32px;margin:0;padding:3px 12px!important;border:1px solid #b42318;border-radius:999px;background:none;color:#b42318;font-size:13px!important}' +
     '@media (prefers-reduced-motion:reduce){#zcm,#msgs .bub .mrx,.zheart{animation:none}}';
+  /* a selected message gets a band across the whole chat, not an outline round the bubble */
+  st.textContent += 'html body #threadView #msgs .bub.vsel{outline:0!important;box-shadow:0 0 0 100vmax rgba(255,255,255,.24),inset 0 0 0 100vmax rgba(255,255,255,.24)!important;-webkit-clip-path:inset(-5px -100vmax)!important;clip-path:inset(-5px -100vmax)!important}';
+  st.textContent += 'html.islight body #threadView #msgs .bub.vsel{box-shadow:0 0 0 100vmax rgba(0,0,0,.24),inset 0 0 0 100vmax rgba(0,0,0,.24)!important}';
   document.head.appendChild(st);
   /* ---------- Patch 5: one list of message actions for the long-press / right-click menu and the More menu.
      Every row calls a handler that already exists (Reply, Forward, Star and Delete click their own buttons in the selection bar). ---------- */
@@ -411,19 +429,23 @@ function zMsgmenuInner(ico, P) {
     ctxOff.push(function () { clearTimeout(t1); clearTimeout(t2); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', closeCtx); box.removeEventListener('scroll', closeCtx); });
     return true;
   }
+  /* report someone's message: nothing is sent until the person confirms */
+  function reportMsg(m) {
+    var who = openWith, what = msTxt(m).slice(0, 1500), from = m.from ? ' from ' + m.from : ''; msClear();
+    zconfirm('Report this message? A copy of it will be sent to Zanply.', function () {
+      chatCall('report', { to: who, text: 'Reported message' + from + ' (id ' + m.id + '): ' + (what || '[no text]') }).then(function () { toast('Report sent', true); }, function (e) { toast((e && e.message) || 'Could not send the report'); });
+    }, 'Report');
+  }
+  $('msEdit').addEventListener('click', function () { var m = msMsgs()[0]; if (msSel.length === 1 && m && canEditUnread(m)) startEdit(m); });
+  /* if the message is read while it is selected, take the pencil away */
+  var _ticks = applyTicks; applyTicks = function () { var r = _ticks.apply(this, arguments); if (msSel.length) msPaint(); return r; };
   $('msMore').addEventListener('click', function (e) {
     e.stopPropagation(); closeCtx(); var old = document.getElementById('msMenu'); if (old) return old.remove();
     var d = mk('div', ''); d.id = 'msMenu';
-    var chv = $('threadView').classList.contains('chanview'), inBar = ['reply', 'fwd', 'pin', 'del', 'select'];
-    var list = chv ? msItems(false) : msItems(true).filter(function (x) { return inBar.indexOf(x.key) < 0; });
+    var chv = $('threadView').classList.contains('chanview'), order = ['info', 'copy', 'tr'];
+    var list = chv ? msItems(false) : msItems(true).filter(function (x) { return order.indexOf(x.key) > -1; }).sort(function (x, y) { return order.indexOf(x.key) - order.indexOf(y.key); });
     var ms = msMsgs(), one = ms.length === 1 ? ms[0] : null;
-    if (!chv && canReact(one)) {
-      var row = mk('div', 'zrx');
-      var addRx = function (em) { var b = mk('button', '', em); b.setAttribute('aria-label', 'React ' + em); if (one.rx && one.rx.me === em) b.className = 'on'; b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); react(one, em); }); row.appendChild(b); };
-      QUICK.forEach(addRx);
-      var more = mk('button', '', '\uff0b'); more.setAttribute('aria-label', 'More emoji'); more.addEventListener('click', function (ev) { ev.stopPropagation(); more.remove(); MORE.forEach(addRx); }); row.appendChild(more);
-      d.appendChild(row);
-    }
+    if (!chv && one && !one.mine && !gone(one) && openWith) list.push({ label: 'Report', fn: function () { reportMsg(one); } });
     list.forEach(function (it) { var b = mk('button', '', it.label); b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it.fn(); }); d.appendChild(b); });
     if (d.firstChild) document.body.appendChild(d);
   });
