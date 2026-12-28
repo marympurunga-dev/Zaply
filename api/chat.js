@@ -1618,6 +1618,13 @@ module.exports = async (req, res) => {
       return res.json({ sent: m.created_at, delivered: !!m.delivered_at, deliveredAt: real(m.delivered_at), read: !hidden && !!m.read_at, readAt: hidden ? null : real(m.read_at), readHidden: hidden });
     }
 
+    if (b.action === 'msg_unread') {
+      const id = Number(b.id);
+      if (!phoneOk(b.with) || !Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Bad request.' });
+      const [u] = await db().query('SELECT 1 FROM messages WHERE id = ? AND sender = ? AND receiver = ? AND read_at IS NULL AND deleted_at IS NULL', [id, me, b.with]);
+      return res.json({ unread: u.length > 0 });
+    }
+
     if (b.action === 'msg_edit' || b.action === 'msg_unsend' || b.action === 'msg_react') {
       const id = Number(b.id);
       if (!phoneOk(b.with) || b.with === me || !Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Bad request.' });
@@ -1631,8 +1638,9 @@ module.exports = async (req, res) => {
         const body = String(b.body || '').trim();
         if (!body || body.indexOf('__') === 0) return res.status(400).json({ error: 'Bad request.' });
         if (body.length > MAX_BODY) return res.status(413).json({ error: 'That message is too large to send.' });
-        if (!Number(msg.can_edit)) return res.status(403).json({ error: 'Messages can only be edited for 15 minutes.' });
-        await db().query('UPDATE messages SET body = ?, edited_at = NOW() WHERE id = ?', [body, id]);
+        /* one statement, so a message read a moment ago cannot still be changed */
+        const [ed] = await db().query('UPDATE messages SET body = ?, edited_at = NOW() WHERE id = ? AND read_at IS NULL', [body, id]);
+        if (!ed.affectedRows) return res.status(403).json({ error: 'That message has already been read, so it cannot be edited.' });
       } else if (b.action === 'msg_unsend') {
         if (!Number(msg.can_unsend)) return res.status(403).json({ error: 'Messages can only be deleted for everyone for 48 hours.' });
         await db().query("UPDATE messages SET body = '__deleted__', deleted_at = NOW() WHERE id = ?", [id]);
