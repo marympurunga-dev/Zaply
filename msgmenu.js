@@ -98,12 +98,28 @@ function zMsgmenuInner(ico, P) {
   $('msgs').addEventListener('click', function (e) { if (!msSel.length) return; var b = e.target.closest && e.target.closest('.bub[data-id]'); e.stopPropagation(); e.preventDefault(); if (b) msToggle(+b.getAttribute('data-id')); }, true);
   $('msBack').addEventListener('click', msClear);
   /* reply */
-  var replyBar = document.createElement('div'); replyBar.id = 'replyBar'; replyBar.innerHTML = '<span></span><button aria-label="Cancel">\u2715</button>'; $('comp').parentNode.insertBefore(replyBar, $('comp'));
+  var replyBar = document.createElement('div'); replyBar.id = 'replyBar'; replyBar.innerHTML = '<span></span><button aria-label="Cancel">\u2715</button>'; var inboxEl = $('comp').querySelector('.inbox'); inboxEl.insertBefore(replyBar, inboxEl.firstChild); /* the preview sits inside the message box */
   var replyTo = null;
   var replyId = 0, QUOTE_RE = /^\u21A9 \u201C([^\n]*)\u201D\n/;
   function noQuote(t) { return String(t).replace(QUOTE_RE, ''); }
   function quoteOf(m) { return noQuote(msTxt(m)).replace(/\s+/g, ' ').slice(0, 60); }
   function peerName() { try { return savedName(openUser.phone) || openUser.name || openUser.phone; } catch (e) { return 'Contact'; } }
+  /* who wrote the quoted message, for the card inside a sent bubble (a reply only carries the quoted text) */
+  window.zReplyWho = function (q, id) {
+    var hit = (thCache || []).filter(function (x) { return x && (!id || x.id < id) && quoteOf(x) === q; }).pop();
+    if (!hit) return '';
+    return hit.mine ? 'You' : (openUser && openUser.group ? (hit.from || 'Member') : peerName());
+  };
+  /* turn the plain quote line of a sent reply into a card: who wrote it on top, the text under it */
+  function quoteCards() {
+    [].forEach.call($('msgs').querySelectorAll('.bub[data-id] > .rq:not([data-card])'), function (el) {
+      var q = el.textContent.replace(/^\u21A9 \u201C|\u201D$/g, ''), who = window.zReplyWho(q, +el.parentNode.getAttribute('data-id'));
+      el.setAttribute('data-card', '1'); el.textContent = '';
+      if (who) el.appendChild(mk('b', '', who));
+      el.appendChild(mk('span', '', q));
+    });
+  }
+  new MutationObserver(quoteCards).observe($('msgs'), { childList: true, subtree: true });
   function cancelReply() { replyTo = null; replyBar.classList.remove('on'); }
   function startReply(m) {
     if (editing) stopEdit();
@@ -322,11 +338,11 @@ function zMsgmenuInner(ico, P) {
     '#zcm .zrx{display:flex;flex-wrap:wrap;justify-content:space-between;max-width:280px;padding:2px 6px 6px;border-bottom:1px solid rgba(127,127,127,.25);margin-bottom:4px}' +
     'html body #zcm .zrx button{width:38px;min-width:38px;height:42px;min-height:42px;padding:0!important;justify-content:center;font-size:23px!important;border-radius:50%}html body #zcm .zrx button.on{background:rgba(37,211,102,.3)}' +
     'html body #msgs .bub button.mrx{display:flex;gap:8px;align-items:center;width:max-content;min-width:0;min-height:28px;margin:4px 0 0;padding:2px 9px!important;border:1px solid rgba(127,127,127,.35);border-radius:999px;background:var(--card,#fff);color:var(--text,#111);font-size:15px!important;line-height:1.3;cursor:pointer;animation:zcmIn .2s both}#msgs .bub .mrxw{display:flex;flex:0 0 100%;width:100%}#msgs .bub.mine .mrxw{justify-content:flex-end}html body #msgs .bub button.mrx.own{border-color:#25d366}.mrx i{font-style:normal;font-size:12px;margin-left:3px;opacity:.75}' +
-    '#msgs .bub{touch-action:pan-y}#msgs .bub .rq{display:block;border-left:3px solid #25d366;background:rgba(127,127,127,.18);border-radius:6px;padding:3px 8px;margin-bottom:4px;font-size:.88em;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:240px}' +
+    '#msgs .bub{touch-action:pan-y}#msgs .bub .rq{display:block;border-left:3px solid #25d366;background:rgba(127,127,127,.18);border-radius:6px;padding:3px 8px;margin-bottom:4px;font-size:.88em;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:240px}#msgs .bub .rq{flex:0 0 100%;box-sizing:border-box}#msgs .bub .rq b,#msgs .bub .rq span{display:block;overflow:hidden;text-overflow:ellipsis}#msgs .bub .rq b{color:inherit;font-size:13px}#msgs .bub .rq span{opacity:.75}' +
     '#msgs .bub.flash{animation:zflash 1.4s}@keyframes zflash{0%,60%{box-shadow:0 0 0 4px rgba(37,211,102,.75)}100%{box-shadow:0 0 0 4px rgba(37,211,102,0)}}' +
     '.zswa{position:fixed;z-index:30;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.35);color:#fff;font-size:19px;pointer-events:none}.zswa.go{background:#25d366}' +
     '.zheart{position:fixed;z-index:100;font-size:52px;pointer-events:none;transform:translate(-50%,-50%);animation:zheart .7s ease-out both}@keyframes zheart{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-100%) scale(1)}}' +
-    'html body #threadView #replyBar,html body #threadView #editBar{position:relative;z-index:7;flex:none;background:var(--card,#fff);color:var(--text,#111);box-shadow:0 1px 6px rgba(0,0,0,.2);margin:6px 8px calc(var(--dockH,60px) + 4px)!important}#replyBar{cursor:pointer}#replyBar>span b{display:block;color:#25d366;font-size:13px}#replyBar>span small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}' +
+    'html body #threadView #editBar{position:relative;z-index:7;flex:none;background:var(--card,#fff);color:var(--text,#111);box-shadow:0 1px 6px rgba(0,0,0,.2);margin:6px 8px calc(var(--dockH,60px) + 4px)!important}#threadView #comp .inbox:has(#replyBar.on){flex-wrap:wrap;border-radius:22px!important}#threadView #comp .inbox #replyBar{order:0;flex:0 0 100%;box-sizing:border-box;min-width:0;margin:6px 2px 0;padding:7px 10px;border-left:4px solid var(--acc,#25d366);border-radius:16px;background:rgba(127,127,127,.18);align-items:flex-start;cursor:pointer}#replyBar>span{min-width:0}#replyBar>span b{display:block;color:#25d366;font-size:13px}#replyBar>span small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}' +
     '#msgs .bub.gone{font-style:italic;opacity:.7}#msgs .bub{-webkit-touch-callout:none}' +
     '#editBar{display:none;align-items:center;gap:8px;padding:8px 14px;border-left:4px solid #25d366;background:rgba(127,127,127,.15);margin:0 10px 4px;border-radius:10px;font-size:14px}#editBar.on{display:flex}#editBar span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#editBar button{border:0;background:none;color:inherit;font-size:18px;padding:0 6px}' +
     '.mi-msg{margin:12px 16px;padding:10px 14px;border-radius:12px;background:rgba(127,127,127,.18);white-space:pre-wrap;word-break:break-word}.mi-row{display:flex;flex-direction:column;gap:3px;padding:12px 18px;border-bottom:1px solid rgba(127,127,127,.2)}.mi-row span{opacity:.75;font-size:14px}.mi-retry{margin:12px 18px}' +
