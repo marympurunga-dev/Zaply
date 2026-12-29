@@ -1,0 +1,28 @@
+name: Link medview.js
+on:
+  push:
+    branches: [test]
+    paths: ['.github/workflows/link-medview.yml']
+permissions:
+  contents: write
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'EOF'
+          s = open('index.html', 'rb').read()
+          tag = b'<script src="medview.js"></script>'
+          if tag not in s:
+              i = s.rfind(b'</body>')
+              if i < 0:
+                  raise SystemExit('No closing body tag found')
+              s = s[:i] + tag + b'\n' + s[i:]
+              open('index.html', 'wb').write(s)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "Link medview.js"
+          git push
