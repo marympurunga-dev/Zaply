@@ -55,4 +55,9 @@
 
   window.openViewer = open;
   window.openMedView = open;
+
+  /* load the keyboard-style attach panel */
+  var panel = document.createElement('script');
+  panel.src = 'attachpanel.js';
+  document.body.appendChild(panel);
 })();
