@@ -8,21 +8,21 @@
 //                           profile_get, profile_set (username, email, address, bio, birthday, pet),
 //                           status_list, status_post, status_sign, status_view, status_like, status_delete (24-hour status updates),
 //                           presence_ping, presence_get, presence_bulk (online / last seen), ably_auth (real-time token)
-// /api/chat: the single entry point. The work is in the _lib_*.js and _route_*.js files next to it.
+// /api/chat: the single entry point. The work is in the other _ files next to it.
 const crypto = require('crypto');
-const { payVerify, renewDue, runScheduled } = require('./_lib_services');
-const { SECRET, db } = require('./_lib_db');
-const { phoneOk } = require('./_lib_profile');
-const { mintToken, readToken } = require('./_lib_auth');
-const { ensureTable } = require('./_lib_schema');
-const NEXT = require('./_next');
+const { payVerify, renewDue, runScheduled } = require('./_payments_scheduling_ai');
+const { SECRET, db } = require('./_database');
+const { phoneOk } = require('./_profiles');
+const { mintToken, readToken } = require('./_login_tokens');
+const { ensureTable } = require('./_database_tables');
+const NEXT = require('./_route_skip');
 const ROUTES = [
-  require('./_route_account'),
-  require('./_route_chat'),
-  require('./_route_profile'),
-  require('./_route_channels'),
-  require('./_route_groups'),
-  require('./_route_misc'),
+  require('./_device_linking'),
+  require('./_messages'),
+  require('./_profile_and_settings'),
+  require('./_channels'),
+  require('./_groups'),
+  require('./_status_media_push'),
 ];
 
 module.exports = async (req, res) => {
