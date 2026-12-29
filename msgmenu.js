@@ -227,23 +227,33 @@ function zMsgmenuInner(ico, P) {
   }, true);
   /* ---------- message information: only what the server has confirmed ---------- */
   function when(t) { var d = new Date(t); return isNaN(d.getTime()) ? '' : d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'medium' }); }
+  function miDay(t) { var d = new Date(t); if (isNaN(d.getTime())) return ''; return d.toLocaleDateString([], { day: 'numeric', month: 'long' }) + (d.getFullYear() === new Date().getFullYear() ? '' : ' ' + d.getFullYear()) + ', ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  function miTick(color) { var i = mk('i', 'mi2-tk'); i.style.color = color; i.innerHTML = '<svg viewBox="0 0 20 14" width="20" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8l4 4 8-10M9 11l1 1 8-10"/></svg>'; return i; }
   function messageInfo(m) {
     var who = openWith;
+    /* copy the chat wallpaper to sit behind the message */
+    var wall = [$('msgs'), $('threadView')].map(function (el) { return getComputedStyle(el); }).filter(function (c) { return c.backgroundImage !== 'none'; })[0];
     zOpenPage('Message info', function (body) {
-      var prev = mk('div', 'mi-msg', noQuote(msTxt(m)).slice(0, 300)), list = mk('div', 'mi-list'); body.appendChild(prev); body.appendChild(list);
-      function row(label, value) { var r = mk('div', 'mi-row'); r.appendChild(mk('b', '', label)); r.appendChild(mk('span', '', value)); list.appendChild(r); }
-      if (!m.mine) return row('Sent', when(m.at));
+      var top = mk('div', 'mi2-top'), bub = mk('div', 'mi2-bub' + (m.mine ? ' me' : ''));
+      if (wall) { top.style.backgroundImage = wall.backgroundImage; top.style.backgroundColor = wall.backgroundColor; top.style.backgroundSize = wall.backgroundSize; top.style.backgroundPosition = 'center'; }
+      bub.appendChild(mk('div', 'mi2-txt', noQuote(msTxt(m)).slice(0, 600) || 'Attachment'));
+      var meta = mk('small', '', new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })); bub.appendChild(meta);
+      top.appendChild(bub); body.appendChild(top);
+      var list = mk('div', 'mi2-list'); body.appendChild(list);
+      function row(label, value, color) { var r = mk('div', 'mi2-row'), h = mk('b'); if (color) h.appendChild(miTick(color)); h.appendChild(document.createTextNode(label)); r.appendChild(h); r.appendChild(mk('span', '', value)); list.appendChild(r); }
+      if (!m.mine) return row('Sent', miDay(m.at));
       function load() {
-        list.textContent = ''; row('Sent', when(m.at)); var wait = mk('div', 'mi-row', 'Checking with the server\u2026'); list.appendChild(wait);
+        list.textContent = ''; var wait = mk('div', 'mi2-row', 'Checking with the server\u2026'); list.appendChild(wait);
         chatCall('msg_info', { with: who, id: m.id }).then(function (r) {
           list.textContent = '';
-          var hide = r.readHidden || localStorage.getItem('zaply_rr') === 'off';
-          row('Read', hide ? 'Not available (read receipts are off)' : r.read ? (when(r.readAt) || 'Read (time not recorded)') : 'Not yet');
-          row('Delivered', r.delivered ? (when(r.deliveredAt) || 'Delivered (time not recorded)') : 'Not yet');
-          row('Sent', when(r.sent));
+          var hide = r.readHidden || localStorage.getItem('zaply_rr') === 'off', read = !hide && r.read;
+          if (meta.lastElementChild) meta.lastElementChild.remove();
+          meta.appendChild(miTick(read ? '#53bdeb' : '#8696a0'));
+          row('Read', hide ? 'Not available (read receipts are off)' : read ? (miDay(r.readAt) || 'Time not recorded') : '\u2014', '#53bdeb');
+          row('Delivered', r.delivered ? (miDay(r.deliveredAt) || 'Time not recorded') : '\u2014', '#8696a0');
         }, function (e) {
           wait.textContent = 'Could not get delivery details. ' + ((e && e.status && e.message) || 'Check your internet.');
-          var b = mk('button', 'mi-retry', 'Try again'); b.addEventListener('click', load); list.appendChild(b);
+          var btn = mk('button', 'mi-retry', 'Try again'); btn.addEventListener('click', load); list.appendChild(btn);
         });
       }
       load();
@@ -326,6 +336,8 @@ function zMsgmenuInner(ico, P) {
   /* a selected message gets a band across the whole chat, not an outline round the bubble */
   st.textContent += 'html body #threadView #msgs .bub.vsel{outline:0!important;box-shadow:0 0 0 100vmax rgba(255,255,255,.24),inset 0 0 0 100vmax rgba(255,255,255,.24)!important;-webkit-clip-path:inset(-5px -100vmax)!important;clip-path:inset(-5px -100vmax)!important}';
   st.textContent += 'html.islight body #threadView #msgs .bub.vsel{box-shadow:0 0 0 100vmax rgba(0,0,0,.24),inset 0 0 0 100vmax rgba(0,0,0,.24)!important}';
+  st.textContent += '.mi2-top{display:flex;justify-content:flex-end;padding:12px}.mi2-bub{max-width:82%;margin-right:auto;padding:8px 10px;border-radius:14px;background:#202c33;color:#e9edef;white-space:pre-wrap;overflow-wrap:anywhere}.mi2-bub.me{margin:0 0 0 auto;background:#144d37}.mi2-bub small{display:flex;justify-content:flex-end;align-items:center;gap:4px;opacity:.7;font-size:12px}html.islight .mi2-bub{background:#fff;color:#111b21}html.islight .mi2-bub.me{background:#d9fdd3}.mi2-list{padding:14px 20px}.mi2-row{padding:14px 0}.mi2-row+.mi2-row{border-top:1px solid rgba(134,150,160,.25)}.mi2-row b{display:flex;align-items:center;gap:8px;font-size:17px}.mi2-row span{display:block;margin-top:5px;color:#8696a0}.mi2-tk{display:inline-flex}';
+  st.textContent += '.bub .mrxw,html body #msgs .bub .mrxw{position:absolute!important;left:0;right:0;bottom:-20px;width:auto!important;padding:0 8px;pointer-events:none;z-index:2}html body #msgs .bub button.mrx{pointer-events:auto;margin:0!important;justify-content:center;min-width:28px!important;height:28px;gap:2px;padding:0 6px!important;font-size:14px!important;background:#202c33!important;color:#e9edef!important;border:1.5px solid #0b141a!important}html.islight body #msgs .bub button.mrx{background:#fff!important;color:#111b21!important;border-color:#e2e2e2!important}html body #msgs .bub:has(.mrxw){margin-bottom:22px!important;overflow:visible!important}html body #threadView #msgs .bub.vsel:has(.mrxw){-webkit-clip-path:inset(-5px -100vmax -23px)!important;clip-path:inset(-5px -100vmax -23px)!important}';
   document.head.appendChild(st);
   /* ---------- Patch 5: one list of message actions for the long-press / right-click menu and the More menu.
      Every row calls a handler that already exists (Reply, Forward, Star and Delete click their own buttons in the selection bar). ---------- */

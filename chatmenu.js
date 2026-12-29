@@ -132,12 +132,12 @@ function zChatmenuInner(esc) {
     }
     if (u.group || isChan(u)) {
       if (isChan(u)) {
-        items = [['Channel info', function () { openInfo(); }], ['Search post', function () { if (window.chanSearch) window.chanSearch(); }], [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', muteToggle], ['Chat theme', function () { window.__cw = ph; openWallpaper(); }]];
+        items = [['Channel info', function () { openInfo(); }], ['Search post', function () { if (window.chanSearch) window.chanSearch(); }], [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', muteToggle], ['Theme', function () { window.__cw = ph; openWallpaper(); }]];
       } else {
         items = [['Group info', function () { openInfo(); }],
           ['Group shared medias', function () { zsheet('Group shared medias', [['Media', openMediaGrid], ['Links', openLinks], ['Docs', openDocs]]); }],
           ['Search', function () { chatSearch(); }],
-          ['Chat theme', function () { window.__cw = ph; openWallpaper(); }],
+          ['Theme', function () { window.__cw = ph; openWallpaper(); }],
           ['Clear group chat', clearOpenChat],
           ['Report', function () { openPageSafe('reportView'); }]];
       }
@@ -149,7 +149,7 @@ function zChatmenuInner(esc) {
         ['Pinned messages', function () { openPinned(ph); }],
         [isMuted(ph) ? 'Unmute notifications' : 'Mute notifications', muteToggle],
         ['Disappearing messages', function () { var v = 'off'; try { v = localStorage.getItem('zaply_dis_' + ph) || 'off'; } catch (e) {} Array.prototype.forEach.call(document.getElementsByName('dis'), function (r) { r.checked = r.value === v; }); openPage('disapView'); }],
-        ['Change chat wallpaper', function () { window.__cw = ph; openWallpaper(); }],
+        ['Theme', function () { window.__cw = ph; openWallpaper(); }],
         ['Clear conversation', clearOpenChat, 'dng'],
         [curBlocked ? 'Unblock contact' : 'Block contact', function () { $('sBlock').click(); }, 'dng'],
         ['Report contact', function () { openPageSafe('reportView'); }, 'dng'],
@@ -161,11 +161,12 @@ function zChatmenuInner(esc) {
       d.innerHTML = '';
       list.forEach(function (it) {
         var b = mk('button', it[2] || '', it[0]);
-        b.addEventListener('click', function (ev) { ev.stopPropagation(); d.remove(); it[1](); });
+        b.addEventListener('click', function (ev) { ev.stopPropagation(); if (!it[3]) d.remove(); it[1](); });
         d.appendChild(b);
       });
     }
-    fill(items);
+    /* a long menu shows its first five actions, then More for the rest */
+    fill(items.length > 6 ? items.slice(0, 5).concat([['More', function () { fill(items.slice(5)); }, 'more', true]]) : items);
     document.body.appendChild(d);
     try { var hd = document.querySelector('#threadView .th-head'); if (hd) d.style.top = Math.max(0, hd.getBoundingClientRect().bottom - 8) + 'px'; } catch (e) {}
   }, true);
