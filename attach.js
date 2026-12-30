@@ -83,17 +83,81 @@ function zAttachInner(sheet, ico, P) {
     '#zkbAttach.big>.kbg{display:none}#zkbAttach.big .kbh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-10px;z-index:2;background:inherit;padding:6px 0 10px;font-size:19px;color:#e9edef}' +
     '#zkbAttach.big .kbm{margin-top:0}#zkbAttach .kbh .kbx{width:44px;height:36px;justify-content:center;font-size:20px}' +
     'html.islight #zkbAttach.big .kbh{color:#111b21}' +
+    '#zkbAttach .kbm button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#zkbAttach .kbm img{pointer-events:none}' +
+    '#zkbAttach .kbm button[data-n] img{opacity:.55}#zkbAttach .kbm button[data-n]::before{content:attr(data-n);position:absolute;z-index:1;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#e92a6b;color:#fff;font:700 14px/26px sans-serif;text-align:center}' +
+    '#zkbAttach .kbs{position:sticky;bottom:-10px;z-index:3;display:flex;align-items:center;gap:10px;margin:8px -8px -10px;padding:10px;background:#1f2629}' +
+    '#zkbAttach .kbs input{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 16px;font-size:16px;background:rgba(127,127,127,.22);color:#fff;outline:0}' +
+    '#zkbAttach .kbs .kbsend{position:relative;flex:none;width:50px;height:50px;border-radius:50%;background:#e92a6b;color:#fff;justify-content:center;font-size:20px;padding:0}' +
+    '#zkbAttach .kbs em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#111;font:700 12px/20px sans-serif;font-style:normal}' +
+    'html.islight #zkbAttach .kbs{background:#f0f2f5}html.islight #zkbAttach .kbs input{color:#111b21;background:#fff}' +
     'html.islight #zkbAttach{background:#fff}html.islight #zkbAttach button{color:#54656f}';
   document.head.appendChild(css);
-  /* a tapped thumbnail goes into the same tray as a photo picked from the Gallery button */
-  function sendPicked(N, m) {
+  /* picked thumbnails go into the same tray as photos picked from the Gallery button */
+  function readPicked(N, m) {
     try {
-      var r = N.readMedia(m.id, m.v); if (!r) { toast('That file is too large here. Use Gallery instead.'); return; }
+      var r = N.readMedia(m.id, m.v); if (!r) return null;
       var o = JSON.parse(r), bin = atob(o.data), bytes = new Uint8Array(bin.length);
       for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      var dt = new DataTransfer(); dt.items.add(new File([bytes], o.name, { type: o.type }));
-      $('fileImg').files = dt.files; $('fileImg').dispatchEvent(new Event('change'));
-    } catch (e) { toast('Could not open that file'); }
+      return new File([bytes], o.name, { type: o.type });
+    } catch (e) { return null; }
+  }
+  /* picked photos open in the photo editor first, one after another, and are sent from there. The editor is for photos only,
+     so videos wait in the attachment tray above the message box. */
+  function openPicked(N, items, text) {
+    var photos = [], vids = new DataTransfer(), bad = 0;
+    items.forEach(function (m) { var f = readPicked(N, m); if (!f) bad++; else if (m.v) vids.items.add(f); else photos.push(f); });
+    if (bad) toast('Some files are too large or could not be opened. Use Gallery for those.');
+    if (vids.files.length) { $('fileImg').files = vids.files; $('fileImg').dispatchEvent(new Event('change')); }
+    if (!photos.length) {
+      if (text && vids.files.length) { $('msgInput').value = text; $('msgInput').dispatchEvent(new Event('input', { bubbles: true })); }
+      return;
+    }
+    openEditor(photos.shift(), openWith, function () { setTimeout(function () { if (text) $('cedCap').value = text; }, 0); });
+    cedQ = photos;   /* the editor opens the next one after each send; closing it drops the rest */
+  }
+  /* long press a thumbnail to select several: taps then add or remove, with numbers, a caption box and one send button */
+  function multiSelect(N, d, leave) {
+    var sel = [], MAX = 10;   /* the attachment tray takes up to 10 */
+    var bar = mk('div', 'kbs'), cap = mk('input'), send = mk('button', 'kbsend');
+    cap.type = 'text'; cap.placeholder = 'Add a caption\u2026'; cap.setAttribute('aria-label', 'Caption');
+    send.type = 'button'; send.setAttribute('aria-label', 'Next');
+    bar.appendChild(cap); bar.appendChild(send);
+    function paint() {
+      sel.forEach(function (x, i) { x.b.setAttribute('data-n', String(i + 1)); });
+      send.innerHTML = '<span>\u27A4</span><em>' + sel.length + '</em>';
+      if (sel.length) d.appendChild(bar); else bar.remove();
+    }
+    function toggle(m, b) {
+      var i = sel.map(function (x) { return x.b; }).indexOf(b);
+      if (i >= 0) { sel.splice(i, 1); b.removeAttribute('data-n'); }
+      else if (sel.length >= MAX) { toast('Up to ' + MAX + ' items at a time'); return; }
+      else sel.push({ m: m, b: b });
+      paint();
+    }
+    send.addEventListener('click', function () {
+      var items = sel.map(function (x) { return x.m; }), text = cap.value.trim();
+      leave(); camChat = openWith;
+      openPicked(N, items, text);
+    });
+    return {
+      reset: function () { sel = []; cap.value = ''; bar.remove(); },
+      bind: function (m, b) {
+        var timer = 0, held = false, x0 = 0, y0 = 0;
+        function stop() { clearTimeout(timer); }
+        b.addEventListener('pointerdown', function (e) {
+          held = false; x0 = e.clientX; y0 = e.clientY; stop();
+          timer = setTimeout(function () { held = true; if (d.zBig) d.zBig(true); if (!b.hasAttribute('data-n')) toggle(m, b); if (navigator.vibrate) navigator.vibrate(30); }, 450);
+        });
+        b.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) stop(); });
+        b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
+        b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+        b.addEventListener('click', function () {
+          if (held) { held = false; return; }
+          if (sel.length) { toggle(m, b); return; }
+          leave(); camChat = openWith; openPicked(N, [m], '');
+        });
+      }
+    };
   }
   /* swipe the sheet up for a full screen of recent photos; swipe down to shrink it again, and once more to close it */
   function bigOnSwipe(d, strip, leave) {
@@ -104,6 +168,7 @@ function zAttachInner(sheet, ico, P) {
     all.addEventListener('click', function () { leave(); camChat = openWith; $('fileImg').click(); });
     head.appendChild(all); d.insertBefore(head, strip);
     function size(big) { d.classList.toggle('big', big); d.style.height = big ? '' : small; d.scrollTop = 0; }
+    d.zBig = size;
     d.querySelector('.ath').addEventListener('click', function () { size(!d.classList.contains('big')); });
     d.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; top0 = d.scrollTop; }, { passive: true });
     d.addEventListener('touchend', function (e) {
@@ -150,7 +215,7 @@ function zAttachInner(sheet, ico, P) {
     var N = window.ZanplyNative;
     if (N && N.recentMedia) {
       var strip = mk('div', 'kbm'), asked = false; d.appendChild(strip);
-      var next = 0, done = true;
+      var next = 0, done = true, multi = multiSelect(N, d, leave);
       /* one batch of thumbnails; the newer app can hand over the whole gallery this way, an older one only the newest 24 */
       function loadMore() {
         var list = [];
@@ -161,7 +226,7 @@ function zAttachInner(sheet, ico, P) {
         list.forEach(function (m) {
           var b = mk('button', m.v ? 'kbv' : ''); b.type = 'button'; b.setAttribute('aria-label', m.v ? 'Video' : 'Photo');
           var img = mk('img'); img.alt = ''; img.src = 'data:image/jpeg;base64,' + m.t; b.appendChild(img);
-          b.addEventListener('click', function () { leave(); camChat = openWith; sendPicked(N, m); });
+          multi.bind(m, b);
           strip.appendChild(b);
         });
       }
@@ -170,7 +235,7 @@ function zAttachInner(sheet, ico, P) {
       }, { passive: true });
       var fill = function () {
         if (!d.isConnected) return;
-        strip.textContent = ''; next = 0; done = true;
+        strip.textContent = ''; next = 0; done = true; multi.reset();
         var access = N.mediaAccess();
         /* no permission yet: the phone's own permission box opens straight away, and the photos appear once it is allowed */
         if (access === 'none') { if (!asked) { asked = true; N.askMedia(); } return; }
