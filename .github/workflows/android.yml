@@ -1012,10 +1012,29 @@ jobs:
                   /** [{id, v: is it a video, t: small JPEG as base64}, ...], newest first. */
                   @JavascriptInterface public String recentMedia() {
                       JSONArray a = new JSONArray();
-                      if ("none".equals(mediaAccess())) return a.toString();
+                      readMediaPage(a, 0, 24);
+                      return a.toString();
+                  }
+
+                  /** {items: [...], next: where the following batch starts, done: no more left}; covers every photo and video. */
+                  @JavascriptInterface public String mediaPage(int from) {
+                      JSONArray a = new JSONArray();
+                      int next = readMediaPage(a, Math.max(from, 0), 40);
+                      JSONObject o = new JSONObject();
+                      try { o.put("items", a); o.put("next", Math.abs(next)); o.put("done", next <= 0); } catch (Exception ignored) { }
+                      return o.toString();
+                  }
+
+                  /** Adds up to max items to a, starting at row "from". Returns the next row, negated when the end is reached. */
+                  private int readMediaPage(JSONArray a, int from, int max) {
+                      int row = from;
+                      if ("none".equals(mediaAccess())) return 0;
                       try (Cursor cu = getContentResolver().query(MediaStore.Files.getContentUri("external"),
                               new String[]{"_id", "media_type"}, "media_type IN (1,3)", null, "date_added DESC")) {
-                          while (cu != null && cu.moveToNext() && a.length() < 24) {
+                          if (cu == null || !cu.moveToPosition(from - 1) && from > 0) return 0;
+                          while (a.length() < max) {
+                              if (!cu.moveToNext()) return -row;
+                              row++;
                               long id = cu.getLong(0);
                               boolean video = cu.getInt(1) == 3;
                               try {
@@ -1037,8 +1056,8 @@ jobs:
                                   a.put(o);
                               } catch (Exception ignored) { }
                           }
-                      } catch (Exception ignored) { }
-                      return a.toString();
+                      } catch (Exception ignored) { return 0; }
+                      return row;
                   }
 
                   /** One picked item as {name, type, data: base64}; "" if it is over 25 MB or cannot be read. */
