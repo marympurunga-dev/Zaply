@@ -150,23 +150,35 @@ function zAttachInner(sheet, ico, P) {
     var N = window.ZanplyNative;
     if (N && N.recentMedia) {
       var strip = mk('div', 'kbm'), asked = false; d.appendChild(strip);
-      var fill = function () {
-        if (!d.isConnected) return;
-        strip.textContent = '';
-        var access = N.mediaAccess(), list = [];
-        /* no permission yet: the phone's own permission box opens straight away, and the photos appear once it is allowed */
-        if (access === 'none') { if (!asked) { asked = true; N.askMedia(); } return; }
-        if (access === 'some') { /* Android's "selected photos only": offer to pick more */
-          var more = mk('button', 'kba', 'Choose more photos'); more.type = 'button';
-          more.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(more);
-        }
-        try { list = JSON.parse(N.recentMedia()); } catch (e) {}
+      var next = 0, done = true;
+      /* one batch of thumbnails; the newer app can hand over the whole gallery this way, an older one only the newest 24 */
+      function loadMore() {
+        var list = [];
+        try {
+          if (N.mediaPage) { var r = JSON.parse(N.mediaPage(next)); list = r.items; done = r.done || r.next <= next; next = r.next; }
+          else { list = JSON.parse(N.recentMedia()); done = true; }
+        } catch (e) { done = true; }
         list.forEach(function (m) {
           var b = mk('button', m.v ? 'kbv' : ''); b.type = 'button'; b.setAttribute('aria-label', m.v ? 'Video' : 'Photo');
           var img = mk('img'); img.alt = ''; img.src = 'data:image/jpeg;base64,' + m.t; b.appendChild(img);
           b.addEventListener('click', function () { leave(); camChat = openWith; sendPicked(N, m); });
           strip.appendChild(b);
         });
+      }
+      d.addEventListener('scroll', function () {
+        if (!done && d.classList.contains('big') && d.scrollTop + d.clientHeight > d.scrollHeight - 400) loadMore();
+      }, { passive: true });
+      var fill = function () {
+        if (!d.isConnected) return;
+        strip.textContent = ''; next = 0; done = true;
+        var access = N.mediaAccess();
+        /* no permission yet: the phone's own permission box opens straight away, and the photos appear once it is allowed */
+        if (access === 'none') { if (!asked) { asked = true; N.askMedia(); } return; }
+        if (access === 'some') { /* Android's "selected photos only": offer to pick more */
+          var more = mk('button', 'kba', 'Choose more photos'); more.type = 'button';
+          more.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(more);
+        }
+        loadMore();
       };
       window.onMediaPerm = fill;
       setTimeout(fill, 60);
