@@ -78,6 +78,11 @@ function zAttachInner(sheet, ico, P) {
     '#zkbAttach .kbm button{display:block;position:relative;border-radius:4px!important;width:100%;height:auto;margin:0;padding:0;aspect-ratio:1;overflow:hidden}#zkbAttach .kbm img{width:100%;height:100%;border-radius:4px!important;margin:0;object-fit:cover;display:block}' +
     '#zkbAttach .kbm .kbv::after{content:"\\25B6";position:absolute;left:6px;bottom:4px;color:#fff;text-shadow:0 1px 3px #000}' +
     '#zkbAttach .kbm .kba{grid-column:1/-1;aspect-ratio:auto;padding:10px;color:#1d8bff}' +
+    '#zkbAttach{touch-action:none;overflow:hidden}#zkbAttach .kbh{display:none}' +
+    '#zkbAttach.big{position:fixed;left:0;right:0;bottom:0;height:calc(100% - 72px);z-index:60;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 -6px 30px rgba(0,0,0,.45)}' +
+    '#zkbAttach.big>.kbg{display:none}#zkbAttach.big .kbh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-10px;z-index:2;background:inherit;padding:6px 0 10px;font-size:19px;color:#e9edef}' +
+    '#zkbAttach.big .kbm{margin-top:0}#zkbAttach .kbh .kbx{width:44px;height:36px;justify-content:center;font-size:20px}' +
+    'html.islight #zkbAttach.big .kbh{color:#111b21}' +
     'html.islight #zkbAttach{background:#fff}html.islight #zkbAttach button{color:#54656f}';
   document.head.appendChild(css);
   /* a tapped thumbnail goes into the same tray as a photo picked from the Gallery button */
@@ -89,6 +94,26 @@ function zAttachInner(sheet, ico, P) {
       var dt = new DataTransfer(); dt.items.add(new File([bytes], o.name, { type: o.type }));
       $('fileImg').files = dt.files; $('fileImg').dispatchEvent(new Event('change'));
     } catch (e) { toast('Could not open that file'); }
+  }
+  /* swipe the sheet up for a full screen of recent photos; swipe down to shrink it again, and once more to close it */
+  function bigOnSwipe(d, strip, leave) {
+    var head = mk('div', 'kbh'), x = mk('button', 'kbx', '\u2715'), y0 = null, top0 = 0, small = d.style.height;
+    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', leave);
+    head.appendChild(x); head.appendChild(mk('b', '', 'Recents'));
+    var all = mk('button', 'kbx'); all.type = 'button'; all.setAttribute('aria-label', 'Open gallery'); all.innerHTML = ico(P.img);
+    all.addEventListener('click', function () { leave(); camChat = openWith; $('fileImg').click(); });
+    head.appendChild(all); d.insertBefore(head, strip);
+    function size(big) { d.classList.toggle('big', big); d.style.height = big ? '' : small; d.scrollTop = 0; }
+    d.querySelector('.ath').addEventListener('click', function () { size(!d.classList.contains('big')); });
+    d.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; top0 = d.scrollTop; }, { passive: true });
+    d.addEventListener('touchend', function (e) {
+      if (y0 === null) return;
+      var dy = e.changedTouches[0].clientY - y0; y0 = null;
+      var big = d.classList.contains('big');
+      if (!big && dy < -40) size(true);
+      else if (!big && dy > 60) leave();
+      else if (big && dy > 70 && top0 <= 0) size(false);
+    }, { passive: true });
   }
   function openAttachSheet() {
     if (!openWith) return;
@@ -145,6 +170,7 @@ function zAttachInner(sheet, ico, P) {
       };
       window.onMediaPerm = fill;
       setTimeout(fill, 60);
+      bigOnSwipe(d, strip, leave);
     }
     $('comp').parentNode.insertBefore(d, $('comp').nextSibling);
     var watch = new MutationObserver(function () { if ($('threadView').classList.contains('hidden')) leave(); });
