@@ -78,11 +78,14 @@ function zAttachInner(sheet, ico, P) {
     '#zkbAttach .kbm button{display:block;position:relative;border-radius:4px!important;width:100%;height:auto;margin:0;padding:0;aspect-ratio:1;overflow:hidden}#zkbAttach .kbm img{width:100%;height:100%;border-radius:4px!important;margin:0;object-fit:cover;display:block}' +
     '#zkbAttach .kbm .kbv::after{content:"\\25B6";position:absolute;left:6px;bottom:4px;color:#fff;text-shadow:0 1px 3px #000}' +
     '#zkbAttach .kbm .kba{grid-column:1/-1;aspect-ratio:auto;padding:10px;color:#1d8bff}' +
-    '#zkbAttach{touch-action:none;overflow:hidden}#zkbAttach .kbh{display:none}' +
-    '#zkbAttach.big{position:fixed;left:0;right:0;bottom:0;height:calc(100% - 72px);z-index:60;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 -6px 30px rgba(0,0,0,.45)}' +
-    '#zkbAttach.big>.kbg{display:none}#zkbAttach.big .kbh{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-10px;z-index:2;background:inherit;padding:6px 0 10px;font-size:19px;color:#e9edef}' +
+    '#zkbAttach{touch-action:none;overflow:hidden}#zkbAttach .kbh{display:flex;align-items:center;justify-content:space-between;height:0;opacity:0;overflow:hidden;position:sticky;top:-10px;z-index:2;background:inherit;font-size:19px;color:#e9edef}' +
+    '#zkbAttach .kbg{overflow:hidden}' +
+    '#zkbAttach.float{position:fixed;left:0;right:0;bottom:0;z-index:60;will-change:transform;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s}' +
+    '#zkbAttach.float .kbg,#zkbAttach.float .kbh{transition:height .28s cubic-bezier(.2,.8,.2,1),opacity .28s}' +
+    '#zkbAttach.float.drag,#zkbAttach.float.drag .kbg,#zkbAttach.float.drag .kbh{transition:none}' +
+    '#zkbAttach.big{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}' +
     '#zkbAttach.big .kbm{margin-top:0}#zkbAttach .kbh .kbx{width:44px;height:36px;justify-content:center;font-size:20px}' +
-    'html.islight #zkbAttach.big .kbh{color:#111b21}' +
+    'html.islight #zkbAttach .kbh{color:#111b21}' +
     '#zkbAttach .kbm button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#zkbAttach .kbm img{pointer-events:none}' +
     '#zkbAttach .kbm button[data-n] img{opacity:.55}#zkbAttach .kbm button[data-n]::before{content:attr(data-n);position:absolute;z-index:1;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#e92a6b;color:#fff;font:700 14px/26px sans-serif;text-align:center}' +
     '#zkbAttach .kbs{position:sticky;bottom:-10px;z-index:3;display:flex;align-items:center;gap:10px;margin:8px -8px -10px;padding:10px;background:#1f2629}' +
@@ -159,26 +162,76 @@ function zAttachInner(sheet, ico, P) {
       }
     };
   }
-  /* swipe the sheet up for a full screen of recent photos; swipe down to shrink it again, and once more to close it */
+  /* the sheet follows the finger between small and full screen, then glides to the nearer position */
   function bigOnSwipe(d, strip, leave) {
-    var head = mk('div', 'kbh'), x = mk('button', 'kbx', '\u2715'), y0 = null, top0 = 0, small = d.style.height;
+    var head = mk('div', 'kbh'), x = mk('button', 'kbx', '\u2715');
     x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', leave);
     head.appendChild(x); head.appendChild(mk('b', '', 'Recents'));
     var all = mk('button', 'kbx'); all.type = 'button'; all.setAttribute('aria-label', 'Open gallery'); all.innerHTML = ico(P.img);
     all.addEventListener('click', function () { leave(); camChat = openWith; $('fileImg').click(); });
     head.appendChild(all); d.insertBefore(head, strip);
-    function size(big) { d.classList.toggle('big', big); d.style.height = big ? '' : small; d.scrollTop = 0; }
-    d.zBig = size;
-    d.querySelector('.ath').addEventListener('click', function () { size(!d.classList.contains('big')); });
-    d.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; top0 = d.scrollTop; }, { passive: true });
-    d.addEventListener('touchend', function (e) {
-      if (y0 === null) return;
-      var dy = e.changedTouches[0].clientY - y0; y0 = null;
-      var big = d.classList.contains('big');
-      if (!big && dy < -40) size(true);
-      else if (!big && dy > 60) leave();
-      else if (big && dy > 70 && top0 <= 0) size(false);
+
+    var grid = d.querySelector('.kbg'), ath = d.querySelector('.ath');
+    var small = parseInt(d.style.height, 10) || 290, gridH = grid.offsetHeight, full = 0, shown = 0;
+    /* the sheet floats over the screen; this empty block keeps the message box where it was */
+    var gap = mk('div', 'kbgap'); gap.style.cssText = 'flex:none;height:' + small + 'px';
+    d.parentNode.insertBefore(gap, d); d.classList.add('float');
+    function measureFull() { full = Math.max(small, window.innerHeight - 72); d.style.height = full + 'px'; }
+    /* h = how much of the sheet is on screen */
+    function show(h) {
+      shown = h;
+      var p = full > small ? Math.min(1, Math.max(0, (h - small) / (full - small))) : 0;
+      d.style.transform = 'translate3d(0,' + Math.max(0, full - h) + 'px,0)';
+      d.style.boxShadow = '0 0 0 100vmax rgba(0,0,0,' + (0.55 * p).toFixed(3) + ')';
+      grid.style.height = (gridH * (1 - p)) + 'px'; grid.style.opacity = 1 - p;
+      head.style.height = (54 * p) + 'px'; head.style.opacity = p;
+    }
+    function settle(big) {
+      d.classList.remove('drag'); d.classList.toggle('big', big);
+      if (!big) d.scrollTop = 0;
+      show(big ? full : small);
+    }
+    function dismiss() {
+      d.classList.remove('drag', 'big'); show(0);
+      setTimeout(leave, 240);
+    }
+    measureFull(); d.classList.add('drag'); show(0); void d.offsetHeight; settle(false);   /* slides up when it opens */
+    function onResize() { if (!d.isConnected) { window.removeEventListener('resize', onResize); return; } measureFull(); show(d.classList.contains('big') ? full : small); }
+    window.addEventListener('resize', onResize);
+
+    var y0 = null, x0 = 0, from = 0, dragging = false, path = [];
+    d.addEventListener('touchstart', function (e) {
+      if (e.touches.length > 1 || e.target.closest('input')) { y0 = null; return; }
+      var t = e.touches[0]; y0 = t.clientY; x0 = t.clientX; path = [{ y: y0, t: e.timeStamp }]; dragging = false;
     }, { passive: true });
+    d.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      var t = e.touches[0], dy = t.clientY - y0;
+      if (!dragging) {
+        var big = d.classList.contains('big');
+        if (Math.abs(dy) < 6 || Math.abs(dy) < Math.abs(t.clientX - x0)) return;
+        if (big && (dy < 0 || d.scrollTop > 0)) { y0 = null; return; }   /* the photos scroll as usual */
+        dragging = true; y0 = t.clientY; dy = 0; from = shown; d.classList.add('drag');
+      }
+      if (e.cancelable) e.preventDefault();
+      path.push({ y: t.clientY, t: e.timeStamp });
+      while (path.length > 2 && e.timeStamp - path[0].t > 100) path.shift();   /* only the last moment counts towards a flick */
+      show(Math.min(full, Math.max(0, from - dy)));
+    }, { passive: false });
+    function release(e) {
+      if (y0 === null || !dragging) { y0 = null; return; }
+      y0 = null; dragging = false;
+      var a = path[0], z = path[path.length - 1], flick = e.timeStamp - z.t < 90 && z.t > a.t ? (z.y - a.y) / (z.t - a.t) : 0;   /* px per ms, positive is downwards */
+      if (flick < -0.3) settle(true);
+      else if (flick > 0.3) { if (shown > small + 20) settle(false); else dismiss(); }
+      else if (shown > (small + full) / 2) settle(true);
+      else if (shown > small * 0.6) settle(false);
+      else dismiss();
+    }
+    d.addEventListener('touchend', release, { passive: true });
+    d.addEventListener('touchcancel', release, { passive: true });
+    d.zBig = settle;
+    ath.addEventListener('click', function () { settle(!d.classList.contains('big')); });
   }
   function openAttachSheet() {
     if (!openWith) return;
@@ -192,7 +245,7 @@ function zAttachInner(sheet, ico, P) {
     var g = mk('div', 'kbg');
     function close() {
       if (!closePanel) return;
-      closePanel = null; d.remove(); watch.disconnect();
+      closePanel = null; if (d.previousElementSibling && d.previousElementSibling.className === 'kbgap') d.previousElementSibling.remove(); d.remove(); watch.disconnect();
       document.removeEventListener('click', outside, true); $('msgInput').removeEventListener('focus', leave);
     }
     /* closing from inside the app also takes back the history step, so the phone's Back button stays in step */
@@ -246,10 +299,10 @@ function zAttachInner(sheet, ico, P) {
         loadMore();
       };
       window.onMediaPerm = fill;
-      setTimeout(fill, 60);
-      bigOnSwipe(d, strip, leave);
+      setTimeout(fill, 320);   /* after the slide-up, so loading thumbnails does not stutter it */
     }
     $('comp').parentNode.insertBefore(d, $('comp').nextSibling);
+    if (N && N.recentMedia) bigOnSwipe(d, strip, leave);   /* needs the sheet on screen to measure it */
     var watch = new MutationObserver(function () { if ($('threadView').classList.contains('hidden')) leave(); });
     watch.observe($('threadView'), { attributes: true, attributeFilter: ['class'] });
     closePanel = close; pushOv(close);
