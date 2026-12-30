@@ -74,8 +74,22 @@ function zAttachInner(sheet, ico, P) {
     '#zkbAttach button{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:4px 0;color:#c5ced3;font-size:14px;font-weight:600}' +
     '#zkbAttach button i{display:flex;align-items:center;justify-content:center;width:64px;height:40px;border-radius:22px;border:1px solid rgba(127,127,127,.35)}' +
     '#zkbAttach button svg{width:24px;height:24px}' +
+    '#zkbAttach .kbm{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:14px}' +
+    '#zkbAttach .kbm button{display:block;position:relative;border-radius:4px!important;width:100%;height:auto;margin:0;padding:0;aspect-ratio:1;overflow:hidden}#zkbAttach .kbm img{width:100%;height:100%;border-radius:4px!important;margin:0;object-fit:cover;display:block}' +
+    '#zkbAttach .kbm .kbv::after{content:"\\25B6";position:absolute;left:6px;bottom:4px;color:#fff;text-shadow:0 1px 3px #000}' +
+    '#zkbAttach .kbm .kba{grid-column:1/-1;aspect-ratio:auto;padding:10px;color:#1d8bff}' +
     'html.islight #zkbAttach{background:#fff}html.islight #zkbAttach button{color:#54656f}';
   document.head.appendChild(css);
+  /* a tapped thumbnail goes into the same tray as a photo picked from the Gallery button */
+  function sendPicked(N, m) {
+    try {
+      var r = N.readMedia(m.id, m.v); if (!r) { toast('That file is too large here. Use Gallery instead.'); return; }
+      var o = JSON.parse(r), bin = atob(o.data), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var dt = new DataTransfer(); dt.items.add(new File([bytes], o.name, { type: o.type }));
+      $('fileImg').files = dt.files; $('fileImg').dispatchEvent(new Event('change'));
+    } catch (e) { toast('Could not open that file'); }
+  }
   function openAttachSheet() {
     if (!openWith) return;
     if (closePanel) { closePanel(); return; }
@@ -107,6 +121,29 @@ function zAttachInner(sheet, ico, P) {
       var src = $('plusMenu').querySelector('button[data-a="loc"]'); if (src) src.click();
     });
     d.appendChild(g);
+    /* inside the Android app: the newest photos and videos under the buttons (a website cannot read the gallery, so browsers skip this) */
+    var N = window.ZanplyNative;
+    if (N && N.recentMedia) {
+      var strip = mk('div', 'kbm'); d.appendChild(strip);
+      var fill = function () {
+        if (!d.isConnected) return;
+        strip.textContent = '';
+        var access = N.mediaAccess(), list = [];
+        if (access !== 'all') {
+          var ask = mk('button', 'kba', access === 'some' ? 'Choose more photos' : 'Show my photos here'); ask.type = 'button';
+          ask.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(ask);
+        }
+        try { list = JSON.parse(N.recentMedia()); } catch (e) {}
+        list.forEach(function (m) {
+          var b = mk('button', m.v ? 'kbv' : ''); b.type = 'button'; b.setAttribute('aria-label', m.v ? 'Video' : 'Photo');
+          var img = mk('img'); img.alt = ''; img.src = 'data:image/jpeg;base64,' + m.t; b.appendChild(img);
+          b.addEventListener('click', function () { leave(); camChat = openWith; sendPicked(N, m); });
+          strip.appendChild(b);
+        });
+      };
+      window.onMediaPerm = fill;
+      setTimeout(fill, 60);
+    }
     $('comp').parentNode.insertBefore(d, $('comp').nextSibling);
     var watch = new MutationObserver(function () { if ($('threadView').classList.contains('hidden')) leave(); });
     watch.observe($('threadView'), { attributes: true, attributeFilter: ['class'] });
