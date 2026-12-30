@@ -62,32 +62,94 @@ function zAttachInner(sheet, ico, P) {
       }); d.appendChild(pill);
     });
   }, true);
-  /* paperclip: Gallery / Camera / Files / Location. All four feed the existing attachment tray above the composer. */
+  /* paperclip: Gallery / Camera / Files / Location, in a panel that takes the keyboard's place under the message box */
+  var kbH = 0, closePanel = null;
+  var vv = window.visualViewport, fullH = window.innerHeight;
+  function measure() { var h = vv ? vv.height : window.innerHeight; fullH = Math.max(fullH, h); if (fullH - h > 150) kbH = Math.round(fullH - h); }
+  (vv || window).addEventListener('resize', measure);
+  var css = document.createElement('style');
+  css.textContent = '#zkbAttach{flex:none;box-sizing:border-box;overflow-y:auto;position:relative;z-index:6;background:#111b21;border-radius:22px 22px 0 0;padding:10px 8px}' +
+    '#zkbAttach .ath{width:40px;height:5px;border-radius:3px;background:rgba(127,127,127,.6);margin:0 auto 14px}' +
+    '#zkbAttach .kbg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}' +
+    '#zkbAttach button{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:4px 0;color:#c5ced3;font-size:14px;font-weight:600}' +
+    '#zkbAttach button i{display:flex;align-items:center;justify-content:center;width:64px;height:40px;border-radius:22px;border:1px solid rgba(127,127,127,.35)}' +
+    '#zkbAttach button svg{width:24px;height:24px}' +
+    '#zkbAttach .kbm{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:14px}' +
+    '#zkbAttach .kbm button{display:block;position:relative;border-radius:4px!important;width:100%;height:auto;margin:0;padding:0;aspect-ratio:1;overflow:hidden}#zkbAttach .kbm img{width:100%;height:100%;border-radius:4px!important;margin:0;object-fit:cover;display:block}' +
+    '#zkbAttach .kbm .kbv::after{content:"\\25B6";position:absolute;left:6px;bottom:4px;color:#fff;text-shadow:0 1px 3px #000}' +
+    '#zkbAttach .kbm .kba{grid-column:1/-1;aspect-ratio:auto;padding:10px;color:#1d8bff}' +
+    'html.islight #zkbAttach{background:#fff}html.islight #zkbAttach button{color:#54656f}';
+  document.head.appendChild(css);
+  /* a tapped thumbnail goes into the same tray as a photo picked from the Gallery button */
+  function sendPicked(N, m) {
+    try {
+      var r = N.readMedia(m.id, m.v); if (!r) { toast('That file is too large here. Use Gallery instead.'); return; }
+      var o = JSON.parse(r), bin = atob(o.data), bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var dt = new DataTransfer(); dt.items.add(new File([bytes], o.name, { type: o.type }));
+      $('fileImg').files = dt.files; $('fileImg').dispatchEvent(new Event('change'));
+    } catch (e) { toast('Could not open that file'); }
+  }
   function openAttachSheet() {
-    if (!openWith || document.querySelector('.v3sheet > .attsheet')) return;
+    if (!openWith) return;
+    if (closePanel) { closePanel(); return; }
     camChat = openWith; $('plusMenu').classList.add('hidden'); $('emojiBox').classList.add('hidden');
+    measure(); $('msgInput').blur();
     var PIN = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
-    sheet(function (d, close) {
-      d.className = 'attsheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Attach');
-      d.appendChild(mk('div', 'ath')); d.appendChild(mk('div', 'att-title', 'Attach'));
-      var g = mk('div', 'attgrid');
-      function add(label, icon, color, fn) {
-        var b = mk('button'); b.type = 'button'; b.setAttribute('aria-label', label);
-        b.innerHTML = '<span class="atic" style="background:' + color + '">' + icon + '</span><span class="atl">' + label + '</span>';
-        b.addEventListener('click', function () { close(); camChat = openWith; fn(); }); g.appendChild(b);
-      }
-      add('Gallery', ico(P.img), '#7b5cf0', function () { $('fileImg').click(); });
-      add('Camera', ico(P.cam), '#ef5a3c', function () { chatCamera(); });
-      add('Files', ico(P.file), '#2f8cf0', function () { $('fileAny').click(); });
-      add('Location', PIN, '#1fa855', function () {
-        if (window.sendLocation) return window.sendLocation();
-        var src = $('plusMenu').querySelector('button[data-a="loc"]'); if (src) src.click();
-      });
-      d.appendChild(g);
-      var onKey = function (e) { if (!document.body.contains(d)) { document.removeEventListener('keydown', onKey); return; } if (e.key === 'Escape') { document.removeEventListener('keydown', onKey); close(); } };
-      document.addEventListener('keydown', onKey);
-      setTimeout(function () { try { g.firstChild.focus({ preventScroll: true }); } catch (x) {} }, 30);
+    var d = mk('div'); d.id = 'zkbAttach'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Attach');
+    d.style.height = Math.min(kbH || 290, Math.round(window.innerHeight * 0.5)) + 'px';
+    d.appendChild(mk('div', 'ath'));
+    var g = mk('div', 'kbg');
+    function close() {
+      if (!closePanel) return;
+      closePanel = null; d.remove(); watch.disconnect();
+      document.removeEventListener('click', outside, true); $('msgInput').removeEventListener('focus', leave);
+    }
+    /* closing from inside the app also takes back the history step, so the phone's Back button stays in step */
+    function leave() { if (closePanel) closeOv(); }
+    function outside(e) { if (!d.contains(e.target) && !e.target.closest('#btnPlus')) leave(); }
+    function add(label, icon, color, fn) {
+      var b = mk('button'); b.type = 'button';
+      b.innerHTML = '<i style="color:' + color + '">' + icon + '</i><span>' + label + '</span>';
+      b.addEventListener('click', function () { leave(); camChat = openWith; fn(); }); g.appendChild(b);
+    }
+    add('Gallery', ico(P.img), '#1d8bff', function () { $('fileImg').click(); });
+    add('Camera', ico(P.cam), '#ff2e74', function () { chatCamera(); });
+    add('Files', ico(P.file), '#8b6cff', function () { $('fileAny').click(); });
+    add('Location', PIN, '#0fce8f', function () {
+      if (window.sendLocation) return window.sendLocation();
+      var src = $('plusMenu').querySelector('button[data-a="loc"]'); if (src) src.click();
     });
+    d.appendChild(g);
+    /* inside the Android app: the newest photos and videos under the buttons (a website cannot read the gallery, so browsers skip this) */
+    var N = window.ZanplyNative;
+    if (N && N.recentMedia) {
+      var strip = mk('div', 'kbm'); d.appendChild(strip);
+      var fill = function () {
+        if (!d.isConnected) return;
+        strip.textContent = '';
+        var access = N.mediaAccess(), list = [];
+        if (access !== 'all') {
+          var ask = mk('button', 'kba', access === 'some' ? 'Choose more photos' : 'Show my photos here'); ask.type = 'button';
+          ask.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(ask);
+        }
+        try { list = JSON.parse(N.recentMedia()); } catch (e) {}
+        list.forEach(function (m) {
+          var b = mk('button', m.v ? 'kbv' : ''); b.type = 'button'; b.setAttribute('aria-label', m.v ? 'Video' : 'Photo');
+          var img = mk('img'); img.alt = ''; img.src = 'data:image/jpeg;base64,' + m.t; b.appendChild(img);
+          b.addEventListener('click', function () { leave(); camChat = openWith; sendPicked(N, m); });
+          strip.appendChild(b);
+        });
+      };
+      window.onMediaPerm = fill;
+      setTimeout(fill, 60);
+    }
+    $('comp').parentNode.insertBefore(d, $('comp').nextSibling);
+    var watch = new MutationObserver(function () { if ($('threadView').classList.contains('hidden')) leave(); });
+    watch.observe($('threadView'), { attributes: true, attributeFilter: ['class'] });
+    closePanel = close; pushOv(close);
+    $('msgInput').addEventListener('focus', leave);
+    setTimeout(function () { if (closePanel === close) document.addEventListener('click', outside, true); }, 0);
   }
   window.zOpenAttach = openAttachSheet;
   $('btnPlus').addEventListener('click', function (e) { e.stopImmediatePropagation(); openAttachSheet(); }, true);
