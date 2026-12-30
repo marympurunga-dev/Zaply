@@ -98,6 +98,10 @@ jobs:
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
               <uses-permission android:name="android.permission.READ_CONTACTS" />
               <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
           <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
               <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -468,7 +472,7 @@ jobs:
               static volatile boolean visible = false;
               private static WeakReference<MainActivity> self;
 
-              private static final int REQ_FILE = 1, REQ_PERM = 2, REQ_NOTIF = 3, REQ_TONE = 4, REQ_CONTACTS = 5;
+              private static final int REQ_FILE = 1, REQ_PERM = 2, REQ_NOTIF = 3, REQ_TONE = 4, REQ_CONTACTS = 5, REQ_MEDIA = 6;
 
               private WebView web;
               private ValueCallback<Uri[]> filePath;
@@ -635,6 +639,10 @@ jobs:
                   if (code == REQ_CONTACTS) {
                       final boolean ok = granted(Manifest.permission.READ_CONTACTS);
                       if (web != null) web.evaluateJavascript("window.onContactsPerm&&window.onContactsPerm(" + ok + ")", null);
+                      return;
+                  }
+                  if (code == REQ_MEDIA) {
+                      if (web != null) web.evaluateJavascript("window.onMediaPerm&&window.onMediaPerm()", null);
                       return;
                   }
                   if (code == REQ_PERM && pendingPerm != null) {
@@ -976,6 +984,91 @@ jobs:
                       runOnUiThread(new Runnable() { @Override public void run() {
                           requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS}, REQ_CONTACTS);
                       } });
+                  }
+
+                  /* ---- recent photos and videos for the attach sheet ---- */
+
+                  /** "all", "some" (Android 14 "selected photos only") or "none". */
+                  @JavascriptInterface public String mediaAccess() {
+                      if (Build.VERSION.SDK_INT >= 33) {
+                          if (granted("android.permission.READ_MEDIA_IMAGES") || granted("android.permission.READ_MEDIA_VIDEO")) return "all";
+                          if (Build.VERSION.SDK_INT >= 34 && granted("android.permission.READ_MEDIA_VISUAL_USER_SELECTED")) return "some";
+                          return "none";
+                      }
+                      return granted("android.permission.READ_EXTERNAL_STORAGE") ? "all" : "none";
+                  }
+
+                  @JavascriptInterface public void askMedia() {
+                      runOnUiThread(new Runnable() { @Override public void run() {
+                          String[] p = Build.VERSION.SDK_INT >= 34
+                                  ? new String[]{"android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO", "android.permission.READ_MEDIA_VISUAL_USER_SELECTED"}
+                                  : Build.VERSION.SDK_INT >= 33
+                                  ? new String[]{"android.permission.READ_MEDIA_IMAGES", "android.permission.READ_MEDIA_VIDEO"}
+                                  : new String[]{"android.permission.READ_EXTERNAL_STORAGE"};
+                          requestPermissions(p, REQ_MEDIA);
+                      } });
+                  }
+
+                  /** [{id, v: is it a video, t: small JPEG as base64}, ...], newest first. */
+                  @JavascriptInterface public String recentMedia() {
+                      JSONArray a = new JSONArray();
+                      if ("none".equals(mediaAccess())) return a.toString();
+                      try (Cursor cu = getContentResolver().query(MediaStore.Files.getContentUri("external"),
+                              new String[]{"_id", "media_type"}, "media_type IN (1,3)", null, "date_added DESC")) {
+                          while (cu != null && cu.moveToNext() && a.length() < 24) {
+                              long id = cu.getLong(0);
+                              boolean video = cu.getInt(1) == 3;
+                              try {
+                                  android.graphics.Bitmap bm;
+                                  if (Build.VERSION.SDK_INT >= 29) {
+                                      bm = getContentResolver().loadThumbnail(mediaUri(id, video), new android.util.Size(240, 240), null);
+                                  } else if (video) {
+                                      bm = MediaStore.Video.Thumbnails.getThumbnail(getContentResolver(), id, MediaStore.Video.Thumbnails.MINI_KIND, null);
+                                  } else {
+                                      bm = MediaStore.Images.Thumbnails.getThumbnail(getContentResolver(), id, MediaStore.Images.Thumbnails.MINI_KIND, null);
+                                  }
+                                  if (bm == null) continue;
+                                  java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                                  bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out);
+                                  JSONObject o = new JSONObject();
+                                  o.put("id", String.valueOf(id));
+                                  o.put("v", video);
+                                  o.put("t", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+                                  a.put(o);
+                              } catch (Exception ignored) { }
+                          }
+                      } catch (Exception ignored) { }
+                      return a.toString();
+                  }
+
+                  /** One picked item as {name, type, data: base64}; "" if it is over 25 MB or cannot be read. */
+                  @JavascriptInterface public String readMedia(String id, boolean video) {
+                      try {
+                          Uri u = mediaUri(Long.parseLong(id), video);
+                          java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                          try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+                              byte[] buf = new byte[65536];
+                              int n;
+                              while ((n = in.read(buf)) > 0) {
+                                  out.write(buf, 0, n);
+                                  if (out.size() > 25 * 1024 * 1024) return "";
+                              }
+                          }
+                          String type = getContentResolver().getType(u);
+                          if (type == null) type = video ? "video/mp4" : "image/jpeg";
+                          String ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(type);
+                          JSONObject o = new JSONObject();
+                          o.put("name", (video ? "video-" : "photo-") + id + (ext == null ? "" : "." + ext));
+                          o.put("type", type);
+                          o.put("data", android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP));
+                          return o.toString();
+                      } catch (Exception | OutOfMemoryError e) {
+                          return "";
+                      }
+                  }
+
+                  private Uri mediaUri(long id, boolean video) {
+                      return android.content.ContentUris.withAppendedId(video ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
                   }
 
                   /** [{n: name, p: number}, ...] from the phone's address book (needs the contacts permission). */
