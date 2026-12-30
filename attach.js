@@ -124,14 +124,16 @@ function zAttachInner(sheet, ico, P) {
     /* inside the Android app: the newest photos and videos under the buttons (a website cannot read the gallery, so browsers skip this) */
     var N = window.ZanplyNative;
     if (N && N.recentMedia) {
-      var strip = mk('div', 'kbm'); d.appendChild(strip);
+      var strip = mk('div', 'kbm'), asked = false; d.appendChild(strip);
       var fill = function () {
         if (!d.isConnected) return;
         strip.textContent = '';
         var access = N.mediaAccess(), list = [];
-        if (access !== 'all') {
-          var ask = mk('button', 'kba', access === 'some' ? 'Choose more photos' : 'Show my photos here'); ask.type = 'button';
-          ask.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(ask);
+        /* no permission yet: the phone's own permission box opens straight away, and the photos appear once it is allowed */
+        if (access === 'none') { if (!asked) { asked = true; N.askMedia(); } return; }
+        if (access === 'some') { /* Android's "selected photos only": offer to pick more */
+          var more = mk('button', 'kba', 'Choose more photos'); more.type = 'button';
+          more.addEventListener('click', function () { N.askMedia(); }); strip.appendChild(more);
         }
         try { list = JSON.parse(N.recentMedia()); } catch (e) {}
         list.forEach(function (m) {
