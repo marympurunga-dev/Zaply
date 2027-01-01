@@ -238,9 +238,9 @@
     });
   }
 
-  /* pickers: gallery, camera and files all fill the tray instead of sending or opening a pop-up (the pencil on a tray photo still opens the photo editor) */
+  /* "Files" fills the tray. Gallery and camera photos and videos open in their editors (editor.js, videoeditor.js) */
   window.addEventListener('change', function (e) {
-    var t = e.target; if (!t || (t.id !== 'fileImg' && t.id !== 'fileAny' && t.id !== 'fileCam')) return;
+    var t = e.target; if (!t || t.id !== 'fileAny') return;
     e.stopImmediatePropagation(); var fs = Array.prototype.slice.call(t.files || []); t.value = ''; if (fs.length) addFiles(fs);
   }, true);
   document.addEventListener('click', function (e) {
