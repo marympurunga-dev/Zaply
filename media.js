@@ -65,6 +65,13 @@ function zMediaCss(n) {
     function setMout(a) { try { localStorage.setItem('zaply_mout', JSON.stringify(a)); } catch (e) {} }
     var upNow = null;   /* {t, xhr} of the upload running right now, so the cross can stop it */
     (function () {
+      var st2 = document.createElement('style');
+      st2.textContent = '#msgs .mimg,#msgs .mvx{position:relative}#msgs .mblur{position:absolute;inset:-12px;background-size:cover;background-position:center;filter:blur(10px);pointer-events:none}' +
+        '#msgs .mimg.ok .mblur{display:none}#msgs .mimg:not(.ok):not(.err)::after{position:relative;z-index:1}' +
+        '#msgs .mimg .mdl{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:12px 18px;border-radius:26px;background:rgba(0,0,0,.5);color:#fff;font-size:15px}#msgs .mimg .mdl svg{width:22px;height:22px}';
+      document.head.appendChild(st2);
+    })();
+    (function () {
       var st = document.createElement('style');
       st.textContent = '#msgs .bub.pending .mfwd{display:none!important}#msgs .bub.pending .mimg,#msgs .bub.pending .mvx{position:relative}' +
         '#msgs .bub.pending .mupx{position:absolute;left:50%;top:50%;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;line-height:1}' +
@@ -187,16 +194,48 @@ function zMediaCss(n) {
       if (mediaTooBig(blob, onCut)) { var eg = new Error('That file is too big to send.'); eg.handled = true; return Promise.reject(eg); }
       var group = isGroupId(chat);
       var up = holder && holder.id ? (onProgress && onProgress(1), Promise.resolve({ id: holder.id })) : uploadMedia(chat, blob, onProgress).then(function (r) { if (holder) holder.id = r.id; return r; });
-      return up.then(function (r) {
+      return up.then(function (r) { return withPreview(kind, blob, meta).then(function (o) {
+        meta = o;
         mediaCache[r.id] = Promise.resolve(new Blob([blob], { type: (meta && meta.m) || blob.type }));
         return sendNow(chat, '__media__' + JSON.stringify(Object.assign({ id: r.id, c: 1, k: kind, e: group ? 0 : 1 }, meta || {}))).catch(function (e) { delete mediaCache[r.id]; throw e; });
+      }); });
+    }
+    /* a very small copy of the picture (or of the first moment of a video), about 1 KB, shown blurred to the receiver before downloading */
+    function tinyPreview(kind, blob) {
+      function shrink(src, w, h) {
+        var sc = 28 / Math.max(w, h), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc));
+        c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.5).split(',')[1] || '';
+      }
+      var job;
+      if (kind === 'image') job = loadBitmap(blob).then(function (bm) { return shrink(bm, bm.width, bm.height); });
+      else if (kind === 'video') job = new Promise(function (res) {
+        var v = document.createElement('video'), u = URL.createObjectURL(blob), done = false;
+        function fin(x) { if (done) return; done = true; URL.revokeObjectURL(u); res(x); }
+        v.muted = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+        v.onloadeddata = function () { v.currentTime = 0.1; };
+        v.onseeked = function () { try { fin(shrink(v, v.videoWidth, v.videoHeight)); } catch (e) { fin(''); } };
+        v.onerror = function () { fin(''); }; setTimeout(function () { fin(''); }, 3000); v.src = u;
       });
+      else return Promise.resolve('');
+      return job.catch(function () { return ''; });
+    }
+    function withPreview(kind, blob, meta) {
+      var o = Object.assign({}, meta || {}); if (!o.s) o.s = blob.size;
+      if (o.bl || o.vo || (kind !== 'image' && kind !== 'video')) return Promise.resolve(o);   /* nothing to preview, and view-once photos never leave one */
+      return tinyPreview(kind, blob).then(function (x) { if (x) o.bl = x; return o; });
+    }
+    function blurLayer(meta) {
+      var i = mk('i', 'mblur');
+      if (meta.bl && /^[A-Za-z0-9+\/=]{20,6000}$/.test(meta.bl)) i.style.backgroundImage = 'url(data:image/jpeg;base64,' + meta.bl + ')';
+      return i;
     }
     function sendMedia(chat, kind, blob, meta) {
       if (!chat) return Promise.resolve();
       if (mediaTooBig(blob, function (f) { sendMedia(chat, kind, f, Object.assign({}, meta || {}, { m: f.type || (meta && meta.m), n: f.name || (meta && meta.n), s: f.size })); })) return Promise.resolve();
       var it = { t: Date.now() + '_' + Math.random().toString(36).slice(2), to: chat, kind: kind, meta: meta || {}, st: 'p' };
-      return moPut(it.t, blob).then(function () {
+      return withPreview(kind, blob, meta).then(function (o) { it.meta = o; return moPut(it.t, blob); }).then(function () {
         var a = mout(); a.push(it); setMout(a);
         if (openWith === chat) pendMediaBubble(it, blob);
         if (navigator.onLine === false) toast('You are offline. It will send when you are back online.');
@@ -322,13 +361,22 @@ function zMediaCss(n) {
         if (!meta.t) b.classList.add('ovt');
         box.style.aspectRatio = (meta.w || 4) + ' / ' + (meta.h || 3); img.alt = 'Photo'; box.appendChild(img); b.appendChild(box); if (meta.t) b.appendChild(mk('div', 'mcap', meta.t));
         var load = function () {
-          box.classList.remove('err'); box.textContent = ''; box.appendChild(img);
+          box.classList.remove('err'); box.textContent = ''; if (!m.mine && meta.bl) box.appendChild(blurLayer(meta)); box.appendChild(img);
           mediaObjUrl(meta, chat).then(function (url) {
             try { gifFreeze(img, meta); } catch (e) {} img.src = url; box.classList.add('ok');
             box.onclick = function () { if (isCh(chat)) chViewer([{ meta: meta, chat: chat }], 0); else openViewer(url, meta.n); };
           }).catch(function () { box.classList.add('err'); box.textContent = 'Couldn\u2019t load the photo. Tap to try again.'; box.onclick = load; });
         };
-        if (m.mine || autoDl('photos')) load(); else { box.classList.add('err'); box.textContent = 'Tap to download photo'; box.onclick = load; }
+        var hold = function () {
+          box.classList.add('err', 'hold'); box.textContent = ''; box.appendChild(blurLayer(meta));
+          var pill = mk('span', 'mdl'); pill.innerHTML = DLD_SVG + '<b></b>'; pill.lastChild.textContent = meta.s ? fmtSize(meta.s) : 'Download'; box.appendChild(pill);
+          box.onclick = function () { box.classList.remove('hold'); load(); };
+        };
+        if (m.mine || autoDl('photos')) load();
+        else {
+          hold();   /* blurred until B taps; a photo that was downloaded before opens straight away */
+          if (mediaCache[meta.id]) load(); else mcGet(meta.id).then(function (hit) { if (hit && box.classList.contains('hold')) { box.classList.remove('hold'); load(); } });
+        }
         addFwd();
       } else if (meta.k === 'video') {
         if (!meta.t || isCh(chat)) b.classList.add('ovt');   /* the time sits on the picture only when there is no caption under it */
@@ -336,6 +384,7 @@ function zMediaCss(n) {
         vx.style.aspectRatio = String(ar); var vinfo = mk('div', 'mvi'), vpl = mk('button', 'mvpl'); vpl.setAttribute('aria-label', 'Play'); vpl.innerHTML = PLAY_SVG;
         vx.appendChild(vpl); vx.appendChild(vinfo); b.appendChild(vx);
         var got = !!m.mine || !!mediaCache[meta.id];
+        if (!got && meta.bl) vx.insertBefore(blurLayer(meta), vx.firstChild);
         function paintInfo() { vinfo.innerHTML = got ? VID_SVG + '<span>' + (meta.d ? fmtDur(meta.d) : 'Video') + '</span>' : DLD_SVG + '<span>' + (meta.s ? fmtSize(meta.s) : 'Download') + '</span>'; }
         function poster(url) { if (vx.querySelector('video')) return; var pv = document.createElement('video'); pv.className = 'mvposter'; pv.preload = 'metadata'; pv.muted = true; pv.setAttribute('playsinline', ''); pv.src = url + '#t=0.4'; vx.insertBefore(pv, vx.firstChild); }
         paintInfo();
@@ -406,3 +455,16 @@ function zMediaCss(n) {
       VID_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
       DLD_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
     }
+
+/* ===== chats: photos wait for a tap (blurred, with the size) unless the person turns automatic download on in Storage and data ===== */
+(function () {
+  var baseDefault = window.dlDefault, baseAuto = window.autoDl;
+  if (!baseDefault || !baseAuto) return;
+  window.dlDefault = function () { var d = baseDefault(); d.mobile.photos = false; d.wifi.photos = false; return d; };
+  window.autoDl = function (kind) {
+    /* channels keep loading their photos by themselves unless the person has chosen otherwise */
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem('zaply_stor') || '{}') || {}; } catch (e) {}
+    if ((kind || 'photos') === 'photos' && !saved.dl && window.isCh && typeof openWith !== 'undefined' && openWith && isCh(openWith)) return baseDefault().wifi.photos && localStorage.getItem('zaply_roam') !== '1';
+    return baseAuto(kind);
+  };
+})();
