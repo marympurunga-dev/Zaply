@@ -101,6 +101,21 @@ function zMediaCss(n) {
       upRing(el, it);
       $('msgs').appendChild(el); $('msgs').scrollTop = $('msgs').scrollHeight;
     }
+    /* after the upload the message itself still has to reach the server. The app draws that step as a line of text ("Photo");
+       keep the picture on screen instead, with the clock on it, until the server has it. */
+    function keepPicture() {
+      var out; try { out = JSON.parse(localStorage.getItem('zaply_out') || '[]'); } catch (e) { return; }
+      Array.prototype.forEach.call(document.querySelectorAll('#msgs .bub.pending[data-t]:not(.media)'), function (old) {
+        var it = out.filter(function (x) { return x.t === old.getAttribute('data-t'); })[0];
+        if (!it || String(it.body).indexOf('__media__') !== 0) return;
+        var meta; try { meta = JSON.parse(it.body.slice(9)); } catch (e) { return; }
+        if ((meta.k !== 'image' && meta.k !== 'video') || meta.vo) return;
+        var el = renderMedia({ body: it.body, mine: true }); el.classList.add('pending'); el.setAttribute('data-t', it.t);
+        var sm = mk('small', '', hhmm(parseInt(it.t, 10) || Date.now())); sm.appendChild(tickEl(0)); el.appendChild(sm);
+        var fail = old.querySelector('.msfail'); if (fail) { el.appendChild(fail); el.classList.add('failed', 'msbad'); }
+        old.replaceWith(el);
+      });
+    }
     function paintPending() {
       var a = mout(); Array.prototype.forEach.call(document.querySelectorAll('#msgs .bub.pending[data-t]'), function (el) { var it = a.filter(function (x) { return x.t === el.getAttribute('data-t'); })[0]; if (it) el.classList.toggle('failed', it.st === 'f'); });
     }
@@ -144,6 +159,7 @@ function zMediaCss(n) {
         upNow = null;
         if (!stillQueued(it.t)) { mflush = false; return flushMedia(); }   /* cancelled: nothing is sent */
         mediaCache[x.r.id] = Promise.resolve(new Blob([x.blob], { type: (it.meta && it.meta.m) || x.blob.type }));
+        if (mediaUrl['p_' + it.t]) mediaUrl[x.r.id] = mediaUrl['p_' + it.t];   /* same picture, so it does not load a second time */
         var group = isGroupId(it.to); dropMedia(it);
         queueMsg(it.to, '__media__' + JSON.stringify(Object.assign({ id: x.r.id, c: 1, k: it.kind, e: group ? 0 : 1 }, it.meta)));
         mflush = false; flushMedia();
@@ -243,6 +259,7 @@ function zMediaCss(n) {
         /* photos, videos, voice notes and files wait in a queue when you are offline (like unsent messages), with a Retry button */
       moDbP = null;
       mflush = false;
+      if (window.MutationObserver && $('msgs')) new MutationObserver(keepPicture).observe($('msgs'), { childList: true });
       window.addEventListener('online', function () { var a = mout(); a.forEach(function (x) { if (x.st === 'f') x.st = 'p'; }); setMout(a); paintPending(); flushMedia(); });
       setInterval(flushMedia, 6000);
       window.zMediaThumb = function (meta) { return mediaObjUrl({ id: meta.id, c: meta.c ? 1 : 0, e: 0, m: meta.m || '' }, ''); };
