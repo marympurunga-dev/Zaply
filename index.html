@@ -741,6 +741,13 @@ html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>small{display:
 html body #threadView:not(.chanview) #msgs .bub.media:not(:has(>.mcap)) :is(.mimg,.mvx){width:min(300px,72vw)!important;max-height:460px}
 </style><script>zChatsCss(66)</script><style>/* Patch 11: channel long-press = top bar only (Pin, Delete, Forward, then the three dots) */
 </style><script>zMsgmenuCss(8)</script>
+<style id="photoCaptionFrame">
+/* photo / video with a caption: the same thin frame around the picture as one without, and a normal-weight caption */
+html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap){padding:4px 4px 4px!important}
+html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>:is(.mimg,.mvx){border-radius:12px!important}
+html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>.mcap{padding:6px 8px 0!important;font-size:16px;font-weight:400!important}
+html body #threadView:not(.chanview) #msgs .bub.media:has(>.mcap)>small{padding:0 8px!important}
+</style>
 <script>
 /* Patch 9: long photo / video captions in normal chats show 12 lines and a Read more button (channels have their own) */
 (function(){
