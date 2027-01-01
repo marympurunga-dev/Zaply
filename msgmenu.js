@@ -301,8 +301,9 @@ function zMsgmenuInner(ico, P) {
     if (lastTap.id !== id || now - lastTap.at > 320) { lastTap = { id: id, at: now }; return; }
     lastTap = { id: 0, at: 0 }; var msg = byEl(el); if (!canReact(msg)) return;
     try { window.getSelection().removeAllRanges(); } catch (x) {}
+    if (msg.rx && msg.rx.me === HEART) return react(msg, HEART);   /* already loved: this double tap takes it back */
     var pop = mk('div', 'zheart', HEART), r = el.getBoundingClientRect(); pop.style.left = (r.left + r.width / 2) + 'px'; pop.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(pop); setTimeout(function () { pop.remove(); }, 700);
-    if (!msg.rx || msg.rx.me !== HEART) react(msg, HEART);
+    react(msg, HEART);
   });
   /* ---------- swipe a message from left to right to reply ---------- */
   var sw = null, arrow = mk('div', 'zswa', '\u21A9'), TRIGGER = 56;

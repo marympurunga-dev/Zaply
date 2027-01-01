@@ -88,11 +88,11 @@ function zAttachInner(sheet, ico, P) {
     'html.islight #zkbAttach .kbh{color:#111b21}' +
     '#zkbAttach .kbm button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#zkbAttach .kbm img{pointer-events:none}' +
     '#zkbAttach .kbm button[data-n] img{opacity:.55}#zkbAttach .kbm button[data-n]::before{content:attr(data-n);position:absolute;z-index:1;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:#e92a6b;color:#fff;font:700 14px/26px sans-serif;text-align:center}' +
-    '#zkbAttach .kbs{position:sticky;bottom:-10px;z-index:3;display:flex;align-items:center;gap:10px;margin:8px -8px -10px;padding:10px;background:#1f2629}' +
-    '#zkbAttach .kbs input{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 16px;font-size:16px;background:rgba(127,127,127,.22);color:#fff;outline:0}' +
-    '#zkbAttach .kbs .kbsend{position:relative;flex:none;width:50px;height:50px;border-radius:50%;background:#e92a6b;color:#fff;justify-content:center;font-size:20px;padding:0}' +
-    '#zkbAttach .kbs em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#111;font:700 12px/20px sans-serif;font-style:normal}' +
-    'html.islight #zkbAttach .kbs{background:#f0f2f5}html.islight #zkbAttach .kbs input{color:#111b21;background:#fff}' +
+    '#zkbBar{position:fixed;left:0;right:0;bottom:0;z-index:61;display:flex;align-items:center;gap:10px;padding:10px;background:#1f2629}' +
+    '#zkbBar input{flex:1;min-width:0;border:0;border-radius:24px;padding:13px 16px;font-size:16px;background:rgba(127,127,127,.22);color:#fff;outline:0}' +
+    '#zkbBar .kbsend{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:50px;height:50px;border:0;border-radius:50%;background:#e92a6b;color:#fff;font-size:20px;padding:0}' +
+    '#zkbBar em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:#111;font:700 12px/20px sans-serif;font-style:normal}' +
+    'html.islight #zkbBar{background:#f0f2f5}html.islight #zkbBar input{color:#111b21;background:#fff}' +
     'html.islight #zkbAttach{background:#fff}html.islight #zkbAttach button{color:#54656f}';
   document.head.appendChild(css);
   /* picked thumbnails go into the same tray as photos picked from the Gallery button */
@@ -121,14 +121,15 @@ function zAttachInner(sheet, ico, P) {
   /* long press a thumbnail to select several: taps then add or remove, with numbers, a caption box and one send button */
   function multiSelect(N, d, leave) {
     var sel = [], MAX = 10;   /* the attachment tray takes up to 10 */
-    var bar = mk('div', 'kbs'), cap = mk('input'), send = mk('button', 'kbsend');
-    cap.type = 'text'; cap.placeholder = 'Add a caption\u2026'; cap.setAttribute('aria-label', 'Caption');
+    var bar = mk('div'), cap = mk('input'), send = mk('button', 'kbsend');
+    bar.id = 'zkbBar'; cap.type = 'text'; cap.placeholder = 'Add a caption\u2026'; cap.setAttribute('aria-label', 'Caption');
     send.type = 'button'; send.setAttribute('aria-label', 'Next');
     bar.appendChild(cap); bar.appendChild(send);
     function paint() {
       sel.forEach(function (x, i) { x.b.setAttribute('data-n', String(i + 1)); });
       send.innerHTML = '<span>\u27A4</span><em>' + sel.length + '</em>';
-      if (sel.length) d.appendChild(bar); else bar.remove();
+      if (sel.length) d.parentNode.appendChild(bar); else bar.remove();
+      d.style.paddingBottom = sel.length ? '84px' : '';
     }
     function toggle(m, b) {
       var i = sel.map(function (x) { return x.b; }).indexOf(b);
@@ -143,13 +144,13 @@ function zAttachInner(sheet, ico, P) {
       openPicked(N, items, text);
     });
     return {
-      reset: function () { sel = []; cap.value = ''; bar.remove(); },
+      reset: function () { sel = []; cap.value = ''; bar.remove(); d.style.paddingBottom = ''; },
       bind: function (m, b) {
         var timer = 0, held = false, x0 = 0, y0 = 0;
         function stop() { clearTimeout(timer); }
         b.addEventListener('pointerdown', function (e) {
           held = false; x0 = e.clientX; y0 = e.clientY; stop();
-          timer = setTimeout(function () { held = true; if (d.zBig) d.zBig(true); if (!b.hasAttribute('data-n')) toggle(m, b); if (navigator.vibrate) navigator.vibrate(30); }, 450);
+          timer = setTimeout(function () { held = true; if (!b.hasAttribute('data-n')) toggle(m, b); }, 450);
         });
         b.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - x0) > 10 || Math.abs(e.clientY - y0) > 10) stop(); });
         b.addEventListener('pointerup', stop); b.addEventListener('pointercancel', stop); b.addEventListener('pointerleave', stop);
@@ -245,12 +246,12 @@ function zAttachInner(sheet, ico, P) {
     var g = mk('div', 'kbg');
     function close() {
       if (!closePanel) return;
-      closePanel = null; if (d.previousElementSibling && d.previousElementSibling.className === 'kbgap') d.previousElementSibling.remove(); d.remove(); watch.disconnect();
+      closePanel = null; var sb = document.getElementById('zkbBar'); if (sb) sb.remove(); if (d.previousElementSibling && d.previousElementSibling.className === 'kbgap') d.previousElementSibling.remove(); d.remove(); watch.disconnect();
       document.removeEventListener('click', outside, true); $('msgInput').removeEventListener('focus', leave);
     }
     /* closing from inside the app also takes back the history step, so the phone's Back button stays in step */
     function leave() { if (closePanel) closeOv(); }
-    function outside(e) { if (!d.contains(e.target) && !e.target.closest('#btnPlus')) leave(); }
+    function outside(e) { if (!d.contains(e.target) && !e.target.closest('#btnPlus,#zkbBar')) leave(); }
     function add(label, icon, color, fn) {
       var b = mk('button'); b.type = 'button';
       b.innerHTML = '<i style="color:' + color + '">' + icon + '</i><span>' + label + '</span>';
