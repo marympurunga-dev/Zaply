@@ -16,6 +16,6 @@
 
   /* new-conversation introduction card */
   var intro = document.createElement('script');
-  intro.src = '/newintro.js?v=1';
+  intro.src = '/newintro.js?v=2';
   document.head.appendChild(intro);
 })();

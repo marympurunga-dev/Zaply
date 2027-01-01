@@ -1,5 +1,5 @@
 /* newintro.js - introduction card for new one-to-one conversations. Lives inside #msgs; never touches the chat header.
-   Light or dark follows the app theme (html.islight), for Premium too. */
+   Light or dark follows the app theme (html.islight), for Premium too. Class names start with zic- (zi- is used by status.js). */
 (function () {
   var CSS =
     '.zintro{--ib:#151826;--it:#fff;--is:#9497b3;--il:#2c3045;--blob:rgba(91,63,196,.38);position:relative;overflow:hidden;align-self:center;flex:none;box-sizing:border-box;width:calc(100% - 20px);max-width:440px;margin:10px 0 8px;padding:12px 10px 13px;border-radius:24px;background:var(--ib);color:var(--it);border:1px solid var(--il);box-shadow:0 8px 22px rgba(0,0,0,.28);text-align:center;white-space:normal}' +
@@ -8,28 +8,29 @@
     '.zintro:before,.zintro:after{content:"";position:absolute;background:var(--blob);border-radius:50%;pointer-events:none}' +
     '.zintro:before{width:110px;height:80px;left:-44px;top:-30px;transform:rotate(-35deg)}' +
     '.zintro:after{width:96px;height:96px;right:-56px;top:84px}' +
+    '#msgs .zintro+.dpill{display:none!important}' +
     '.zintro.prem{border:1.5px solid transparent;background:linear-gradient(var(--ib),var(--ib)) padding-box,linear-gradient(135deg,#8b5cf6,#2f80ff,#d9b65d) border-box;box-shadow:0 0 20px rgba(139,92,246,.38)}' +
-    '.zi-av{position:relative;width:102px;height:102px;margin:0 auto 12px;border-radius:50%;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,#8b5cf6,#3b8cff)}' +
-    '.zintro.prem .zi-av{box-shadow:0 0 18px rgba(139,92,246,.65)}' +
-    '.zi-pic{width:100%;height:100%;border-radius:50%;background:#7c4ddb center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#fff}' +
-    '.zi-ok{position:absolute;right:0;bottom:3px;width:24px;height:24px;border-radius:50%;background:#1d8cf8;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}' +
-    '.zi-name{font-size:21px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}' +
-    '.zi-sub,.zi-join{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;color:var(--is);font-size:13.5px}' +
-    '.zi-sub{gap:3px 8px;margin-top:5px}' +
-    '.zi-sub span,.zi-join span{display:inline-flex;align-items:center;gap:5px}' +
-    '.zi-sub svg{width:15px;height:15px;color:#2f80ff}' +
-    '.zi-join{gap:10px;border-top:1px solid var(--il);margin:13px 2px 0;padding-top:13px}' +
-    '.zi-join svg{width:19px;height:19px}' +
-    '.zi-note{color:var(--is);font-size:13.5px;margin-top:10px}' +
-    '.zi-btns{display:flex;gap:10px;margin-top:13px}' +
-    '.zi-btns button{flex:1;width:auto;height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;border:1px solid var(--il);background:transparent;color:var(--it);font:inherit;font-size:14px;font-weight:600}' +
-    '.zi-btns svg{width:20px;height:20px;flex:none}' +
-    '.zi-btns button.zi-block{color:#ff4466}' +
-    '.zi-div{align-self:stretch;flex:none;display:flex;align-items:center;gap:8px;margin:6px 2px 10px}' +
-    '.zi-div:before,.zi-div:after{content:"";flex:1;height:1px;background:#3a3f55}' +
-    '.zi-div span{padding:8px 22px;border-radius:999px;border:1px solid #2c3045;background:#151826;color:#fff;font-size:13px;font-weight:600}' +
-    'html.islight .zi-div:before,html.islight .zi-div:after{background:#cfd4da}' +
-    'html.islight .zi-div span{background:#fff;color:#111b21;border-color:#e1e4ea}';
+    '.zintro .zic-av{position:relative;width:98px;height:98px;margin:2px auto 12px;border-radius:50%;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,#8b5cf6,#3b8cff)}' +
+    '.zintro.prem .zic-av{box-shadow:0 0 18px rgba(139,92,246,.65)}' +
+    '.zintro .zic-pic{width:100%;height:100%;border-radius:50%;background:#7c4ddb center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#fff}' +
+    '.zic-ok{position:absolute;right:0;bottom:3px;width:24px;height:24px;border-radius:50%;background:#1d8cf8;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}' +
+    '.zic-name{font-size:21px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}' +
+    '.zic-sub,.zic-join{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;color:var(--is);font-size:13.5px}' +
+    '.zic-sub{gap:3px 8px;margin-top:5px}' +
+    '.zic-sub span,.zic-join span{display:inline-flex;align-items:center;gap:5px}' +
+    '.zic-sub svg{width:15px;height:15px;color:#2f80ff}' +
+    '.zic-join{gap:10px;border-top:1px solid var(--il);margin:13px 2px 0;padding-top:13px}' +
+    '.zic-join svg{width:19px;height:19px}' +
+    '.zic-note{color:var(--is);font-size:13.5px;margin-top:10px}' +
+    '.zic-btns{display:flex;gap:10px;margin-top:13px}' +
+    '.zintro .zic-btns button{flex:1;width:auto;height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;border:1px solid var(--il);background:transparent;color:var(--it);font:inherit;font-size:14px;font-weight:600}' +
+    '.zic-btns svg{width:20px;height:20px;flex:none}' +
+    '.zintro .zic-btns button.zic-block{color:#ff4466}' +
+    '.zic-div{align-self:stretch;flex:none;display:flex;align-items:center;gap:8px;margin:6px 2px 10px}' +
+    '.zic-div:before,.zic-div:after{content:"";flex:1;height:1px;background:#3a3f55}' +
+    '.zic-div span{padding:8px 22px;border-radius:999px;border:1px solid #2c3045;background:#151826;color:#fff;font-size:13px;font-weight:600}' +
+    'html.islight .zic-div:before,html.islight .zic-div:after{background:#cfd4da}' +
+    'html.islight .zic-div span{background:#fff;color:#111b21;border-color:#e1e4ea}';
 
   var ICON = {
     brief: '<path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2zm0 3h6V6H9zM2 14h8v2h4v-2h8v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>',
@@ -62,26 +63,26 @@
     var saved = '';
     try { saved = savedName(phone) || ''; } catch (e) {}
     var name = d.name || saved || d.username || d.phone || 'Zanply user';
-    var av = el('div', 'zi-av'), pic = el('div', 'zi-pic');
+    var av = el('div', 'zic-av'), pic = el('div', 'zic-pic');
     if (d.photo) pic.style.backgroundImage = 'url("' + String(d.photo).replace(/["\\\n]/g, '') + '")';
     else pic.textContent = name.replace(/^[+@\s]+/, '').charAt(0).toUpperCase() || '?';
     av.appendChild(pic);
-    if (d.verified) av.appendChild(el('span', 'zi-ok', '\u2713'));
+    if (d.verified) av.appendChild(el('span', 'zic-ok', '\u2713'));
     card.appendChild(av);
-    card.appendChild(el('div', 'zi-name', name));
-    var sub = el('div', 'zi-sub');
+    card.appendChild(el('div', 'zic-name', name));
+    var sub = el('div', 'zic-sub');
     var id = d.phone || (d.username ? '@' + d.username : '');
     if (id) { sub.appendChild(el('span', '', id)); sub.appendChild(el('span', '', '\u2022')); }
     sub.appendChild(withIcon('span', '', d.business ? 'brief' : 'person', d.business ? 'Business Account' : 'Personal Account'));
     card.appendChild(sub);
     if (d.joined) {
-      var join = el('div', 'zi-join');
+      var join = el('div', 'zic-join');
       join.appendChild(withIcon('span', '', 'cal', ''));
       join.appendChild(el('span', '', joinedText(d.joined)));
       card.appendChild(join);
     }
-    card.appendChild(el('div', 'zi-note', d.contact || saved ? 'This person is in your contacts' : 'This person is not in your contacts'));
-    var row = el('div', 'zi-btns'), block = withIcon('button', 'zi-block', 'ban', 'Block'), view = withIcon('button', '', 'person', 'View Profile');
+    card.appendChild(el('div', 'zic-note', d.contact || saved ? 'This person is in your contacts' : 'This person is not in your contacts'));
+    var row = el('div', 'zic-btns'), block = withIcon('button', 'zic-block', 'ban', 'Block'), view = withIcon('button', '', 'person', 'View Profile');
     block.type = view.type = 'button';
     block.addEventListener('click', function () { openBlockSheet(); });
     view.addEventListener('click', function () { document.getElementById('thInfo').click(); });
@@ -113,7 +114,7 @@
 
   function load(user, seen) {
     var phone = user.phone;
-    var div = el('div', 'zi-div');
+    var div = el('div', 'zic-div');
     div.appendChild(el('span'));
     var s = state = { phone: phone, seen: seen, opened: Date.now(), card: null, div: div };
     apiFetch('/intro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: getToken(), with: phone }) })
