@@ -19,9 +19,12 @@ module.exports = async (req, res) => {
     const who = String(b.with || '');
     if (!phoneOk(who) || who === me) return res.json({ show: false });
     await ensureTable();
-    // New conversation = I have never sent this person a message
+    // The card is for the person being contacted: they sent me a message and I have never sent them one.
+    // Whoever starts the conversation never sees it.
     const [sent] = await db().query('SELECT 1 FROM messages WHERE sender = ? AND receiver = ? LIMIT 1', [me, who]);
     if (sent.length) return res.json({ show: false });
+    const [got] = await db().query('SELECT 1 FROM messages WHERE sender = ? AND receiver = ? LIMIT 1', [who, me]);
+    if (!got.length) return res.json({ show: false });
     const bs = await blockState(me, who);
     if (bs.iBlocked || bs.blockedMe) return res.json({ show: false });
     const [u] = await db().query('SELECT name, UNIX_TIMESTAMP(created_at) AS joined FROM users WHERE phone = ?', [who]);
