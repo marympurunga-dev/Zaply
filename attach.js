@@ -53,14 +53,9 @@ function zAttachInner(sheet, ico, P) {
     Promise.all([blocked, hasCam]).then(function (r) { if (r[0] || !r[1]) native(); else live(); }, live);
   }
   Array.prototype.forEach.call($('plusMenu').querySelectorAll('button'), function (b) { var a = b.getAttribute('data-a'); if (a !== 'ai' && a !== 'loc') b.remove(); });
+  /* the camera icon on the message box goes straight to the camera; Gallery and Files are behind the paperclip */
   $('btnCamera').addEventListener('click', function (e) {
-    e.stopImmediatePropagation(); if (!openWith) return; camChat = openWith; $('plusMenu').classList.add('hidden');
-    sheet(function (d, close) {
-      var pill = mk('div', 'v3pill');
-      [['Gallery', P.img, 'fileImg'], ['Camera', P.cam, 'fileCam'], ['Files', P.file, 'fileAny']].forEach(function (x) {
-        var b = mk('button'); b.innerHTML = ico(x[1]) + '<span>' + x[0] + '</span>'; b.addEventListener('click', function () { close(); camChat = openWith; if (x[2] === 'fileCam') chatCamera(); else $(x[2]).click(); }); pill.appendChild(b);
-      }); d.appendChild(pill);
-    });
+    e.stopImmediatePropagation(); if (!openWith) return; $('plusMenu').classList.add('hidden'); chatCamera();
   }, true);
   /* paperclip: Gallery / Camera / Files / Location, in a panel that takes the keyboard's place under the message box */
   var kbH = 0, closePanel = null;
