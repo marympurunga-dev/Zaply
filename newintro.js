@@ -3,12 +3,8 @@
    The last card for each chat is saved on this phone, so it still shows with no internet. */
 (function () {
   var CSS =
-    '.zintro{--ib:#151826;--it:#fff;--is:#9497b3;--il:#2c3045;--blob:rgba(91,63,196,.38);position:relative;overflow:hidden;align-self:center;flex:none;box-sizing:border-box;width:calc(100% - 36px);max-width:440px;margin:22px 0 13px;padding:11px 9px 12px;border-radius:20px;background:var(--ib);color:var(--it);border:1px solid var(--il);box-shadow:0 8px 22px rgba(0,0,0,.28);text-align:center;white-space:normal}' +
-    'html.islight .zintro{--ib:#fff;--it:#111b21;--is:#667781;--il:#e1e4ea;--blob:rgba(124,92,246,.18);box-shadow:0 4px 14px rgba(0,0,0,.08)}' +
-    '.zintro>*{position:relative}' +
-    '.zintro:before,.zintro:after{content:"";position:absolute;background:var(--blob);border-radius:50%;pointer-events:none}' +
-    '.zintro:before{width:110px;height:80px;left:-44px;top:-30px;transform:rotate(-35deg)}' +
-    '.zintro:after{width:96px;height:96px;right:-56px;top:76px}' +
+    '.zintro{--ib:#151826;--it:#fff;--is:#9497b3;--il:#2c3045;position:relative;overflow:hidden;align-self:center;flex:none;box-sizing:border-box;width:calc(100% - 36px);max-width:440px;margin:22px 0 13px;padding:11px 9px 12px;border-radius:20px;background:var(--ib);color:var(--it);border:1px solid var(--il);box-shadow:0 8px 22px rgba(0,0,0,.28);text-align:center;white-space:normal}' +
+    'html.islight .zintro{--ib:#fff;--it:#111b21;--is:#667781;--il:#e1e4ea;box-shadow:0 4px 14px rgba(0,0,0,.08)}' +
     '#msgs .zintro+.dpill{display:none!important}' +
     '.zintro.prem{border:1.5px solid transparent;background:linear-gradient(var(--ib),var(--ib)) padding-box,linear-gradient(135deg,#8b5cf6,#2f80ff,#d9b65d) border-box;box-shadow:0 0 20px rgba(139,92,246,.38)}' +
     '.zintro .zic-av{position:relative;width:93px;height:93px;margin:0 auto 12px;border-radius:50%;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,#8b5cf6,#3b8cff)}' +
@@ -32,7 +28,7 @@
     '.zic-div span{padding:7px 19px;border-radius:999px;border:1px solid #2c3045;background:#151826;color:#fff;font-size:12.5px;font-weight:600}' +
     'html.islight .zic-div:before,html.islight .zic-div:after{background:#cfd4da}' +
     'html.islight .zic-div span{background:#fff;color:#111b21;border-color:#e1e4ea}' +
-    'html[data-premtheme] .zintro{--ib:var(--card);--it:var(--text);--is:var(--muted);--il:var(--border);--blob:color-mix(in srgb,var(--text) 12%,transparent)}' +
+    'html[data-premtheme] .zintro{--ib:var(--card);--it:var(--text);--is:var(--muted);--il:var(--border)}' +
     'html[data-premtheme] .zic-sub svg{color:inherit}' +
     'html[data-premtheme] .zic-div:before,html[data-premtheme] .zic-div:after{background:var(--border)}' +
     'html[data-premtheme] .zic-div span{background:var(--card);color:var(--text);border-color:var(--border)}' +
