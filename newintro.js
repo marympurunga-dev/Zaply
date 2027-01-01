@@ -31,7 +31,12 @@
     '.zic-div:before,.zic-div:after{content:"";flex:1;height:1px;background:#3a3f55}' +
     '.zic-div span{padding:7px 19px;border-radius:999px;border:1px solid #2c3045;background:#151826;color:#fff;font-size:12.5px;font-weight:600}' +
     'html.islight .zic-div:before,html.islight .zic-div:after{background:#cfd4da}' +
-    'html.islight .zic-div span{background:#fff;color:#111b21;border-color:#e1e4ea}';
+    'html.islight .zic-div span{background:#fff;color:#111b21;border-color:#e1e4ea}' +
+    'html[data-premtheme] .zintro{--ib:var(--card);--it:var(--text);--is:var(--muted);--il:var(--border);--blob:color-mix(in srgb,var(--text) 12%,transparent)}' +
+    'html[data-premtheme] .zic-sub svg{color:inherit}' +
+    'html[data-premtheme] .zic-div:before,html[data-premtheme] .zic-div:after{background:var(--border)}' +
+    'html[data-premtheme] .zic-div span{background:var(--card);color:var(--text);border-color:var(--border)}' +
+    ['red', 'ruby', 'maroon', 'coral', 'pink', 'rose', 'magenta'].map(function (t) { return 'html[data-premtheme="' + t + '"] .zintro .zic-btns button.zic-block{color:var(--text)}'; }).join('');
 
   var ICON = {
     brief: '<path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2zm0 3h6V6H9zM2 14h8v2h4v-2h8v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>',
