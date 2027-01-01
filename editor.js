@@ -185,6 +185,7 @@ function zEditorCss(n) {
       } catch (e) { return false; }
     }
     function openEditor(file, chat, done) {
+      if (window.zOpenVideoEditor && isVidF(file)) return window.zOpenVideoEditor(file, chat, done);   /* videos have their own editor: videoeditor.js */
       function build(bm, side) {
         var sc = Math.min(1, side / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(bm.width * sc)); c.height = Math.max(1, Math.round(bm.height * sc));
