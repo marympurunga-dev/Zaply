@@ -116,7 +116,7 @@ function zMediaCss(n) {
         var it = out.filter(function (x) { return x.t === old.getAttribute('data-t'); })[0];
         if (!it || String(it.body).indexOf('__media__') !== 0) return;
         var meta; try { meta = JSON.parse(it.body.slice(9)); } catch (e) { return; }
-        if ((meta.k !== 'image' && meta.k !== 'video') || meta.vo) return;
+        if (['image', 'video', 'audio'].indexOf(meta.k) < 0 || meta.vo) return;
         var el = renderMedia({ body: it.body, mine: true }); el.classList.add('pending'); el.setAttribute('data-t', it.t);
         var sm = mk('small', '', hhmm(parseInt(it.t, 10) || Date.now())); sm.appendChild(tickEl(0)); el.appendChild(sm);
         var fail = old.querySelector('.msfail'); if (fail) { el.appendChild(fail); el.classList.add('failed', 'msbad'); }
