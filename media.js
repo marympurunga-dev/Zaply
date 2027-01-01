@@ -455,3 +455,16 @@ function zMediaCss(n) {
       VID_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
       DLD_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
     }
+
+/* ===== chats: photos wait for a tap (blurred, with the size) unless the person turns automatic download on in Storage and data ===== */
+(function () {
+  var baseDefault = window.dlDefault, baseAuto = window.autoDl;
+  if (!baseDefault || !baseAuto) return;
+  window.dlDefault = function () { var d = baseDefault(); d.mobile.photos = false; d.wifi.photos = false; return d; };
+  window.autoDl = function (kind) {
+    /* channels keep loading their photos by themselves unless the person has chosen otherwise */
+    var saved = {}; try { saved = JSON.parse(localStorage.getItem('zaply_stor') || '{}') || {}; } catch (e) {}
+    if ((kind || 'photos') === 'photos' && !saved.dl && window.isCh && typeof openWith !== 'undefined' && openWith && isCh(openWith)) return baseDefault().wifi.photos && localStorage.getItem('zaply_roam') !== '1';
+    return baseAuto(kind);
+  };
+})();
