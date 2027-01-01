@@ -1,33 +1,60 @@
-/* newintro.js - introduction card for new one-to-one conversations. Lives inside #msgs; never touches the chat header. */
+/* newintro.js - introduction card for new one-to-one conversations. Lives inside #msgs; never touches the chat header.
+   Light or dark follows the app theme (html.islight), for Premium too. */
 (function () {
   var CSS =
-    '.zintro{--ib:#fff;--it:#111b21;--is:#667781;--il:#e1e5e8;align-self:center;flex:none;box-sizing:border-box;width:100%;max-width:440px;margin:6px 0 10px;padding:22px 16px 16px;border-radius:24px;background:var(--ib);color:var(--it);border:1px solid var(--il);box-shadow:0 6px 20px rgba(0,0,0,.14);text-align:center;white-space:normal}' +
-    'html:not(.islight) .zintro{--ib:#151a28;--it:#fff;--is:#9aa0b5;--il:#2b3145}' +
-    '.zintro.prem{--ib:#0d1030;--it:#fff;--is:#b7b4d8;border:2px solid transparent;background:linear-gradient(#0d1030,#0d1030) padding-box,linear-gradient(135deg,#8b5cf6,#2f80ff,#d9b65d) border-box;box-shadow:0 0 24px rgba(139,92,246,.45)}' +
-    '.zi-av{position:relative;width:108px;height:108px;margin:0 auto 12px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#8b5cf6,#2f80ff)}' +
-    '.zintro.prem .zi-av{background:linear-gradient(135deg,#d9b65d,#8b5cf6,#2f80ff);box-shadow:0 0 18px rgba(139,92,246,.7)}' +
-    '.zi-pic{width:100%;height:100%;border-radius:50%;background:#6d5bd0 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#fff}' +
-    '.zi-ok{position:absolute;right:2px;bottom:4px;width:28px;height:28px;border-radius:50%;background:#1d8cf8;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}' +
-    '.zi-name{font-size:23px;font-weight:700;overflow-wrap:anywhere}' +
-    '.zi-sub{margin-top:4px;color:var(--is);font-size:15px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px}' +
-    '.zi-more{margin-top:14px;padding-top:12px;border-top:1px solid var(--il);color:var(--is);font-size:14px;line-height:1.9}' +
-    '.zi-btns{display:flex;gap:10px;margin-top:12px}' +
-    '.zi-btns button{flex:1;width:auto;padding:12px 8px;border-radius:999px;border:1px solid var(--il);background:transparent;color:var(--it);font:inherit;font-size:15px;font-weight:600}' +
-    '.zi-btns button.zi-block{color:#f0355b}' +
-    '.zintro.prem .zi-btns button{border-color:#6d55c9}' +
-    '.zi-div{align-self:stretch;flex:none;display:flex;align-items:center;gap:10px;margin:4px 0 8px;color:#8b8fa3;font-size:13px;font-weight:600}' +
-    '.zi-div:before,.zi-div:after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}';
+    '.zintro{--ib:#151826;--it:#fff;--is:#9497b3;--il:#2c3045;--blob:rgba(91,63,196,.38);position:relative;overflow:hidden;align-self:center;flex:none;box-sizing:border-box;width:calc(100% - 20px);max-width:440px;margin:10px 0 8px;padding:12px 10px 13px;border-radius:24px;background:var(--ib);color:var(--it);border:1px solid var(--il);box-shadow:0 8px 22px rgba(0,0,0,.28);text-align:center;white-space:normal}' +
+    'html.islight .zintro{--ib:#fff;--it:#111b21;--is:#667781;--il:#e1e4ea;--blob:rgba(124,92,246,.18);box-shadow:0 4px 14px rgba(0,0,0,.08)}' +
+    '.zintro>*{position:relative}' +
+    '.zintro:before,.zintro:after{content:"";position:absolute;background:var(--blob);border-radius:50%;pointer-events:none}' +
+    '.zintro:before{width:110px;height:80px;left:-44px;top:-30px;transform:rotate(-35deg)}' +
+    '.zintro:after{width:96px;height:96px;right:-56px;top:84px}' +
+    '.zintro.prem{border:1.5px solid transparent;background:linear-gradient(var(--ib),var(--ib)) padding-box,linear-gradient(135deg,#8b5cf6,#2f80ff,#d9b65d) border-box;box-shadow:0 0 20px rgba(139,92,246,.38)}' +
+    '.zi-av{position:relative;width:102px;height:102px;margin:0 auto 12px;border-radius:50%;padding:3px;box-sizing:border-box;background:linear-gradient(160deg,#8b5cf6,#3b8cff)}' +
+    '.zintro.prem .zi-av{box-shadow:0 0 18px rgba(139,92,246,.65)}' +
+    '.zi-pic{width:100%;height:100%;border-radius:50%;background:#7c4ddb center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#fff}' +
+    '.zi-ok{position:absolute;right:0;bottom:3px;width:24px;height:24px;border-radius:50%;background:#1d8cf8;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center}' +
+    '.zi-name{font-size:21px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}' +
+    '.zi-sub,.zi-join{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;color:var(--is);font-size:13.5px}' +
+    '.zi-sub{gap:3px 8px;margin-top:5px}' +
+    '.zi-sub span,.zi-join span{display:inline-flex;align-items:center;gap:5px}' +
+    '.zi-sub svg{width:15px;height:15px;color:#2f80ff}' +
+    '.zi-join{gap:10px;border-top:1px solid var(--il);margin:13px 2px 0;padding-top:13px}' +
+    '.zi-join svg{width:19px;height:19px}' +
+    '.zi-note{color:var(--is);font-size:13.5px;margin-top:10px}' +
+    '.zi-btns{display:flex;gap:10px;margin-top:13px}' +
+    '.zi-btns button{flex:1;width:auto;height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;border:1px solid var(--il);background:transparent;color:var(--it);font:inherit;font-size:14px;font-weight:600}' +
+    '.zi-btns svg{width:20px;height:20px;flex:none}' +
+    '.zi-btns button.zi-block{color:#ff4466}' +
+    '.zi-div{align-self:stretch;flex:none;display:flex;align-items:center;gap:8px;margin:6px 2px 10px}' +
+    '.zi-div:before,.zi-div:after{content:"";flex:1;height:1px;background:#3a3f55}' +
+    '.zi-div span{padding:8px 22px;border-radius:999px;border:1px solid #2c3045;background:#151826;color:#fff;font-size:13px;font-weight:600}' +
+    'html.islight .zi-div:before,html.islight .zi-div:after{background:#cfd4da}' +
+    'html.islight .zi-div span{background:#fff;color:#111b21;border-color:#e1e4ea}';
+
+  var ICON = {
+    brief: '<path fill="currentColor" d="M9 4h6a2 2 0 0 1 2 2v1h3a2 2 0 0 1 2 2v3H2V9a2 2 0 0 1 2-2h3V6a2 2 0 0 1 2-2zm0 3h6V6H9zM2 14h8v2h4v-2h8v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>',
+    person: '<path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4 0-9 2-9 5.500V22h18v-2.500C21 16 16 14 12 14z"/>',
+    cal: '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.500 14h.01M12 14h.01M16.500 14h.01M7.500 17.500h.01M12 17.500h.01"/></g>',
+    ban: '<g fill="none" stroke="currentColor" stroke-width="2.600"><circle cx="12" cy="12" r="9"/><path d="M5.600 5.600l12.800 12.800"/></g>'
+  };
 
   var state = null;
 
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; }
 
+  /* icon markup is fixed text from this file; the label is always set as text */
+  function withIcon(tag, cls, icon, text) {
+    var n = el(tag, cls);
+    n.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[icon] + '</svg>';
+    n.appendChild(document.createTextNode(text));
+    return n;
+  }
+
   function joinedText(ms) {
-    if (!ms) return '';
     var days = Math.floor((Date.now() - ms) / 864e5);
     function f(n, unit) { return n + ' ' + unit + (n === 1 ? '' : 's') + ' ago'; }
     var when = days < 1 ? 'today' : days < 30 ? f(days, 'day') : days < 365 ? f(Math.floor(days / 30), 'month') : f(Math.floor(days / 365), 'year');
-    return 'Joined Zanply ' + when;
+    return 'Joined Zanply \u2022 ' + when;
   }
 
   function build(d, phone) {
@@ -44,15 +71,17 @@
     card.appendChild(el('div', 'zi-name', name));
     var sub = el('div', 'zi-sub');
     var id = d.phone || (d.username ? '@' + d.username : '');
-    if (id) sub.appendChild(el('span', '', id));
-    sub.appendChild(el('span', '', d.business ? 'Business Account' : 'Personal Account'));
+    if (id) { sub.appendChild(el('span', '', id)); sub.appendChild(el('span', '', '\u2022')); }
+    sub.appendChild(withIcon('span', '', d.business ? 'brief' : 'person', d.business ? 'Business Account' : 'Personal Account'));
     card.appendChild(sub);
-    var more = el('div', 'zi-more');
-    var j = joinedText(d.joined);
-    if (j) more.appendChild(el('div', '', j));
-    more.appendChild(el('div', '', d.contact || saved ? 'This person is in your contacts' : 'This person is not in your contacts'));
-    card.appendChild(more);
-    var row = el('div', 'zi-btns'), block = el('button', 'zi-block', 'Block'), view = el('button', '', 'View profile');
+    if (d.joined) {
+      var join = el('div', 'zi-join');
+      join.appendChild(withIcon('span', '', 'cal', ''));
+      join.appendChild(el('span', '', joinedText(d.joined)));
+      card.appendChild(join);
+    }
+    card.appendChild(el('div', 'zi-note', d.contact || saved ? 'This person is in your contacts' : 'This person is not in your contacts'));
+    var row = el('div', 'zi-btns'), block = withIcon('button', 'zi-block', 'ban', 'Block'), view = withIcon('button', '', 'person', 'View Profile');
     block.type = view.type = 'button';
     block.addEventListener('click', function () { openBlockSheet(); });
     view.addEventListener('click', function () { document.getElementById('thInfo').click(); });
@@ -75,7 +104,8 @@
     });
     if (unread.length) {
       var label = unread.length + (unread.length === 1 ? ' unread message' : ' unread messages');
-      if (s.div.textContent !== label) s.div.textContent = label;
+      var pill = s.div.firstChild;
+      if (pill.textContent !== label) pill.textContent = label;
       if (s.div.nextSibling !== unread[0]) { box.insertBefore(s.div, unread[0]); changed = true; }
     }
     if (changed && atEnd) box.scrollTop = box.scrollHeight;
@@ -83,7 +113,9 @@
 
   function load(user, seen) {
     var phone = user.phone;
-    var s = state = { phone: phone, seen: seen, opened: Date.now(), card: null, div: el('div', 'zi-div') };
+    var div = el('div', 'zi-div');
+    div.appendChild(el('span'));
+    var s = state = { phone: phone, seen: seen, opened: Date.now(), card: null, div: div };
     apiFetch('/intro', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: getToken(), with: phone }) })
       .then(function (r) { return r && typeof r.json === 'function' ? r.json() : r; })
       .then(function (d) {
@@ -97,8 +129,7 @@
   function start() {
     var box = document.getElementById('msgs');
     if (!box || typeof window.openThread !== 'function') return setTimeout(start, 300);
-    var style = el('style', '', CSS);
-    document.head.appendChild(style);
+    document.head.appendChild(el('style', '', CSS));
     new MutationObserver(place).observe(box, { childList: true });
     var original = window.openThread;
     window.openThread = function (user) {
