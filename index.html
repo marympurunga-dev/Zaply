@@ -602,6 +602,22 @@ html.noanim-stk .stkbar,html.noanim-stk .stkbar *,html.noanim-stk #msgs .bub.stk
   window.addEventListener('resize',upd);upd();
 })();
 </script>
+<style id="composerPolish">
+/* private and group chats: smiley, message, paperclip and camera on one centred row inside the pill */
+html #threadView:not(.chanview) #comp.comp .inbox{padding:0 4px!important;min-height:50px!important;border-radius:25px!important;align-items:flex-end!important}
+html #threadView:not(.chanview) #comp.comp .inbox #msgInput{box-sizing:border-box!important;min-height:50px!important;padding:14px 6px!important;font-size:17px!important;font-weight:400!important;line-height:22px!important}
+html #threadView:not(.chanview) #comp.comp .inbox #msgInput::placeholder{font-size:17px!important;font-weight:400!important;line-height:22px!important}
+html #threadView:not(.chanview) #comp.comp .inbox #btnEmoji,html #threadView:not(.chanview) #comp.comp .inbox #btnPlus,html #threadView:not(.chanview) #comp.comp .inbox #btnCamera{flex:none;align-self:flex-end!important;display:flex!important;align-items:center;justify-content:center;width:42px!important;height:50px!important;margin:0!important;padding:0!important}
+html #threadView:not(.chanview) #comp.comp .inbox #btnEmoji svg,html #threadView:not(.chanview) #comp.comp .inbox #btnPlus svg,html #threadView:not(.chanview) #comp.comp .inbox #btnCamera svg{width:25px!important;height:25px!important}
+html #threadView:not(.chanview) #comp.comp .inbox #btnEmoji{order:1!important}
+html #threadView:not(.chanview) #comp.comp .inbox #msgInput{order:2!important}
+html #threadView:not(.chanview) #comp.comp .inbox #btnPlus{order:3!important}
+html #threadView:not(.chanview) #comp.comp .inbox #btnCamera{order:4!important;color:#a8b4bb!important}
+html.islight #threadView:not(.chanview) #comp.comp .inbox #btnCamera{color:#54656f!important}
+/* while typing, the camera steps aside to give the message more room */
+html #threadView:not(.chanview) #comp.comp.hastext .inbox #btnCamera{display:none!important}
+html #threadView:not(.chanview) #comp.comp #btnMic,html #threadView:not(.chanview) #comp.comp #btnSendMsg{align-self:flex-end;width:50px!important;height:50px!important;min-width:50px!important;margin:0!important}
+</style>
 <style id="tgHeader">
 /* Telegram-style header: three floating pills (back | profile | actions), wallpaper runs behind */
 </style><script>zChatsCss(57)</script><script>zChannelCss(9)</script><script>zChatsCss(58)</script><style>.thp{display:flex;align-items:center;height:44px;background:var(--card,#fff);border-radius:999px;box-shadow:0 1px 5px rgba(0,0,0,.28);min-width:0;color:var(--text)}
