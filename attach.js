@@ -76,7 +76,8 @@ function zAttachInner(sheet, ico, P) {
     '#zkbAttach button svg{width:24px;height:24px}' +
     '#zkbAttach .kbm{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-top:14px}' +
     '#zkbAttach .kbm button{display:block;position:relative;border-radius:4px!important;width:100%;height:auto;margin:0;padding:0;aspect-ratio:1;overflow:hidden}#zkbAttach .kbm img{width:100%;height:100%;border-radius:4px!important;margin:0;object-fit:cover;display:block}' +
-    '#zkbAttach .kbm .kbv::after{content:"\\25B6";position:absolute;left:6px;bottom:4px;color:#fff;text-shadow:0 1px 3px #000}' +
+    '#zkbAttach .kbm .kbt{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:6px;padding:14px 7px 5px;color:#fff;font-size:13px;line-height:16px;background:linear-gradient(transparent,rgba(0,0,0,.65));pointer-events:none}' +
+    '#zkbAttach .kbm .kbt svg{width:17px;height:17px}' +
     '#zkbAttach .kbm .kba{grid-column:1/-1;aspect-ratio:auto;padding:10px;color:#1d8bff}' +
     '#zkbAttach{touch-action:none;overflow:hidden}#zkbAttach .kbh{display:flex;align-items:center;justify-content:space-between;height:0;opacity:0;overflow:hidden;position:sticky;top:-10px;z-index:2;background:inherit;font-size:19px;color:#e9edef}' +
     '#zkbAttach .kbg{overflow:hidden}' +
@@ -280,6 +281,12 @@ function zAttachInner(sheet, ico, P) {
         list.forEach(function (m) {
           var b = mk('button', m.v ? 'kbv' : ''); b.type = 'button'; b.setAttribute('aria-label', m.v ? 'Video' : 'Photo');
           var img = mk('img'); img.alt = ''; img.src = 'data:image/jpeg;base64,' + m.t; b.appendChild(img);
+          if (m.v) {   /* camera icon and length; older app versions do not send the length */
+            var tag = mk('span', 'kbt'), sec = Math.round((m.d || 0) / 1000), hr = Math.floor(sec / 3600), min = Math.floor(sec / 60) % 60;
+            tag.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5 22 7v10l-6-3.5z"/></svg>';
+            if (m.d) tag.appendChild(document.createTextNode((hr ? hr + ':' + ('0' + min).slice(-2) : min) + ':' + ('0' + sec % 60).slice(-2)));
+            b.appendChild(tag);
+          }
           multi.bind(m, b);
           strip.appendChild(b);
         });
