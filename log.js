@@ -1,4 +1,3 @@
-
 (function () {
   /* log lines are kept on the phone and shown live in the menu: Check notifications > App log */
   var _dg = {};
@@ -14,4 +13,9 @@
   window.zLog = zlog; window.zDiag = diag;
   window.addEventListener('error', function (e) { var m = (e && e.message) || ''; if (!m || /ResizeObserver|^Script error/i.test(m)) return; diag('JS error: ' + m + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason, m = (r && (r.message || r.name)) || String(r || ''); if (m) diag('Promise error: ' + m); });
+
+  /* new-conversation introduction card */
+  var intro = document.createElement('script');
+  intro.src = '/newintro.js?v=1';
+  document.head.appendChild(intro);
 })();
