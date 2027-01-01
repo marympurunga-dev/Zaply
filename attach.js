@@ -99,19 +99,14 @@ function zAttachInner(sheet, ico, P) {
       return new File([bytes], o.name, { type: o.type });
     } catch (e) { return null; }
   }
-  /* picked photos open in the photo editor first, one after another, and are sent from there. The editor is for photos only,
-     so videos wait in the attachment tray above the message box. */
+  /* everything picked opens in its editor first (photos in editor.js, videos in videoeditor.js), one after another, and is sent from there */
   function openPicked(N, items, text) {
-    var photos = [], vids = new DataTransfer(), bad = 0;
-    items.forEach(function (m) { var f = readPicked(N, m); if (!f) bad++; else if (m.v) vids.items.add(f); else photos.push(f); });
+    var files = [], bad = 0;
+    items.forEach(function (m) { var f = readPicked(N, m); if (!f) bad++; else files.push(f); });
     if (bad) toast('Some files are too large or could not be opened. Use Gallery for those.');
-    if (vids.files.length) { $('fileImg').files = vids.files; $('fileImg').dispatchEvent(new Event('change')); }
-    if (!photos.length) {
-      if (text && vids.files.length) { $('msgInput').value = text; $('msgInput').dispatchEvent(new Event('input', { bubbles: true })); }
-      return;
-    }
-    openEditor(photos.shift(), openWith, function () { setTimeout(function () { if (text) $('cedCap').value = text; }, 0); });
-    cedQ = photos;   /* the editor opens the next one after each send; closing it drops the rest */
+    if (!files.length) return;
+    openEditor(files.shift(), openWith, function () { setTimeout(function () { var c = document.querySelector('#vedEd input') || $('cedCap'); if (text && c) c.value = text; }, 0); });
+    cedQ = files;   /* the editor opens the next one after each send; closing it drops the rest */
   }
   /* long press a thumbnail to select several: taps then add or remove, with numbers, a caption box and one send button */
   function multiSelect(N, d, leave) {
