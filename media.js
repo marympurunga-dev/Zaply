@@ -63,6 +63,33 @@ function zMediaCss(n) {
     function moDel(t) { return moTx('readwrite', function (st) { return st.delete(t); }); }
     function mout() { try { return JSON.parse(localStorage.getItem('zaply_mout') || '[]') || []; } catch (e) { return []; } }
     function setMout(a) { try { localStorage.setItem('zaply_mout', JSON.stringify(a)); } catch (e) {} }
+    var upNow = null;   /* {t, xhr} of the upload running right now, so the cross can stop it */
+    (function () {
+      var st = document.createElement('style');
+      st.textContent = '#msgs .bub.pending .mfwd{display:none!important}#msgs .bub.pending .mimg,#msgs .bub.pending .mvx{position:relative}' +
+        '#msgs .bub.pending .mupx{position:absolute;left:50%;top:50%;z-index:4;width:54px;height:54px;margin:-27px 0 0 -27px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;line-height:1}' +
+        '#msgs .bub.pending .mupx svg{position:absolute;left:3px;top:3px;width:48px;height:48px;transform:rotate(-90deg)}#msgs .bub.pending .mupx circle{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:138;stroke-dashoffset:110;transition:stroke-dashoffset .2s}' +
+        '#msgs .bub.pending .mupx.wait svg{animation:zmupx 1.1s linear infinite}@keyframes zmupx{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}' +
+        '#msgs .bub.pending.failed .mupx{display:none}';
+      document.head.appendChild(st);
+    })();
+    function upRing(el, it) {
+      if (it.kind !== 'image' && it.kind !== 'video') return;
+      var host = el.querySelector('.mimg,.mvx') || el;
+      var b = mk('button', 'mupx wait'); b.type = 'button'; b.setAttribute('aria-label', 'Cancel upload');
+      b.innerHTML = '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22"/></svg><span>\u2715</span>';
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var x = upNow && upNow.t === it.t ? upNow.xhr : null;
+        dropMedia(it); if (x) x.abort();
+      });
+      host.appendChild(b);
+    }
+    function upProgress(t, f) {
+      var b = document.querySelector('#msgs .bub.pending[data-t="' + t + '"] .mupx'); if (!b) return;
+      b.classList.remove('wait'); b.querySelector('circle').style.strokeDashoffset = String(138 * (1 - Math.max(0.05, f)));
+    }
+    function stillQueued(t) { return mout().some(function (x) { return x.t === t; }); }
     function pendMediaBubble(it, blob) {
       if (document.querySelector('#msgs .bub[data-t="' + it.t + '"]')) return;
       var pid = 'p_' + it.t; mediaCache[pid] = Promise.resolve(new Blob([blob], { type: (it.meta && it.meta.m) || blob.type }));
@@ -71,6 +98,7 @@ function zMediaCss(n) {
       var sm = mk('small', '', hhmm(parseInt(it.t, 10) || Date.now())); sm.appendChild(tickEl(0)); el.appendChild(sm);
       var rb = mk('button', 'mretry', 'Retry'); rb.addEventListener('click', function (e) { e.stopPropagation(); retryMedia(it.t); }); el.appendChild(rb);
       el.classList.toggle('failed', it.st === 'f');
+      upRing(el, it);
       $('msgs').appendChild(el); $('msgs').scrollTop = $('msgs').scrollHeight;
     }
     function paintPending() {
@@ -91,6 +119,7 @@ function zMediaCss(n) {
           if (onProgress && window.XMLHttpRequest) {   /* fetch cannot report upload progress, so a caller that wants it gets the same request through XMLHttpRequest */
             return new Promise(function (resolve, reject) {
               var xh = new XMLHttpRequest(); xh.open('POST', upUrl);
+              if (onProgress.onXhr) onProgress.onXhr(xh);
               xh.upload.onprogress = function (ev) { if (ev && ev.lengthComputable && ev.total) { try { onProgress(Math.min(0.99, ev.loaded / ev.total)); } catch (e) {} } };
               xh.onload = function () { if (xh.status >= 200 && xh.status < 300) { try { onProgress(1); } catch (e) {} resolve({ id: sg.id }); } else reject(new Error('Upload failed. Try again.')); };
               xh.onerror = xh.ontimeout = xh.onabort = function () { reject(new Error('Could not reach the file server. Check your internet.')); };
@@ -107,14 +136,20 @@ function zMediaCss(n) {
       mflush = true;
       moGet(it.t).then(function (blob) {
         if (!blob) { var e0 = new Error('gone'); e0.gone = 1; throw e0; }
-        return uploadMedia(it.to, blob).then(function (r) { return { r: r, blob: blob }; });
+        if (!stillQueued(it.t)) { var e1 = new Error('cancelled'); e1.gone = 1; throw e1; }
+        var prog = function (f) { upProgress(it.t, f); };
+        prog.onXhr = function (x) { upNow = { t: it.t, xhr: x }; if (!stillQueued(it.t)) setTimeout(function () { x.abort(); }, 0); };
+        return uploadMedia(it.to, blob, prog).then(function (r) { return { r: r, blob: blob }; });
       }).then(function (x) {
+        upNow = null;
+        if (!stillQueued(it.t)) { mflush = false; return flushMedia(); }   /* cancelled: nothing is sent */
         mediaCache[x.r.id] = Promise.resolve(new Blob([x.blob], { type: (it.meta && it.meta.m) || x.blob.type }));
         var group = isGroupId(it.to); dropMedia(it);
         queueMsg(it.to, '__media__' + JSON.stringify(Object.assign({ id: x.r.id, c: 1, k: it.kind, e: group ? 0 : 1 }, it.meta)));
         mflush = false; flushMedia();
       }).catch(function (e) {
-        mflush = false;
+        mflush = false; upNow = null;
+        if (!stillQueued(it.t)) return flushMedia();   /* cancelled with the cross */
         if (e && e.gone) { dropMedia(it); return flushMedia(); }
         if (e && e.blocked) { curBlocked = true; setBlockedUI(); dropMedia(it); return toast((e && e.message) || 'You blocked this contact.'); }
         var why = (e && e.message) ? String(e.message) : ''; if (/failed to fetch|networkerror|load failed/i.test(why)) why = 'Could not reach the file server. Check your internet.'; try { console.error('media send failed', e); } catch (x) {}
