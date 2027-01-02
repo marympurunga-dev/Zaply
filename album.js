@@ -116,11 +116,14 @@
     var s = document.createElement('style');
     s.textContent = css;
     document.head.appendChild(s);
-    /* a video can't play inside a small tile: tapping one opens the grid first, then the video plays as usual */
+    /* a tap on a photo or video (or on "+ 4") opens it full screen: gallery.js. Not while messages are being selected. */
     box.addEventListener('click', function (e) {
-      var tile = e.target.closest('.bub.zalb');
-      if (!tile || !e.target.closest('.mvx') || e.target.closest('.zalb-more,.zalb-get') || !tile.zkey) return;
-      opened[tile.zkey] = true; run();
+      if (e.defaultPrevented || e.target.closest('.mfwd,.mupx,.mretry,.zalb-get')) return;
+      var more = e.target.closest('.zalb-more'), tile = more ? more.parentNode.querySelector(':scope > .mimg, :scope > .mvx') : e.target.closest('.mimg,.mvx');
+      if (tile && window.zGallery && window.zGallery(tile)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      /* not downloaded yet: a video can't play inside a small tile, so open the grid first */
+      var bub = e.target.closest('.bub.zalb');
+      if (bub && !more && e.target.closest('.mvx') && bub.zkey) { opened[bub.zkey] = true; run(); }
     }, true);
     watcher = new MutationObserver(later);
     watch();
