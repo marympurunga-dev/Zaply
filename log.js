@@ -14,8 +14,8 @@
   window.addEventListener('error', function (e) { var m = (e && e.message) || ''; if (!m || /ResizeObserver|^Script error/i.test(m)) return; diag('JS error: ' + m + (e.lineno ? ' (line ' + e.lineno + ')' : '')); });
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason, m = (r && (r.message || r.name)) || String(r || ''); if (m) diag('Promise error: ' + m); });
 
-  /* small add-ons: intro card, its sizes, chat colours, voice note sending fix */
-  ['/newintro.js?v=3', '/introstyle.js?v=1', '/chatlook.js?v=1', '/voicefix.js?v=1'].forEach(function (src) {
+  /* small add-ons: intro card, its sizes, chat colours, voice note sending fix and layout */
+  ['/newintro.js?v=3', '/introstyle.js?v=1', '/chatlook.js?v=1', '/voicefix.js?v=1', '/voicelook.js?v=1'].forEach(function (src) {
     var s = document.createElement('script');
     s.src = src;
     document.head.appendChild(s);
