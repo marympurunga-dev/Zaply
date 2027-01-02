@@ -360,6 +360,7 @@ function zMediaCss(n) {
         var box = mk('div', 'mimg'), img = document.createElement('img');
         if (!meta.t) b.classList.add('ovt');
         box.style.aspectRatio = (meta.w || 4) + ' / ' + (meta.h || 3); img.alt = 'Photo'; box.appendChild(img); b.appendChild(box); if (meta.t) b.appendChild(mk('div', 'mcap', meta.t));
+        box.zItem = { video: false, name: meta.n, caption: meta.t, get: function () { return mediaObjUrl(meta, chat); } };   /* gallery.js */
         var load = function () {
           box.classList.remove('err'); box.textContent = ''; if (!m.mine && meta.bl) box.appendChild(blurLayer(meta)); box.appendChild(img);
           mediaObjUrl(meta, chat).then(function (url) {
@@ -387,6 +388,7 @@ function zMediaCss(n) {
         if (!got && meta.bl) vx.insertBefore(blurLayer(meta), vx.firstChild);
         function paintInfo() { vx.setAttribute('data-held', got ? '0' : '1'); vinfo.innerHTML = got ? VID_SVG + '<span>' + (meta.d ? fmtDur(meta.d) : 'Video') + '</span>' : DLD_SVG + '<span>' + (meta.s ? fmtSize(meta.s) : 'Download') + '</span>'; }
         function poster(url) { if (vx.querySelector('video')) return; var pv = document.createElement('video'); pv.className = 'mvposter'; pv.preload = 'metadata'; pv.muted = true; pv.setAttribute('playsinline', ''); pv.src = url + '#t=0.4'; vx.insertBefore(pv, vx.firstChild); }
+        vx.zItem = { video: true, name: meta.n, caption: meta.t, get: function () { return mediaObjUrl(meta, chat); } };   /* gallery.js */
         /* album.js: download without playing */
         vx.zGet = function () { return mediaBlob(meta, chat).then(function () { got = true; paintInfo(); return mediaObjUrl(meta, chat).then(poster); }).catch(function () { toast('Could not load the video. Check your internet.'); }); };
         paintInfo();
