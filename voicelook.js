@@ -11,6 +11,8 @@
     [M + '.rx', 'grid-template-columns:24px minmax(0,1fr) 38px;grid-template-areas:"play bar av" ". dur av"'],
     [M + ' .mav', 'grid-area:av;position:relative;align-self:center;width:38px;height:38px;margin:0'],
     [M + ' .mav > :not(.mmic)', 'width:38px!important;height:38px!important;min-width:38px;font-size:15px'],
+    /* the online dot belongs to the header, not to the picture inside a voice note */
+    [M + ' .mav .onl::after', 'display:none!important'],
     [P, 'grid-area:play;display:flex;align-items:center;justify-content:center;width:24px;min-width:24px;height:28px;min-height:28px;margin:0;padding:0!important;font-size:0!important'],
     [P + '::before', 'content:"";display:block;width:0;height:0;border-style:solid;border-width:8px 0 8px 13px;border-color:transparent transparent transparent currentColor'],
     [P + '[data-p="1"]::before', 'width:4px;height:15px;border-width:0 4px;border-color:currentColor'],
@@ -18,7 +20,7 @@
     [M + ' .mfoot', 'grid-area:dur;min-height:15px;height:15px;gap:6px;margin:0;font-size:11px;line-height:15px'],
     [M + ' button.mrate', 'min-height:15px;height:15px;min-width:26px;padding:0 5px!important;font-size:10px!important;line-height:15px'],
     [B + ' > small', 'position:absolute;right:9px;bottom:2px;margin:0!important;padding:0!important;line-height:15px'],
-    [B + ':has(> .maud.rx) > small', 'right:55px'],
+    [B + ':has(> .maud.rx) > small', 'right:66px'],
     [B + '.failed > small', 'position:static;display:block;text-align:right']
   ].map(function (r) { return r[0] + '{' + r[1] + '}'; }).join('');
   var s = document.createElement('style');
