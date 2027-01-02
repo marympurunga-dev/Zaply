@@ -15,7 +15,7 @@
   window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason, m = (r && (r.message || r.name)) || String(r || ''); if (m) diag('Promise error: ' + m); });
 
   /* small add-ons: intro card, chat colours, voice notes, typing bar, chat list, photo grid */
-  ['/newintro.js?v=3', '/introstyle.js?v=1', '/chatlook.js?v=1', '/voicefix.js?v=1', '/voicelook.js?v=4', '/composerfix.js?v=2', '/listvoice.js?v=6', '/album.js?v=1'].forEach(function (src) {
+  ['/newintro.js?v=3', '/introstyle.js?v=1', '/chatlook.js?v=1', '/voicefix.js?v=1', '/voicelook.js?v=4', '/composerfix.js?v=2', '/listvoice.js?v=6', '/album.js?v=2'].forEach(function (src) {
     var s = document.createElement('script');
     s.src = src;
     document.head.appendChild(s);

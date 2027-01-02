@@ -385,8 +385,10 @@ function zMediaCss(n) {
         vx.appendChild(vpl); vx.appendChild(vinfo); b.appendChild(vx);
         var got = !!m.mine || !!mediaCache[meta.id];
         if (!got && meta.bl) vx.insertBefore(blurLayer(meta), vx.firstChild);
-        function paintInfo() { vinfo.innerHTML = got ? VID_SVG + '<span>' + (meta.d ? fmtDur(meta.d) : 'Video') + '</span>' : DLD_SVG + '<span>' + (meta.s ? fmtSize(meta.s) : 'Download') + '</span>'; }
+        function paintInfo() { vx.setAttribute('data-held', got ? '0' : '1'); vinfo.innerHTML = got ? VID_SVG + '<span>' + (meta.d ? fmtDur(meta.d) : 'Video') + '</span>' : DLD_SVG + '<span>' + (meta.s ? fmtSize(meta.s) : 'Download') + '</span>'; }
         function poster(url) { if (vx.querySelector('video')) return; var pv = document.createElement('video'); pv.className = 'mvposter'; pv.preload = 'metadata'; pv.muted = true; pv.setAttribute('playsinline', ''); pv.src = url + '#t=0.4'; vx.insertBefore(pv, vx.firstChild); }
+        /* album.js: download without playing */
+        vx.zGet = function () { return mediaBlob(meta, chat).then(function () { got = true; paintInfo(); return mediaObjUrl(meta, chat).then(poster); }).catch(function () { toast('Could not load the video. Check your internet.'); }); };
         paintInfo();
         if (got) mediaObjUrl(meta, chat).then(poster).catch(function () {});
         else if (autoDl('video')) mediaBlob(meta, chat).then(function () { got = true; paintInfo(); return mediaObjUrl(meta, chat).then(poster); }).catch(function () {});
