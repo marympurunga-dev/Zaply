@@ -1,13 +1,13 @@
-/* album.js - 4 or more photos sent together in a one-to-one or group chat are shown as a 2x2 grid.
-   Screen only: each photo stays its own message (same sending, ticks, long-press and encryption).
+/* album.js - 4 or more photos or videos sent together in a one-to-one or group chat are shown as a 2x2 grid.
+   Screen only: each one stays its own message (same sending, ticks, long-press and encryption).
    Bubbles are not moved in the page; the second column is pulled up beside the first. */
 (function () {
   var T = 'min(136px,37vw)', opened = {}, box, watcher, waiting = false;
   var css =
     'html body #threadView #msgs .bub.media.zalb.zalb{width:' + T + '!important;min-width:0!important;max-width:none!important;padding:2px!important;box-sizing:border-box;overflow:visible!important}' +
     'html body #threadView #msgs .bub.media.zalb.zalb::before{display:none!important}' +
-    'html body #threadView #msgs .bub.media.zalb.zalb.zalb .mimg{width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:1/1!important;border-radius:10px;overflow:hidden}' +
-    'html body #threadView #msgs .bub.media.zalb.zalb.zalb .mimg img{width:100%!important;height:100%!important;max-height:none!important;object-fit:cover}' +
+    'html body #threadView #msgs .bub.media.zalb.zalb.zalb :is(.mimg,.mvx){width:100%!important;height:auto!important;max-width:none!important;max-height:none!important;aspect-ratio:1/1!important;border-radius:10px;overflow:hidden}' +
+    'html body #threadView #msgs .bub.media.zalb.zalb.zalb :is(.mimg img,.mvx video){width:100%!important;height:100%!important;max-height:none!important;object-fit:cover}' +
     'html body #threadView #msgs .bub.media.zalb.zalb .mfwd,html body #threadView #msgs .bub.media.zalb.zalb.zalb .mimg .mdl{display:none!important}' +
     'html body #threadView #msgs .bub.media.zalb-noTime>small{display:none!important}' +
     'html body #threadView #msgs .bub.media.zalb-hide.zalb-hide{display:none!important}' +
@@ -22,9 +22,9 @@
     'html body #threadView #msgs .bub.media.zalb.zalb-3{border-radius:0 0 14px 0!important}' +
     'html body #threadView #msgs .bub.media.zalb.zalb{border:0!important;box-shadow:none!important}';
 
-  function isPhoto(el) {
+  function isMedia(el) {
     return el.classList && el.classList.contains('bub') && el.classList.contains('media') && !el.classList.contains('vo') &&
-      !!el.querySelector(':scope > .mimg') && !el.querySelector(':scope > .mcap');
+      !!el.querySelector(':scope > .mimg, :scope > .mvx') && !el.querySelector(':scope > .mcap');
   }
   function when(el) { return +el.getAttribute('data-at') || parseInt(el.getAttribute('data-t'), 10) || 0; }
 
@@ -43,6 +43,7 @@
     group.slice(4).forEach(function (el) { el.classList.add('zalb-hide'); });
     shown.forEach(function (el, i) {
       el.classList.add('zalb', 'zalb-' + i);
+      el.zkey = key;
       if (i < 3) el.classList.add('zalb-noTime');
       var left = i % 2 === 0;
       if (mine) el.style.setProperty('margin-right', left ? T : '0', 'important');
@@ -60,17 +61,19 @@
       more.addEventListener('click', function (e) { e.stopPropagation(); opened[key] = true; run(); });
       shown[3].appendChild(more);
     }
-    var held = group.filter(function (el) { return el.querySelector('.mimg.hold'); });
+    var held = group.filter(function (el) { return el.querySelector('.mimg.hold, .mvx[data-held="1"]'); });
     if (held.length) {
       var get = document.createElement('button');
       get.type = 'button';
       get.className = 'zalb-get';
       var bytes = 0;
       held.forEach(function (el) {
-        var m = /([\d.]+) (B|KB|MB)/.exec((el.querySelector('.mdl') || {}).textContent || '');
+        var m = /([\d.]+) (B|KB|MB)/.exec((el.querySelector('.mdl, .mvi') || {}).textContent || '');
         if (m) bytes += m[1] * (m[2] === 'MB' ? 1048576 : m[2] === 'KB' ? 1024 : 1);
       });
-      var count = held.length + (held.length === 1 ? ' photo' : ' photos');
+      var videos = held.filter(function (el) { return el.querySelector('.mvx'); }).length;
+      var word = !videos ? 'photo' : videos === held.length ? 'video' : 'item';
+      var count = held.length + ' ' + word + (held.length === 1 ? '' : 's');
       var size = !bytes ? '' : bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
       get.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span></span>';
       if (size) { var big = document.createElement('b'); big.textContent = size; get.lastChild.appendChild(big); }
@@ -78,7 +81,10 @@
       get.style.left = '100%';   /* the middle of the grid: the right edge of the first tile */
       get.addEventListener('click', function (e) {
         e.stopPropagation();
-        held.forEach(function (el) { var p = el.querySelector('.mimg.hold'); if (p) p.click(); });
+        held.forEach(function (el) {
+          var p = el.querySelector('.mimg.hold'), v = el.querySelector('.mvx[data-held="1"]');
+          if (p) p.click(); else if (v && v.zGet) v.zGet();
+        });
       });
       shown[0].appendChild(get);
     }
@@ -92,7 +98,7 @@
     var group = [];
     function close() { if (group.length >= 4) lay(group); group = []; }
     Array.prototype.slice.call(box.children).forEach(function (el) {
-      if (!isPhoto(el)) return close();
+      if (!isMedia(el)) return close();
       var last = group[group.length - 1];
       if (last && (last.classList.contains('mine') !== el.classList.contains('mine') || Math.abs(when(el) - when(last)) > 60000)) close();
       group.push(el);
@@ -110,6 +116,12 @@
     var s = document.createElement('style');
     s.textContent = css;
     document.head.appendChild(s);
+    /* a video can't play inside a small tile: tapping one opens the grid first, then the video plays as usual */
+    box.addEventListener('click', function (e) {
+      var tile = e.target.closest('.bub.zalb');
+      if (!tile || !e.target.closest('.mvx') || e.target.closest('.zalb-more,.zalb-get') || !tile.zkey) return;
+      opened[tile.zkey] = true; run();
+    }, true);
     watcher = new MutationObserver(later);
     watch();
     later();
